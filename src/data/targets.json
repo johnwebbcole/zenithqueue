@@ -1,0 +1,784 @@
+{
+ "license": "CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/",
+ "credit": "Adapted from OpenNGC by Mattia Verga (https://github.com/mattiaverga/OpenNGC), with sizes corrected for framing. Positions of objects outside OpenNGC are from SIMBAD, CDS, Strasbourg.",
+ "targets": [
+  {
+   "id": "m27",
+   "names": [
+    "Dumbbell Nebula",
+    "M27",
+    "NGC 6853"
+   ],
+   "type": "planetary",
+   "ra": 299.90158,
+   "dec": 22.72103,
+   "sizeArcmin": [
+    8,
+    5.6
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "m57",
+   "names": [
+    "Ring Nebula",
+    "M57",
+    "NGC 6720"
+   ],
+   "type": "planetary",
+   "ra": 283.39587,
+   "dec": 33.02858,
+   "sizeArcmin": [
+    1.4,
+    1
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "m76",
+   "names": [
+    "Little Dumbbell Nebula",
+    "M76",
+    "NGC 650"
+   ],
+   "type": "planetary",
+   "ra": 25.58204,
+   "dec": 51.57547,
+   "sizeArcmin": [
+    2.7,
+    1.8
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "m97",
+   "names": [
+    "Owl Nebula",
+    "M97",
+    "NGC 3587"
+   ],
+   "type": "planetary",
+   "ra": 168.69879,
+   "dec": 55.01903,
+   "sizeArcmin": [
+    3.4,
+    3.3
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "ngc1514",
+   "names": [
+    "Crystal Ball Nebula",
+    "NGC 1514"
+   ],
+   "type": "planetary",
+   "ra": 62.32063,
+   "dec": 30.77592,
+   "sizeArcmin": [
+    2.2,
+    2.2
+   ],
+   "sizeSource": "catalog"
+  },
+  {
+   "id": "ngc7293",
+   "names": [
+    "Helix Nebula",
+    "NGC 7293"
+   ],
+   "type": "planetary",
+   "ra": 337.41071,
+   "dec": -20.83733,
+   "sizeArcmin": [
+    25,
+    25
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "jner1",
+   "names": [
+    "Jones-Emberson 1",
+    "PK 164+31.1"
+   ],
+   "type": "planetary",
+   "ra": 119.46507,
+   "dec": 53.42138,
+   "sizeArcmin": [
+    6.3,
+    6.3
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "sh2-274",
+   "names": [
+    "Medusa Nebula",
+    "Sh2-274",
+    "Abell 21"
+   ],
+   "type": "planetary",
+   "ra": 112.26129,
+   "dec": 13.24683,
+   "sizeArcmin": [
+    10.25,
+    10.25
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "m1",
+   "names": [
+    "Crab Nebula",
+    "M1",
+    "NGC 1952"
+   ],
+   "type": "snr",
+   "ra": 83.63321,
+   "dec": 22.01447,
+   "sizeArcmin": [
+    7,
+    4.8
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "ic443",
+   "names": [
+    "Jellyfish Nebula",
+    "IC 443"
+   ],
+   "type": "snr",
+   "ra": 94.15588,
+   "dec": 22.53167,
+   "sizeArcmin": [
+    50,
+    40
+   ],
+   "sizeSource": "catalog"
+  },
+  {
+   "id": "ngc6960",
+   "names": [
+    "Western Veil Nebula",
+    "NGC 6960"
+   ],
+   "type": "snr",
+   "ra": 311.49242,
+   "dec": 30.59514,
+   "sizeArcmin": [
+    70,
+    6
+   ],
+   "sizeSource": "estimated"
+  },
+  {
+   "id": "ngc6992",
+   "names": [
+    "Eastern Veil Nebula",
+    "NGC 6992"
+   ],
+   "type": "snr",
+   "ra": 314.07946,
+   "dec": 31.74275,
+   "sizeArcmin": [
+    60,
+    8
+   ],
+   "sizeSource": "catalog"
+  },
+  {
+   "id": "sh2-240",
+   "names": [
+    "Spaghetti Nebula",
+    "Simeis 147",
+    "Sh2-240"
+   ],
+   "type": "snr",
+   "ra": 84.75,
+   "dec": 27.83333,
+   "sizeArcmin": [
+    180,
+    180
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "m8",
+   "names": [
+    "Lagoon Nebula",
+    "M8",
+    "NGC 6523"
+   ],
+   "type": "emission",
+   "ra": 270.92196,
+   "dec": -24.38017,
+   "sizeArcmin": [
+    90,
+    40
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "m16",
+   "names": [
+    "Eagle Nebula",
+    "M16",
+    "NGC 6611"
+   ],
+   "type": "emission",
+   "ra": 274.70071,
+   "dec": -13.80722,
+   "sizeArcmin": [
+    70,
+    50
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "m42",
+   "names": [
+    "Orion Nebula",
+    "M42",
+    "NGC 1976"
+   ],
+   "type": "emission",
+   "ra": 83.81867,
+   "dec": -5.38967,
+   "sizeArcmin": [
+    65,
+    60
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "b33",
+   "names": [
+    "Horsehead Nebula",
+    "Barnard 33"
+   ],
+   "type": "emission",
+   "ra": 85.24583,
+   "dec": -2.45833,
+   "sizeArcmin": [
+    8,
+    6
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "ic1805",
+   "names": [
+    "Heart Nebula",
+    "IC 1805"
+   ],
+   "type": "emission",
+   "ra": 38.17296,
+   "dec": 61.45689,
+   "sizeArcmin": [
+    150,
+    150
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "ic1848",
+   "names": [
+    "Soul Nebula",
+    "IC 1848"
+   ],
+   "type": "emission",
+   "ra": 42.79413,
+   "dec": 60.40247,
+   "sizeArcmin": [
+    150,
+    75
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "ic1396",
+   "names": [
+    "Elephant’s Trunk Nebula",
+    "IC 1396"
+   ],
+   "type": "emission",
+   "ra": 324.74008,
+   "dec": 57.48906,
+   "sizeArcmin": [
+    170,
+    140
+   ],
+   "sizeSource": "estimated"
+  },
+  {
+   "id": "ic2177",
+   "names": [
+    "Seagull Nebula",
+    "IC 2177"
+   ],
+   "type": "emission",
+   "ra": 106.15379,
+   "dec": -10.47106,
+   "sizeArcmin": [
+    120,
+    40
+   ],
+   "sizeSource": "estimated"
+  },
+  {
+   "id": "ic405",
+   "names": [
+    "Flaming Star Nebula",
+    "IC 405"
+   ],
+   "type": "emission",
+   "ra": 79.12283,
+   "dec": 34.35617,
+   "sizeArcmin": [
+    50,
+    30
+   ],
+   "sizeSource": "catalog"
+  },
+  {
+   "id": "ic410",
+   "names": [
+    "Tadpoles Nebula",
+    "IC 410"
+   ],
+   "type": "emission",
+   "ra": 80.675,
+   "dec": 33.36667,
+   "sizeArcmin": [
+    40,
+    30
+   ],
+   "sizeSource": "catalog"
+  },
+  {
+   "id": "ic5070",
+   "names": [
+    "Pelican Nebula",
+    "IC 5070"
+   ],
+   "type": "emission",
+   "ra": 312.753,
+   "dec": 44.4015,
+   "sizeArcmin": [
+    60,
+    50
+   ],
+   "sizeSource": "catalog"
+  },
+  {
+   "id": "ngc281",
+   "names": [
+    "Pacman Nebula",
+    "NGC 281"
+   ],
+   "type": "emission",
+   "ra": 13.24729,
+   "dec": 56.62189,
+   "sizeArcmin": [
+    35,
+    30
+   ],
+   "sizeSource": "catalog"
+  },
+  {
+   "id": "ngc1499",
+   "names": [
+    "California Nebula",
+    "NGC 1499"
+   ],
+   "type": "emission",
+   "ra": 60.81008,
+   "dec": 36.36747,
+   "sizeArcmin": [
+    160,
+    40
+   ],
+   "sizeSource": "catalog"
+  },
+  {
+   "id": "ngc2174",
+   "names": [
+    "Monkey Head Nebula",
+    "NGC 2174"
+   ],
+   "type": "emission",
+   "ra": 92.34842,
+   "dec": 20.65958,
+   "sizeArcmin": [
+    40,
+    30
+   ],
+   "sizeSource": "catalog"
+  },
+  {
+   "id": "ngc2237",
+   "names": [
+    "Rosette Nebula",
+    "NGC 2237"
+   ],
+   "type": "emission",
+   "ra": 97.9815,
+   "dec": 4.94294,
+   "sizeArcmin": [
+    78,
+    78
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "ngc2264",
+   "names": [
+    "Cone Nebula",
+    "Christmas Tree Cluster",
+    "NGC 2264"
+   ],
+   "type": "emission",
+   "ra": 100.24271,
+   "dec": 9.89547,
+   "sizeArcmin": [
+    40,
+    40
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "ngc2359",
+   "names": [
+    "Thor’s Helmet",
+    "NGC 2359"
+   ],
+   "type": "emission",
+   "ra": 109.62908,
+   "dec": -13.22719,
+   "sizeArcmin": [
+    9,
+    6
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "ngc6888",
+   "names": [
+    "Crescent Nebula",
+    "NGC 6888"
+   ],
+   "type": "emission",
+   "ra": 303.02729,
+   "dec": 38.35494,
+   "sizeArcmin": [
+    18,
+    12
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "ngc7000",
+   "names": [
+    "North America Nebula",
+    "NGC 7000"
+   ],
+   "type": "emission",
+   "ra": 314.82142,
+   "dec": 44.52878,
+   "sizeArcmin": [
+    120,
+    100
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "ngc7635",
+   "names": [
+    "Bubble Nebula",
+    "NGC 7635"
+   ],
+   "type": "emission",
+   "ra": 350.19,
+   "dec": 61.21236,
+   "sizeArcmin": [
+    15,
+    8
+   ],
+   "sizeSource": "catalog"
+  },
+  {
+   "id": "sh2-101",
+   "names": [
+    "Tulip Nebula",
+    "Sh2-101"
+   ],
+   "type": "emission",
+   "ra": 299.97917,
+   "dec": 35.27667,
+   "sizeArcmin": [
+    16,
+    9
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "sh2-129",
+   "names": [
+    "Flying Bat Nebula",
+    "Sh2-129"
+   ],
+   "type": "emission",
+   "ra": 317.95,
+   "dec": 59.95,
+   "sizeArcmin": [
+    140,
+    100
+   ],
+   "sizeSource": "estimated"
+  },
+  {
+   "id": "sh2-155",
+   "names": [
+    "Cave Nebula",
+    "Sh2-155"
+   ],
+   "type": "emission",
+   "ra": 344.475,
+   "dec": 62.51833,
+   "sizeArcmin": [
+    50,
+    30
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "m31",
+   "names": [
+    "Andromeda Galaxy",
+    "M31",
+    "NGC 224"
+   ],
+   "type": "galaxy",
+   "ra": 10.68479,
+   "dec": 41.26906,
+   "sizeArcmin": [
+    177.83,
+    69.66
+   ],
+   "sizeSource": "catalog",
+   "angleDeg": 35
+  },
+  {
+   "id": "m33",
+   "names": [
+    "Triangulum Galaxy",
+    "M33",
+    "NGC 598"
+   ],
+   "type": "galaxy",
+   "ra": 23.46204,
+   "dec": 30.66022,
+   "sizeArcmin": [
+    62.09,
+    36.73
+   ],
+   "sizeSource": "catalog",
+   "angleDeg": 23
+  },
+  {
+   "id": "m51",
+   "names": [
+    "Whirlpool Galaxy",
+    "M51",
+    "NGC 5194"
+   ],
+   "type": "galaxy",
+   "ra": 202.46962,
+   "dec": 47.19517,
+   "sizeArcmin": [
+    13.71,
+    11.67
+   ],
+   "sizeSource": "catalog",
+   "angleDeg": 163
+  },
+  {
+   "id": "m81",
+   "names": [
+    "Bode’s Galaxy",
+    "M81",
+    "NGC 3031"
+   ],
+   "type": "galaxy",
+   "ra": 148.88821,
+   "dec": 69.06531,
+   "sizeArcmin": [
+    21.63,
+    11.25
+   ],
+   "sizeSource": "catalog",
+   "angleDeg": 157
+  },
+  {
+   "id": "m82",
+   "names": [
+    "Cigar Galaxy",
+    "M82",
+    "NGC 3034"
+   ],
+   "type": "galaxy",
+   "ra": 148.96971,
+   "dec": 69.67939,
+   "sizeArcmin": [
+    10.99,
+    5.11
+   ],
+   "sizeSource": "catalog",
+   "angleDeg": 66
+  },
+  {
+   "id": "m101",
+   "names": [
+    "Pinwheel Galaxy",
+    "M101",
+    "NGC 5457"
+   ],
+   "type": "galaxy",
+   "ra": 210.80225,
+   "dec": 54.34894,
+   "sizeArcmin": [
+    23.99,
+    23.07
+   ],
+   "sizeSource": "catalog",
+   "angleDeg": 28
+  },
+  {
+   "id": "m106",
+   "names": [
+    "M106",
+    "NGC 4258"
+   ],
+   "type": "galaxy",
+   "ra": 184.73958,
+   "dec": 47.30397,
+   "sizeArcmin": [
+    16.98,
+    7.24
+   ],
+   "sizeSource": "catalog",
+   "angleDeg": 150
+  },
+  {
+   "id": "leo-triplet",
+   "names": [
+    "Leo Triplet",
+    "M65, M66 and NGC 3628"
+   ],
+   "type": "galaxy",
+   "ra": 169.9,
+   "dec": 13.3,
+   "sizeArcmin": [
+    43,
+    31
+   ],
+   "sizeSource": "estimated"
+  },
+  {
+   "id": "ngc891",
+   "names": [
+    "Silver Sliver Galaxy",
+    "NGC 891"
+   ],
+   "type": "galaxy",
+   "ra": 35.63921,
+   "dec": 42.34914,
+   "sizeArcmin": [
+    13.03,
+    3.03
+   ],
+   "sizeSource": "catalog",
+   "angleDeg": 22
+  },
+  {
+   "id": "ngc2903",
+   "names": [
+    "NGC 2903"
+   ],
+   "type": "galaxy",
+   "ra": 143.04212,
+   "dec": 21.50083,
+   "sizeArcmin": [
+    11.94,
+    5.28
+   ],
+   "sizeSource": "catalog",
+   "angleDeg": 22
+  },
+  {
+   "id": "ngc4565",
+   "names": [
+    "Needle Galaxy",
+    "NGC 4565"
+   ],
+   "type": "galaxy",
+   "ra": 189.08658,
+   "dec": 25.98767,
+   "sizeArcmin": [
+    16.75,
+    2.89
+   ],
+   "sizeSource": "catalog",
+   "angleDeg": 135
+  },
+  {
+   "id": "ngc6946",
+   "names": [
+    "Fireworks Galaxy",
+    "NGC 6946"
+   ],
+   "type": "galaxy",
+   "ra": 308.718,
+   "dec": 60.15392,
+   "sizeArcmin": [
+    11.4,
+    10.84
+   ],
+   "sizeSource": "catalog",
+   "angleDeg": 52
+  },
+  {
+   "id": "m13",
+   "names": [
+    "Hercules Cluster",
+    "M13",
+    "NGC 6205"
+   ],
+   "type": "cluster",
+   "ra": 250.42346,
+   "dec": 36.46131,
+   "sizeArcmin": [
+    20,
+    20
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "m45",
+   "names": [
+    "Pleiades",
+    "M45"
+   ],
+   "type": "reflection",
+   "ra": 56.86917,
+   "dec": 24.10528,
+   "sizeArcmin": [
+    120,
+    120
+   ],
+   "sizeSource": "published"
+  }
+ ]
+}

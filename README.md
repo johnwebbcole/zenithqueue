@@ -33,3 +33,7 @@ Planned work and findings are [GitHub issues](https://github.com/johnwebbcole/ze
 ## License
 
 [MIT](LICENSE)
+
+## Target list
+
+`src/data/targets.json` is adapted from [OpenNGC](https://github.com/mattiaverga/OpenNGC) by Mattia Verga and shared under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Positions of objects outside OpenNGC are from SIMBAD, CDS, Strasbourg. To change the list, edit `scripts/build-targets.mjs` and run `npm run targets`.
