@@ -1,0 +1,27 @@
+# ZenithQueue
+
+Plans a night of astrophotography around your trees: which scope to set up, and what to shoot, in what order, before each target drops out of view.
+
+Free, with no purchases or ads. Early development. The [design and build plan](zenithqueue-design.md) describes where it is going. So far it has the app shell, the Observer Pro horizon import, and the sky engine that finds when a target is clear of the trees.
+
+## Develop
+
+```sh
+npm install
+npm run dev
+npm test        # type check, then unit tests
+npm run build
+```
+
+Source is JavaScript, strongly typed with JSDoc and checked by `npm run typecheck`. Nothing compiles from TypeScript.
+
+## Personal data
+
+Coordinates and tree lines never go in git. To load yours automatically in development, create `private/setup.json`; the folder and all `.hzn` files are ignored.
+
+```json
+{
+  "site": { "name": "My yard", "lat": 0, "lon": 0, "elevM": 0, "tz": "America/Chicago" },
+  "horizonFile": "/private/my-yard.hzn"
+}
+```

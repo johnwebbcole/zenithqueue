@@ -1,0 +1,93 @@
+import { describe, expect, test } from 'vitest'
+import { existsSync, readFileSync } from 'node:fs'
+import { parseHzn } from './horizon.js'
+import { altAz, nightOf, trackTarget, clearWindows } from './sky.js'
+
+// City-center coordinates, as published. The real site stays in private/.
+const huntsville = { name: 'Huntsville', lat: 34.7304, lon: -86.5861, elevM: 190, tz: 'America/Chicago' }
+const M1 = { ra: 83.6331, dec: 22.0145 }
+const M76 = { ra: 25.582, dec: 51.5755 }
+const HEART = { ra: 38.173, dec: 61.4569 }
+const ROSETTE = { ra: 97.98, dec: 4.94 }
+const cst = (/** @type {string} */ s) => new Date(`${s}:00-06:00`)
+const minutesApart = (/** @type {Date} */ a, /** @type {Date} */ b) => Math.abs(+a - +b) / 60000
+/**
+ * @template T
+ * @param {T | null | undefined} value
+ * @returns {T}
+ */
+const must = (value) => {
+  if (value == null) throw new Error('expected a value')
+  return value
+}
+const night = must(nightOf('2027-01-08', huntsville))
+
+test('M1 peaks at 77 degrees near 10:10 PM on January 8, 2027', () => {
+  const track = trackTarget(M1, huntsville, night.start, night.end)
+  const peak = track.reduce((a, b) => (b.alt > a.alt ? b : a))
+  expect(peak.alt).toBeCloseTo(77.3, 0)
+  expect(minutesApart(peak.time, cst('2027-01-08T22:10'))).toBeLessThanOrEqual(5)
+})
+
+test('a target near the pole sits near the site latitude, due north', () => {
+  const p = altAz({ ra: 0, dec: 89.99 }, huntsville, cst('2027-01-08T22:00'))
+  expect(p.alt).toBeCloseTo(34.73, 0)
+  expect(Math.min(p.az, 360 - p.az)).toBeLessThan(1)
+})
+
+describe('nightOf', () => {
+  test('runs from evening to morning astronomical twilight', () => {
+    expect(minutesApart(night.start, cst('2027-01-08T18:25'))).toBeLessThan(10)
+    expect(minutesApart(night.end, cst('2027-01-09T05:22'))).toBeLessThan(10)
+  })
+  test('reports no darkness where the sun never gets 18 degrees down', () => {
+    expect(nightOf('2027-06-21', { ...huntsville, lat: 60 })).toBeNull()
+  })
+})
+
+describe('clearWindows', () => {
+  const at = (/** @type {number} */ min) => new Date(Date.UTC(2027, 0, 9) + min * 60000)
+  const track = (/** @type {number[]} */ alts, az = 90) =>
+    alts.map((alt, i) => ({ time: at(i * 5), alt, az }))
+
+  test('keeps the margin above the trees', () => {
+    const trees = [{ az: 0, alt: 40 }]
+    const w = clearWindows(track([41, 42, 43, 44, 41]), trees, { minAltDeg: 30, marginDeg: 2 })
+    expect(w).toEqual([{ start: at(5), end: at(15), minutes: 10, endsBecause: 'trees' }])
+  })
+  test('says when the altitude floor ends a window, not the trees', () => {
+    const w = clearWindows(track([35, 32, 29]), [{ az: 0, alt: 10 }], { minAltDeg: 30, marginDeg: 2 })
+    expect(w).toEqual([{ start: at(0), end: at(5), minutes: 5, endsBecause: 'low' }])
+  })
+  test('splits around a tree and ends the last window at dawn', () => {
+    const w = clearWindows(track([50, 50, 20, 50, 50]), [], { minAltDeg: 30, marginDeg: 2 })
+    expect(w.map((x) => x.endsBecause)).toEqual(['low', 'dawn'])
+  })
+  test('returns nothing for a target that never clears', () => {
+    expect(clearWindows(track([10, 12]), [], { minAltDeg: 30, marginDeg: 2 })).toEqual([])
+  })
+})
+
+const hzn = new URL('../../Back Yard 4.hzn', import.meta.url)
+describe.skipIf(!existsSync(hzn))('Back Yard 4 on January 8, 2027', () => {
+  const windows = (/** @type {{ra:number,dec:number}} */ t) =>
+    clearWindows(trackTarget(t, huntsville, night.start, night.end), parseHzn(readFileSync(hzn, 'utf8')), {
+      minAltDeg: 30,
+      marginDeg: 2,
+    })
+
+  test('the Heart Nebula is clear until 10:50 PM', () => {
+    expect(minutesApart(must(windows(HEART).at(0)).end, cst('2027-01-08T22:50'))).toBeLessThanOrEqual(5)
+  })
+  test('the Rosette has two windows, either side of the southwestern trees', () => {
+    const w = windows(ROSETTE)
+    expect(w).toHaveLength(2)
+    const [first, second] = [must(w[0]), must(w[1])]
+    expect(minutesApart(first.start, cst('2027-01-08T19:25'))).toBeLessThanOrEqual(5)
+    expect(minutesApart(first.end, cst('2027-01-09T00:40'))).toBeLessThanOrEqual(5)
+    expect(minutesApart(second.start, cst('2027-01-09T01:55'))).toBeLessThanOrEqual(5)
+  })
+  test('M76 is clear for about 245 minutes', () => {
+    expect(Math.abs(must(windows(M76)[0]).minutes - 245)).toBeLessThanOrEqual(10)
+  })
+})

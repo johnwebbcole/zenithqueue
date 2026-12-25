@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.DS_Store
+
+# Personal site data: never commit coordinates or tree lines
+private/
+*.hzn
+Back Yard*
+Backyard*
