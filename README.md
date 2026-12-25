@@ -25,3 +25,7 @@ Coordinates and tree lines never go in git. To load yours automatically in devel
   "horizonFile": "/private/my-yard.hzn"
 }
 ```
+
+## Todo list
+
+Planned work and findings are [GitHub issues](https://github.com/johnwebbcole/zenithqueue/issues), grouped into milestones by build phase.
