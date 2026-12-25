@@ -1,6 +1,9 @@
 node_modules/
 dist/
 .DS_Store
+.env
+.env.*
+.claude/settings.local.json
 
 # Personal site data: never commit coordinates or tree lines
 private/
