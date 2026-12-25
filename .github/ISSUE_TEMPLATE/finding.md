@@ -8,6 +8,10 @@ labels: 'kind: finding'
 
 <!-- What is wrong, where (file and function), and why it matters. -->
 
+## Design
+
+<!-- The decisions the fix must follow, by ID from the Decisions table in zenithqueue-design.md. -->
+
 ## Affected files
 
 ## Proposed fix

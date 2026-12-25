@@ -327,19 +327,64 @@ That last check could save work. The planner is open source under the MIT licens
 
 ## Decisions
 
-Settled on December 24, 2026:
+This register is the authority on what is settled. The sections above explain the reasons. Issues cite these IDs, and `node scripts/roadmap.mjs` reports an issue that cites an ID that is missing or no longer in force.
 
-- **Imaging spot:** Back Yard 4.
-- **Scopes:** the EdgeHD 8 and the FLT 91, both with the ASI2600MC Pro.
-- **Scopes per night:** one, chosen with help from the app.
-- **Audience:** a public release.
+**To change a decision:** never edit what a row means. Add a row with the next ID, change the old row's text to `Replaced by D-nn`, and correct the section above. Then update every issue the script reports. Only the owner changes a decision.
 
-Settled on December 25, 2026:
+| ID | Decision | Section |
+| --- | --- | --- |
+| D-1 | Back Yard 4 is the imaging spot and the default mask. | The horizon mask |
+| D-2 | The scopes are the EdgeHD 8 at 2032 mm and the FLT 91 with 0.8x reducer at 432 mm, both with the ASI2600MC Pro. Both are editable profiles. | Your two scopes |
+| D-3 | One scope is used per night. The app plans the night for each, suggests one with a one-line reason, and one tap overrules it. | Choosing the scope for the night |
+| D-4 | The app is for public release. Every scope, camera, filter and site is editable, and the owner's gear ships only as an example. | Releasing it |
+| D-5 | The app is free, with no purchases, subscriptions, ads or sign-in. This replaced an earlier plan for a paid app. | Releasing it |
+| D-6 | Previews use the narrowband survey from the start, with credit, shared under CC BY-NC-SA 4.0. The image source stays swappable. | Dual-band filter previews |
+| D-7 | Source is JavaScript and Vue, strongly typed with JSDoc. Calculations live in `src/core/`, with no Vue or DOM. | Architecture |
+| D-8 | The filters are Optolong L-Pro, Optolong L-Ultimate, Askar ColourMagic D2 and an Hb/SII filter. | Dual-band filter previews |
+| D-9 | There is no server and no account. Everything needed at the scope is on the device and works offline. | Architecture |
+| D-10 | Site location and tree lines stay on the device. They never go in the repository, issues or pull requests. | Releasing it |
+| D-11 | Five screens cover the job: Tonight, Targets, Target detail, Next up, and Horizon and gear. | A night with the app |
+| D-12 | Dark means the sun is more than 18° below the horizon. | How targets are chosen |
+| D-13 | Clear means at least 2° above the tree line and above the scope's minimum altitude, which starts at 30° and can be raised, such as to 40° for f/10 in poor seeing. | How targets are chosen |
+| D-14 | Checks run in 5-minute steps. A target is listed only with at least 90 clear minutes in one stretch. | How targets are chosen |
+| D-15 | Broadband needs the moon down. Dual-band needs it at least 40° away when it is more than half lit. | How targets are chosen |
+| D-16 | Scores are out of 100: clear time 30, frame fit 25, filter signal 25, altitude 10, unfinished project 10. Full marks are as in the design's table. The weights are starting points, kept in one place for tuning. | How targets are chosen |
+| D-17 | Small targets keep most framing points if they span 250 pixels. Targets larger than the frame are marked as mosaics, not hidden. | How targets are chosen |
+| D-18 | The planner looks at the whole night, using dynamic programming over 5-minute steps to get the most score-weighted minutes. It never just takes the best target now. | Switching when the trees win |
+| D-19 | Each target gets at least 90 minutes, and each target switch costs 10. Filter changes are cheap and unlimited, so each target gets the filter that suits it best. | Switching when the trees win |
+| D-20 | A target can have two windows in one night. | Switching when the trees win |
+| D-21 | The planner marks each target's meridian crossing, so a flip doesn't land in the middle of a short block. | Switching when the trees win |
+| D-22 | Next up uses the planner's scores. It ranks replacements by clear time left, and shows when each hits the trees and its best filter. Replan from now rebuilds the rest of the night. | Switching when the trees win |
+| D-23 | The scope suggestion weighs score-weighted hours, seeing (steady, average or poor), unfinished projects, and the moon. Poor seeing counts against f/10. | Choosing the scope for the night |
+| D-24 | Masks import from Observer Pro as .hzn (preferred) or PNG. PNGs are read by proportion, and the false drop in the last degree is skipped. | Reading Observer Pro files |
+| D-25 | The app keeps several masks by name, such as summer and winter, and can switch for a night. | The horizon mask |
+| D-26 | A mask can be traced with the phone, edited by dragging or typing points, and corrected with Hit the trees. A trace ends by calibrating on the moon or a bright star. | Correcting or replacing a mask |
+| D-27 | Preview channels follow the design's filter table. Hb is estimated from Ha, because the survey has no Hb map. | Dual-band filter previews |
+| D-28 | Each line has one brightness scale across all targets, so faint targets look faint. Previews are labeled as survey data, and the measured brightness feeds the signal score. | Dual-band filter previews |
+| D-29 | Targets below −16° use a broadband image instead. Targets for f/10 also get a sharper broadband image. | Dual-band filter previews |
+| D-30 | Plans reach the ASIAIR by copy and paste in its Share format. The format lives in one small module, and plain coordinates can always be copied. Direct network sending is not in the first version. | Handing the plan to the ASIAIR |
+| D-31 | Frame counts make the switch happen on time. They allow 10 minutes for setup, 8% for dithering and downloads, and one refocus per 2 °C of expected drop. These start as guesses and are later measured from image timestamps. | Handing the plan to the ASIAIR |
+| D-32 | The app is wrapped with Capacitor for iPhone, iPad and Mac. Sky math uses Astronomy Engine, the preview maker is Python with Astropy, and collected hours come from a Mac script that writes one small file. | Architecture |
+| D-33 | Target data comes from OpenNGC plus published sources for what it lacks, with sizes corrected by hand, under CC BY-SA 4.0. The first full pack is about 300 hand-checked targets. | Target data |
+| D-34 | AstroBin photos are linked, never copied. The user's own finished images can sit beside the previews. | Dual-band filter previews |
+| D-35 | Every source is credited within its license, and the preview pack is also an open download. The app says that ZWO and Observer Pro neither made nor endorse it. | Releasing it |
+| D-36 | One export file backs up or moves the settings. The app prompts for an export after every horizon or gear change. | Architecture; Risks |
 
-- **Price:** free, with no purchases or ads. This replaces the earlier plan for a paid app.
-- **Previews:** use the narrowband survey from the start.
-- **Code:** JavaScript, strongly typed with JSDoc.
-- **Filters:** Optolong L-Pro, Optolong L-Ultimate, Askar ColourMagic D2, and an Hb/SII filter.
+### Open questions
+
+The design doesn't settle these. Issues cite them, and use the "until answered" choice in the smallest, easiest-to-change form. When the owner answers, add a decision and change the question to `Answered by D-nn`.
+
+| ID | Question | Until answered |
+| --- | --- | --- |
+| Q-1 | How is filter signal scored before the previews supply measured brightness? | A target with no signal data gets half marks, and shows as "not rated". |
+| Q-2 | What is the goal for hours per target, and how does it score before any hours are recorded? | With no goal set, every target counts as unfinished and gets all 10 points. |
+| Q-3 | The architecture names IndexedDB, but the code saves settings in localStorage. Which stays? | Keep settings in localStorage. Put preview images in IndexedDB. |
+| Q-4 | How do scores fall between full marks and zero? | Straight lines, with every breakpoint a named constant beside the weights. |
+| Q-5 | Does the 40° moon rule apply while the moon is below the horizon? | No. A moon that is down never blocks a target. |
+| Q-6 | Do a block's 90 minutes include its 10 minutes of setup? | Yes. |
+| Q-7 | How much does seeing count against f/10? | Multiply the f/10 total by 1, 0.9 or 0.6 for steady, average or poor. |
+| Q-8 | Can Observer Pro's exported object list be read, and is it worth importing? | Don't build it. |
+| Q-9 | Is 0° in an Observer Pro mask true or magnetic north? Issue #5 settles it. | Treat it as true north. |
 
 ## Name
 

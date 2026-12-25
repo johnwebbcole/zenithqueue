@@ -1,0 +1,61 @@
+# ZenithQueue
+
+The design and build plan is `zenithqueue-design.md`. The app is free, with no purchases or ads.
+
+## Design decisions
+
+The Decisions table in the design is the authority on what is settled. Issues cite its IDs and say what each means for that work.
+
+- **Don't redecide.** If an issue, a comment or your own judgment conflicts with a decision in force, the decision wins. Report the conflict; only the owner changes a decision.
+- **Changing one:** add a row with a new ID, mark the old row `Replaced by D-nn`, correct the section it came from, then update every issue `roadmap.mjs` reports. Never edit what an existing row means.
+- **Open questions** are the `Q-nn` rows. Use the "until answered" choice, kept easy to change.
+- **Something the design doesn't cover:** take the smaller, reversible choice and list it for the owner. Don't add it to the table yourself.
+
+## Code
+
+- JavaScript and Vue, strongly typed with JSDoc. No TypeScript source. Every exported function has a JSDoc signature.
+- `npm test` runs the strict type check and the unit tests. Both must pass before a commit.
+- `src/core/` has no Vue and no DOM. Specs sit beside the source as `*.spec.js`.
+- Never commit coordinates or tree lines. They live in `private/` and `*.hzn`, which git ignores. Keep them out of issues too.
+
+## Issues
+
+Work is tracked in GitHub issues, not files:
+
+- **One issue per unit of work**, self-contained, using every section of the Feature or Finding template. An issue is a plan, not a patch. Someone who reads only the issue and the decisions it cites should be able to build it.
+- **Labels:** one each of `kind:`, `category:`, `priority:` and `model:`. `owner` marks work only the owner can do. `deferred` marks parked work.
+- **Milestones** are the phases in the build plan.
+- **Roadmap:** the [ZenithQueue roadmap](https://github.com/users/johnwebbcole/projects/1) project shows every issue by phase, in dependency order. Add each new issue to it, in the right place. Set Status to In Progress when you start one.
+- **Dependencies** use GitHub's "blocked by" links. Don't start an issue while one that blocks it is open.
+- **What's next:** the earliest open milestone, then the highest priority, then the lowest number. Skip `owner`, `deferred` and blocked issues.
+- **Finishing:** open a pull request with `Closes #N` in its description. Note anything that differed from the plan in a comment on the issue.
+- **New problems** found along the way become their own Finding issue.
+
+## Branches and pull requests
+
+Each issue gets its own branch and its own pull request. Never commit issue work directly to `main`.
+
+- **Start:** update `main`, then branch from it as `<number>-<short-slug>`, such as `12-moon-filter`.
+- **Scope:** keep the branch to that one issue. Anything else you find becomes a Finding issue, not an extra commit.
+- **Open:** when `npm test` passes, push the branch and open a pull request into `main`. Working on an issue includes permission to commit, push and open its pull request.
+- **Merge:** the owner reviews and merges. Don't merge your own pull request unless the owner asks.
+- **Next issue:** start again from an updated `main`, not from the previous issue's branch.
+
+## Skills
+
+These live in `.claude/skills/` and follow the rules above:
+
+- `/whats-next`: where things stand, and the decisions waiting on the owner.
+- `/fix-issue 12`: one issue, from plan to open pull request.
+- `/run-issues`: a batch of ready issues, then a check-in. Also works as `/loop /run-issues`.
+- `/owner`: walk through the issues only the owner can do.
+- `/feature`: turn an idea into an issue.
+- `/run-zenithqueue`: start the app and try it.
+- `/tdd`: one behavior, failing spec first.
+- `/test`: run the checks, and what to do when they fail.
+- `/refactor-ui`: split a large screen into tested components.
+- `/docs`: bring the README and other documents up to date.
+- `/commit`: a focused commit with a checked message. `/commit post` also drafts social posts.
+- `/humanize`: edit a draft to sound like its author.
+
+`node scripts/roadmap.mjs` prints the open issues in run order with what blocks each, and any labels, milestones, project rows, missing sections or outdated decisions that need fixing. An issue marked `needs detail` can't be started.
