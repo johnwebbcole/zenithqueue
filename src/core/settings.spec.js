@@ -1,15 +1,19 @@
 import { expect, test } from 'vitest'
 import {
   addMask,
+  choiceFor,
   findMask,
+  loadChoices,
   loadSettings,
   maskInUse,
   removeMask,
   renameMask,
   replaceMask,
+  saveChoices,
   saveSettings,
   toSettings,
   unusedName,
+  withChoice,
 } from './settings.js'
 
 /** @param {Record<string, string>} [items] */
@@ -154,4 +158,48 @@ test('removing a mask that is not in use leaves the choice alone', () => {
 test('removing the last mask leaves none', () => {
   const one = addMask(toSettings(null), 'Summer', summer)
   expect(removeMask(one, one.horizonId ?? '')).toEqual(empty)
+})
+
+const choice = { rigId: 'f4', seeing: /** @type {const} */ ('poor') }
+
+test('the night’s scope and seeing survive a reload', () => {
+  const store = memoryStore()
+  saveChoices(store, withChoice([], '2027-01-08', choice))
+  expect(choiceFor(loadChoices(store), '2027-01-08')).toEqual(choice)
+})
+
+test('the choice does not carry to the next date', () => {
+  const choices = withChoice([], '2027-01-08', choice)
+  expect(choiceFor(choices, '2027-01-09')).toEqual({ rigId: null, seeing: 'average' })
+})
+
+test('one part of a choice is changed without losing the other', () => {
+  const marked = withChoice([], '2027-01-08', { seeing: 'steady' })
+  const chosen = withChoice(marked, '2027-01-08', { rigId: 'f10' })
+  expect(choiceFor(chosen, '2027-01-08')).toEqual({ rigId: 'f10', seeing: 'steady' })
+  expect(choiceFor(withChoice(chosen, '2027-01-08', { rigId: null }), '2027-01-08').rigId).toBeNull()
+})
+
+test('planning another date keeps tonight’s choice, and only the latest few are kept', () => {
+  let choices = withChoice([], '2027-01-08', choice)
+  choices = withChoice(choices, '2027-01-20', { rigId: 'f10' })
+  expect(choiceFor(choices, '2027-01-08')).toEqual(choice)
+  for (let day = 10; day < 20; day++) choices = withChoice(choices, `2027-02-${day}`, choice)
+  expect(choices).toHaveLength(7)
+  expect(choiceFor(choices, '2027-02-19')).toEqual(choice)
+})
+
+test('the choice is kept apart from the settings, so it asks for no backup', () => {
+  const store = memoryStore()
+  saveChoices(store, withChoice([], '2027-01-08', choice))
+  expect(loadSettings(store)).toEqual(empty)
+})
+
+test('damaged or unknown saved choices are dropped', () => {
+  const load = (/** @type {string} */ text) => loadChoices(memoryStore({ 'zenithqueue.nights': text }))
+  expect(load('{oops')).toEqual([])
+  expect(load('{"date":"2027-01-08"}')).toEqual([])
+  expect(load('[null, 4, {"rigId":"f4"}, {"date":"2027-01-08","rigId":7,"seeing":"awful"}]')).toEqual([
+    { date: '2027-01-08', rigId: null, seeing: 'average' },
+  ])
 })

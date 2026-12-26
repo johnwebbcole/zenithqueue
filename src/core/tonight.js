@@ -77,10 +77,10 @@ function averageAlt(/** @type {import('./sky.js').TrackPoint[]} */ track, /** @t
  * stretches that are long enough count towards the score.
  * @param {Target[]} targets
  * @param {NightOptions} options
+ * @param {(date: Date) => import('./moon.js').MoonPoint} [moon]  the site's moon, unless another is given
  * @returns {ClearTarget[]}
  */
-export function clearTargets(targets, options) {
-  const moon = moonThrough(options.site)
+export function clearTargets(targets, options, moon = moonThrough(options.site)) {
   return targets
     .flatMap((target) => {
       const { track, filter, windows, mosaic } = targetNight(target, options, moon)

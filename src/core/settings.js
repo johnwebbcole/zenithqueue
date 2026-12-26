@@ -1,10 +1,20 @@
+import { DEFAULT_SEEING, SEEING } from './suggest.js'
+
 /** @typedef {import('./horizon.js').HorizonPoint} HorizonPoint */
 /** @typedef {{ id: string, name: string, points: HorizonPoint[] }} Mask a named tree line */
 /** @typedef {{ site: import('./sky.js').Site | null, horizons: Mask[], horizonId: string | null }} Settings */
 /** @typedef {Pick<Storage, 'getItem' | 'setItem'>} Store */
+/** @typedef {import('./suggest.js').Seeing} Seeing */
+/** @typedef {{ rigId: string | null, seeing: Seeing }} Choice  the scope picked for a night, and its seeing */
+/** @typedef {Choice & { date: string }} DatedChoice  `date` is the evening's, YYYY-MM-DD */
 
 const KEY = 'zenithqueue.settings'
 const UNNAMED = 'Tree line'
+// A night's choice expires with the night, so it is kept apart from the settings: it goes in no
+// backup, and making it doesn't ask for one.
+const NIGHTS_KEY = 'zenithqueue.nights'
+/** Enough to look ahead at other dates without losing tonight's choice. */
+const NIGHTS_KEPT = 7
 
 /**
  * @param {unknown} value
@@ -180,4 +190,59 @@ export function loadSettings(store) {
  */
 export function saveSettings(store, settings) {
   store.setItem(KEY, JSON.stringify(settings))
+}
+
+/**
+ * @param {Store} store
+ * @returns {DatedChoice[]} the saved choices, oldest first
+ */
+export function loadChoices(store) {
+  try {
+    /** @type {unknown} */
+    const saved = JSON.parse(store.getItem(NIGHTS_KEY) ?? 'null')
+    if (!Array.isArray(saved)) return []
+    return saved.flatMap((entry) => {
+      if (!isObject(entry) || typeof entry.date !== 'string') return []
+      const { date, rigId, seeing } = entry
+      return [
+        {
+          date,
+          rigId: typeof rigId === 'string' ? rigId : null,
+          seeing: SEEING.find((known) => known === seeing) ?? DEFAULT_SEEING,
+        },
+      ]
+    })
+  } catch {
+    return []
+  }
+}
+
+/**
+ * @param {Store} store
+ * @param {DatedChoice[]} choices
+ * @returns {void}
+ */
+export function saveChoices(store, choices) {
+  store.setItem(NIGHTS_KEY, JSON.stringify(choices))
+}
+
+/**
+ * @param {DatedChoice[]} choices
+ * @param {string} date
+ * @returns {Choice} what was picked for that night only: no scope and average seeing when nothing was
+ */
+export function choiceFor(choices, date) {
+  const saved = choices.find((choice) => choice.date === date)
+  return { rigId: saved?.rigId ?? null, seeing: saved?.seeing ?? DEFAULT_SEEING }
+}
+
+/**
+ * @param {DatedChoice[]} choices
+ * @param {string} date
+ * @param {Partial<Choice>} changes
+ * @returns {DatedChoice[]} with that night changed, and only the few most recently changed kept
+ */
+export function withChoice(choices, date, changes) {
+  const others = choices.filter((choice) => choice.date !== date)
+  return [...others, { ...choiceFor(choices, date), ...changes, date }].slice(-NIGHTS_KEPT)
 }
