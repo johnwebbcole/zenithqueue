@@ -1,8 +1,16 @@
 import { parseHzn } from './core/horizon.js'
 import { loadSettings, saveSettings } from './core/settings.js'
+import { RIGS } from './data/gear.js'
 
 /** The site and tree line, saved on this device whenever they change. */
 export const settings = $state(loadSettings(localStorage))
+
+/**
+ * The scope and evening being planned, kept while moving between screens. A null date means
+ * tonight. Not saved: a reload starts again from the first scope and tonight.
+ * @type {{ rigId: string | undefined, date: string | null }}
+ */
+export const plan = $state({ rigId: RIGS[0]?.id, date: null })
 
 // An effect also runs once at the start. Skip that run, so opening the app never overwrites
 // saved settings it couldn't read.

@@ -17,10 +17,16 @@
     "bytes": 1365436,
     "seconds": 17.91
   },
+  "target-detail.gif": {
+    "spec": "e2e/docs/targets.docs.js",
+    "specHash": "055ad210f1dfe1b1e20d8600d530df35900db150dbd55e5b5c3c804ce74598ea",
+    "bytes": 1476834,
+    "seconds": 13.41
+  },
   "targets.gif": {
     "spec": "e2e/docs/targets.docs.js",
-    "specHash": "6d088adee250e50352817766b5f9c3e17f0b6bcb7b77cc6893be2b84930553bc",
-    "bytes": 1507498,
-    "seconds": 16.75
+    "specHash": "055ad210f1dfe1b1e20d8600d530df35900db150dbd55e5b5c3c804ce74598ea",
+    "bytes": 1401713,
+    "seconds": 16.58
   }
 }

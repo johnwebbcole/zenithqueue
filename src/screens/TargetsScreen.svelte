@@ -1,17 +1,12 @@
 <script>
-  import { untrack } from 'svelte'
+  import NeedsSetup from '../components/NeedsSetup.svelte'
   import TargetList from '../components/TargetList.svelte'
   import { tonightAt } from '../core/tonight.js'
   import { RIGS } from '../data/gear.js'
-  import { settings } from '../state.svelte.js'
+  import { plan, settings } from '../state.svelte.js'
 
-  let rigId = $state(RIGS[0]?.id)
-  const rig = $derived(RIGS.find((r) => r.id === rigId))
-  let date = $state(untrack(() => (settings.site ? tonightAt(new Date(), settings.site) : '')))
-
-  const missing = $derived(
-    [!settings.site && 'your site', !settings.horizon && 'your tree line'].filter(Boolean).join(' and '),
-  )
+  const rig = $derived(RIGS.find((r) => r.id === plan.rigId))
+  const date = $derived(plan.date ?? (settings.site ? tonightAt(new Date(), settings.site) : ''))
 </script>
 
 {#if settings.site && settings.horizon && rig}
@@ -19,15 +14,14 @@
     <fieldset>
       <legend>Scope</legend>
       {#each RIGS as { id, name } (id)}
-        <label><input type="radio" name="scope" value={id} bind:group={rigId} />{name}</label>
+        <label><input type="radio" name="scope" value={id} bind:group={plan.rigId} />{name}</label>
       {/each}
     </fieldset>
-    <label class="date">Evening of <input type="date" bind:value={date} /></label>
+    <label class="date">Evening of <input type="date" bind:value={() => date, (value) => (plan.date = value)} /></label>
   </div>
   <TargetList site={settings.site} trees={settings.horizon.points} {rig} {date} />
 {:else}
-  <p>To list targets, ZenithQueue needs {missing}.</p>
-  <p><a href="#setup">Set up under Horizon and gear</a></p>
+  <NeedsSetup hasSite={!!settings.site} hasTrees={!!settings.horizon} to="list targets" />
 {/if}
 
 <style>

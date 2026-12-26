@@ -1,7 +1,9 @@
 <script>
   import HorizonGearScreen from './screens/HorizonGearScreen.svelte'
   import PlaceholderScreen from './screens/PlaceholderScreen.svelte'
+  import TargetDetailScreen from './screens/TargetDetailScreen.svelte'
   import TargetsScreen from './screens/TargetsScreen.svelte'
+  import { parseHash } from './core/route.js'
 
   /** @typedef {{ id: string, label: string, title: string, coming: string }} Screen */
 
@@ -28,12 +30,13 @@
     { id: 'setup', label: 'Horizon', title: 'Horizon and gear', coming: '' },
   ]
 
-  const readHash = () => location.hash.slice(1)
-  let hash = $state(readHash())
-  const current = $derived(screens.find((s) => s.id === hash) ?? screens[0])
+  let route = $state(parseHash(location.hash))
+  const current = $derived(screens.find((s) => s.id === route.screen) ?? screens[0])
+  /** The target shown on its own page, or '' for none. */
+  const targetId = $derived(route.screen === 'targets' ? route.id : '')
 </script>
 
-<svelte:window onhashchange={() => (hash = readHash())} />
+<svelte:window onhashchange={() => (route = parseHash(location.hash))} />
 
 <header class="bar">
   <span class="brand">ZenithQueue</span>
@@ -45,8 +48,12 @@
 </header>
 {#if current}
   <main>
-    <h1>{current.title}</h1>
-    {#if current.id === 'setup'}
+    {#if !targetId}
+      <h1>{current.title}</h1>
+    {/if}
+    {#if targetId}
+      <TargetDetailScreen id={targetId} />
+    {:else if current.id === 'setup'}
       <HorizonGearScreen />
     {:else if current.id === 'targets'}
       <TargetsScreen />

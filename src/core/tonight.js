@@ -26,6 +26,23 @@ const needsMosaic = (/** @type {Target} */ target, /** @type {import('./gear.js'
 const longest = (/** @type {ClearTarget} */ { windows }) => Math.max(...windows.map((w) => w.minutes))
 
 /**
+ * One target through one night: its track, the windows worked out from that track, and
+ * whether it fits the frame.
+ * @param {Target} target
+ * @param {object} options
+ * @param {Site} options.site
+ * @param {import('./horizon.js').HorizonPoint[]} options.trees
+ * @param {import('./gear.js').Rig} options.rig
+ * @param {Night} options.night
+ * @returns {ClearTarget & { track: import('./sky.js').TrackPoint[], limits: { minAltDeg: number, marginDeg: number } }}
+ */
+export function targetNight(target, { site, trees, rig, night }) {
+  const limits = { minAltDeg: rig.minAltDeg, marginDeg: MARGIN_DEG }
+  const track = trackTarget(target, site, night.start, night.end)
+  return { target, track, limits, windows: clearWindows(track, trees, limits), mosaic: needsMosaic(target, rig) }
+}
+
+/**
  * The targets clear for long enough in one stretch of the night, longest stretch first.
  * @param {Target[]} targets
  * @param {object} options
@@ -35,14 +52,12 @@ const longest = (/** @type {ClearTarget} */ { windows }) => Math.max(...windows.
  * @param {Night} options.night
  * @returns {ClearTarget[]}
  */
-export function clearTargets(targets, { site, trees, rig, night }) {
-  const limits = { minAltDeg: rig.minAltDeg, marginDeg: MARGIN_DEG }
+export function clearTargets(targets, options) {
   return targets
-    .map((target) => ({
-      target,
-      windows: clearWindows(trackTarget(target, site, night.start, night.end), trees, limits),
-      mosaic: needsMosaic(target, rig),
-    }))
+    .map((target) => {
+      const { windows, mosaic } = targetNight(target, options)
+      return { target, windows, mosaic }
+    })
     .filter((row) => longest(row) >= MIN_WINDOW_MINUTES)
     .sort((a, b) => longest(b) - longest(a))
 }

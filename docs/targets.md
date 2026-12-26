@@ -30,6 +30,24 @@ A target can have more than one stretch, such as one either side of a tall tree.
 
 **Mosaic** means the target is bigger than one picture through the chosen scope. It stays in the list.
 
+## See why a window starts and ends
+
+![On a phone, tapping the Jellyfish Nebula opens a chart of its altitude from dark to dawn. It is clear until the curve comes down to the trees at 3:25 AM.](media/target-detail.gif)
+
+Tap a target in the list. Its page draws the night from full dark on the left to dawn on the right, with height in degrees above the horizon. **Back to Targets** returns to the list with the same scope and date.
+
+| On the chart | What it is |
+| --- | --- |
+| Curve | The target's altitude through the night |
+| Thick orange stretches, on a shaded band | When it is clear to shoot, with the start and end times written beside the edges |
+| Green | Your trees in whatever direction the target is at that moment. It is not a picture of one side of your yard, because the direction changes as the target moves |
+| Dotted line | 2° above those trees |
+| Dashed line | The lowest altitude, 30° |
+
+The target is clear only while the curve is above both lines. For example, for downtown Chicago on January 8, 2027, open the Jellyfish Nebula: the chart shows when it gets high enough, and whether your trees or dawn end its night.
+
+A target's page has its own address, so you can reload it or bookmark it. A reload goes back to the first scope and tonight.
+
 The list doesn't yet allow for the moon, and doesn't score the targets.
 
 ## If the list is empty
