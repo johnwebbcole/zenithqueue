@@ -48,8 +48,7 @@
       return {
         start,
         end,
-        // A one-step stretch still shows as a dot.
-        points: line(points.length === 1 ? [...points, ...points] : points, (p) => p.alt),
+        points: line(points, (p) => p.alt),
         startLabel: x(start) + (inside ? 12 : -4),
         endLabel: x(end) + (inside ? -4 : 12),
       }

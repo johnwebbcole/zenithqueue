@@ -83,6 +83,26 @@ describe('clearWindows', () => {
     const w = clearWindows(track([50, 50, 20, 50, 50]), [], { minAltDeg: 30, marginDeg: 2 })
     expect(w.map((x) => x.endsBecause)).toEqual(['low', 'dawn'])
   })
+  // A single clear step starts and ends at the same time, so there is no time to shoot in it.
+  test.each([
+    ['between two blocked steps', [20, 50, 20]],
+    ['on the first step of the night', [50, 20, 20]],
+    ['on the last step before dawn', [20, 20, 50]],
+    ['as the only step of the night', [50]],
+  ])('leaves out one clear step %s', (_name, alts) => {
+    expect(clearWindows(track(alts), [], { minAltDeg: 30, marginDeg: 2 })).toEqual([])
+  })
+  test('keeps two clear steps as 5 minutes', () => {
+    const w = clearWindows(track([20, 50, 50, 20]), [], { minAltDeg: 30, marginDeg: 2 })
+    expect(w).toEqual([{ start: at(5), end: at(10), minutes: 5, endsBecause: 'low' }])
+  })
+  test('keeps the real windows either side of one clear step', () => {
+    const w = clearWindows(track([50, 50, 20, 50, 20, 50, 50]), [], { minAltDeg: 30, marginDeg: 2 })
+    expect(w.map((x) => [x.start, x.end])).toEqual([
+      [at(0), at(5)],
+      [at(25), at(30)],
+    ])
+  })
   test('returns nothing for a target that never clears', () => {
     expect(clearWindows(track([10, 12]), [], { minAltDeg: 30, marginDeg: 2 })).toEqual([])
   })
