@@ -5,7 +5,7 @@
   const { windows, tz } = $props()
 
   /** @type {Record<import('../core/sky.js').EndReason, string>} */
-  const reasons = { trees: 'trees', low: 'too low', dawn: 'dawn' }
+  const reasons = { trees: 'trees', low: 'too low', dawn: 'dawn', moon: 'moon' }
 </script>
 
 <ul>

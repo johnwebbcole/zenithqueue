@@ -2,6 +2,7 @@
   import { altitudeCurve } from '../core/altitudeChart.js'
   import { nightOf } from '../core/sky.js'
   import { MIN_WINDOW_MINUTES, clockTime, targetNight } from '../core/tonight.js'
+  import { FILTERS } from '../data/gear.js'
   import { TARGETS } from '../data/targets.js'
   import AltitudeChart from './AltitudeChart.svelte'
   import TargetKind from './TargetKind.svelte'
@@ -20,7 +21,7 @@
 
   const target = $derived(TARGETS.find((t) => t.id === id))
   const night = $derived(date ? nightOf(date, site) : null)
-  const view = $derived(target && night ? targetNight(target, { site, trees, rig, night }) : null)
+  const view = $derived(target && night ? targetNight(target, { site, trees, rig, filters: FILTERS, night }) : null)
   const curve = $derived(view ? altitudeCurve(view.track, trees, view.limits) : [])
 
   const evening = $derived(
@@ -45,6 +46,11 @@
       Evening of {evening} with the {rig.name}. Dark from {clockTime(night.start, site.tz)} to dawn at
       {clockTime(night.end, site.tz)}, {site.name} time.
     </p>
+    {#if view.filter}
+      <p>Filter: {view.filter.name}</p>
+    {:else}
+      <p>No filter in this scope's wheel suits it.</p>
+    {/if}
     <AltitudeChart
       {curve}
       windows={view.windows}
@@ -56,8 +62,11 @@
     {#if curve.every((p) => p.alt < 0)}
       <p>It stays below the horizon all night.</p>
     {/if}
+    {#if view.moonMinutes}
+      <p>The moon takes {view.moonMinutes} minutes of its clear time.</p>
+    {/if}
     {#if !view.windows.length}
-      <p>It is never clear on that night.</p>
+      {#if view.filter && !view.moonMinutes}<p>It is never clear on that night.</p>{/if}
     {:else}
       <WindowList windows={view.windows} tz={site.tz} />
       {#if view.windows.every((w) => w.minutes < MIN_WINDOW_MINUTES)}

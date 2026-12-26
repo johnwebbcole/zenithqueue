@@ -103,6 +103,22 @@ describe('clearWindows', () => {
       [at(25), at(30)],
     ])
   })
+  test('splits around steps the check refuses, as trees do, and says it was the moon', () => {
+    const w = clearWindows(
+      track([50, 50, 50, 50, 50]),
+      [],
+      { minAltDeg: 30, marginDeg: 2 },
+      (time) => +time !== +at(10),
+    )
+    expect(w.map((x) => [x.start, x.end, x.endsBecause])).toEqual([
+      [at(0), at(5), 'moon'],
+      [at(15), at(20), 'dawn'],
+    ])
+  })
+  test('blames the trees when they and the moon end a window together', () => {
+    const w = clearWindows(track([50, 50, 20]), [{ az: 0, alt: 40 }], { minAltDeg: 30, marginDeg: 2 }, (t) => t < at(10))
+    expect(w[0]?.endsBecause).toBe('trees')
+  })
   test('returns nothing for a target that never clears', () => {
     expect(clearWindows(track([10, 12]), [], { minAltDeg: 30, marginDeg: 2 })).toEqual([])
   })

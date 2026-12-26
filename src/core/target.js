@@ -12,6 +12,7 @@
  * @property {number} dec  degrees, J2000
  * @property {[number, number]} sizeArcmin  long side, short side
  * @property {SizeSource} sizeSource
+ * @property {{ ha?: number, oiii?: number, sii?: number }} [signal]  brightness in each line, 0 to 1
  * @property {number} [angleDeg]  long side's angle, north through east
  */
 export {}
