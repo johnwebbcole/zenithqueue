@@ -7,7 +7,9 @@ The design and build plan is `zenithqueue-design.md`. The app is free, with no p
 The Decisions table in the design is the authority on what is settled. Issues cite its IDs and say what each means for that work.
 
 - **Don't redecide.** If an issue, a comment or your own judgment conflicts with a decision in force, the decision wins. Report the conflict; only the owner changes a decision.
-- **Changing one:** add a row with a new ID, mark the old row `Replaced by D-nn`, correct the section it came from, then update every issue `roadmap.mjs` reports. Never edit what an existing row means.
+- **Changing one:** add a row with a new ID, mark the old row `Replaced by D-nn`, correct the section it came from, then update every open issue `roadmap.mjs` reports. Never edit what an existing row means.
+- **Finished work:** the script also lists closed issues that cite a replaced decision. Check that code against the new decision, file a finding if it is wrong, then cite the new ID in the closed issue to clear it.
+- **Pull requests** run `node scripts/roadmap.mjs check`. It fails on a reworded or removed decision, or an open issue left citing one the pull request replaced. After fixing an issue, re-run the check.
 - **Open questions** are the `Q-nn` rows. Use the "until answered" choice, kept easy to change.
 - **Something the design doesn't cover:** take the smaller, reversible choice and list it for the owner. Don't add it to the table yourself.
 

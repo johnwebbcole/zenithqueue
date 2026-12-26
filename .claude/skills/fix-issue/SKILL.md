@@ -101,7 +101,8 @@ End the body with the attribution line from the session's instructions.
 
 4. If anything differed from the plan, comment the same on the issue. If it changes a name, file or data shape that open issues mention, update those issues: `gh issue list --search "<name>"`.
 5. Run `node scripts/roadmap.mjs` and confirm the issue shows `in review`. If it doesn't, the `Closes #<n>` line is missing or wrong.
-6. `git switch main`. Don't merge.
+6. `gh pr checks --watch`. If the Decisions check fails because of this change, fix it. Never reword a decision to pass.
+7. `git switch main`. Don't merge.
 
 ## 6. Report
 
