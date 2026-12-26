@@ -345,7 +345,7 @@ This register is the authority on what is settled. The sections above explain th
 | D-5 | The app is free, with no purchases, subscriptions, ads or sign-in. This replaced an earlier plan for a paid app. | Releasing it |
 | D-6 | Previews use the narrowband survey from the start, with credit, shared under CC BY-NC-SA 4.0. The image source stays swappable. | Dual-band filter previews |
 | D-7 | Replaced by D-38 | Architecture |
-| D-8 | The filters are Optolong L-Pro, Optolong L-Ultimate, Askar ColourMagic D2 and an Hb/SII filter. | Dual-band filter previews |
+| D-8 | Replaced by D-39 | Dual-band filter previews |
 | D-9 | There is no server and no account. Everything needed at the scope is on the device and works offline. | Architecture |
 | D-10 | Site location and tree lines stay on the device. They never go in the repository, issues or pull requests. | Releasing it |
 | D-11 | Five screens cover the job: Tonight, Targets, Target detail, Next up, and Horizon and gear. | A night with the app |
@@ -376,6 +376,7 @@ This register is the authority on what is settled. The sections above explain th
 | D-36 | One export file backs up or moves the settings. The app prompts for an export after every horizon or gear change. | Architecture; Risks |
 | D-37 | The app is an installable web app, and the same code is wrapped with Tauri for iPhone, iPad, Android, Mac and Windows. A test of the camera and compass on real phones must pass before the native apps are built. Sky math uses Astronomy Engine, the preview maker is Python with Astropy, and collected hours come from a Mac script that writes one small file. | Architecture |
 | D-38 | Source is JavaScript and Svelte 5, strongly typed with JSDoc. Calculations live in `src/core/`, with no Svelte or DOM. This replaced Vue, because the owner wants experience with Svelte. | Architecture |
+| D-39 | The filter wheel holds, in slot order: a dark filter, Optolong L-Pro, Optolong L-eXtreme, Antlia ALP-T 5 nm SII & Hb, and Askar ColourMagic D2. This replaced a list that had the L-Ultimate and no dark filter. | Dual-band filter previews |
 
 ### Open questions
 
