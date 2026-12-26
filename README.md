@@ -2,7 +2,7 @@
 
 Plans a night of astrophotography around your trees: which scope to set up, and what to shoot, in what order, before each target drops out of view.
 
-Free, with no purchases or ads. Early development. The [design and build plan](zenithqueue-design.md) describes where it is going. So far it has the app shell, setting your site, the Observer Pro horizon import, a list of the targets that are clear of the trees and the moon on a given night, scored for each scope, a chart of one target's altitude against those trees, a plan of the night for each scope with one suggested, copying the chosen plan to the ASIAIR with a checklist of frame counts, several tree lines kept by name, a backup file for your settings, and offline use once installed from the browser.
+Free, with no purchases or ads. Early development. The [design and build plan](zenithqueue-design.md) describes where it is going. So far it has the app shell, setting your site, the Observer Pro horizon import, a list of the targets that are clear of the trees and the moon on a given night, scored for each scope, a chart of one target's altitude against those trees, a plan of the night for each scope with one suggested, copying the chosen plan to the ASIAIR with a checklist of frame counts, a red-on-black Next up screen for use at the scope, several tree lines kept by name, a backup file for your settings, and offline use once installed from the browser.
 
 ## Using it
 
