@@ -25,3 +25,15 @@ test('starts empty when the saved text is damaged', () => {
     horizon: null,
   })
 })
+test('keeps saved fields it does not know, so a restored file loses nothing', () => {
+  const store = memoryStore()
+  const later = { ...settings, horizonId: 'winter' }
+  saveSettings(store, later)
+  expect(loadSettings(store)).toEqual(later)
+})
+test('ignores saved JSON that is not an object', () => {
+  expect(loadSettings(memoryStore({ 'zenithqueue.settings': '"ab"' }))).toEqual({
+    site: null,
+    horizon: null,
+  })
+})

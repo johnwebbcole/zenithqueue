@@ -1,9 +1,13 @@
 <script>
+  import { exportSettings } from './backup.svelte.js'
+  import BackupNotice from './components/BackupNotice.svelte'
   import HorizonGearScreen from './screens/HorizonGearScreen.svelte'
   import PlaceholderScreen from './screens/PlaceholderScreen.svelte'
   import TargetDetailScreen from './screens/TargetDetailScreen.svelte'
   import TargetsScreen from './screens/TargetsScreen.svelte'
+  import { hasSettings, isBackedUp } from './core/backup.js'
   import { parseHash } from './core/route.js'
+  import { backup, settings } from './state.svelte.js'
 
   /** @typedef {{ id: string, label: string, title: string, coming: string }} Screen */
 
@@ -34,6 +38,10 @@
   const current = $derived(screens.find((s) => s.id === route.screen) ?? screens[0])
   /** The target shown on its own page, or '' for none. */
   const targetId = $derived(route.screen === 'targets' ? route.id : '')
+  /** Next up is read at the scope, so nothing else competes for attention there. */
+  const remind = $derived(
+    current?.id !== 'next' && hasSettings(settings) && !isBackedUp(backup.record, settings),
+  )
 </script>
 
 <svelte:window onhashchange={() => (route = parseHash(location.hash))} />
@@ -48,6 +56,9 @@
 </header>
 {#if current}
   <main>
+    {#if remind}
+      <BackupNotice onexport={exportSettings} />
+    {/if}
     {#if !targetId}
       <h1>{current.title}</h1>
     {/if}

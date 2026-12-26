@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
 import { caption, chooseFile, click, exampleHzn, record } from './support.js'
 
@@ -68,5 +69,45 @@ test.describe('on a phone', () => {
     })
 
     await expect(page.getByRole('alert')).toHaveCount(0)
+  })
+
+  test('backup', async ({ page }) => {
+    // A city center and made-up trees. Never record a real site.
+    const site = { name: 'Chicago', lat: 41.88, lon: -87.63, elevM: 182, tz: 'America/Chicago' }
+    const points = exampleHzn()
+      .toString()
+      .split('\n')
+      .map((line) => line.split(',').map(Number))
+      .map(([az, alt]) => ({ az, alt }))
+    const saved = JSON.stringify({ site, horizon: { name: 'Example yard', points } })
+    await page.addInitScript((text) => localStorage.setItem('zenithqueue.settings', text), saved)
+    await page.goto('/#setup')
+    const exportButton = page.locator('section').getByRole('button', { name: 'Export settings' })
+    // Room below the last section, so the captions don't cover its buttons.
+    await page.addStyleTag({ content: 'main { padding-bottom: 240px }' })
+    // Start at the Backup section, to keep the picture still.
+    await page.getByRole('heading', { name: 'Backup' }).evaluate((heading) => heading.scrollIntoView())
+
+    await record(page, 'backup', async () => {
+      await caption(page, 'Save your settings to a file')
+      const download = page.waitForEvent('download')
+      await click(page, exportButton)
+      const file = await download
+      const buffer = readFileSync(await file.path())
+      await caption(page, 'To bring them back, choose that file')
+      await chooseFile(page, page.getByText('Restore from a file'), {
+        name: file.suggestedFilename(),
+        mimeType: 'application/json',
+        buffer,
+      })
+      const replace = page.getByRole('button', { name: 'Replace my settings' })
+      await replace.evaluate((button) => button.scrollIntoView({ block: 'center' }))
+      await caption(page, 'Check what is in it, then confirm')
+      await click(page, replace)
+      await expect(page.getByRole('status').filter({ hasText: 'Settings restored.' })).toBeVisible()
+      await caption(page, 'Restored')
+    })
+
+    await expect(page.getByRole('complementary', { name: 'Backup reminder' })).toHaveCount(0)
   })
 })

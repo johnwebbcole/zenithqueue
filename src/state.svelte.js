@@ -1,3 +1,4 @@
+import { loadBackupRecord, saveBackupRecord } from './core/backup.js'
 import { parseHzn } from './core/horizon.js'
 import { loadSettings, saveSettings } from './core/settings.js'
 import { RIGS } from './data/gear.js'
@@ -22,6 +23,33 @@ $effect.root(() => {
     started = true
   })
 })
+
+/** The last backup made or restored on this device, or null. */
+export const backup = $state({ record: loadBackupRecord(localStorage) })
+
+/**
+ * Note what the last backup holds.
+ * @param {string} exported when the file was made
+ * @param {import('./core/settings.js').Settings} [held] the settings in it, the present ones if left out
+ * @returns {void}
+ */
+export function recordBackup(exported, held = $state.snapshot(settings)) {
+  backup.record = saveBackupRecord(localStorage, held, exported)
+}
+
+/**
+ * Replace every setting with those from a backup file.
+ * @param {import('./core/settings.js').Settings} restored
+ * @param {string} exported when the file was made
+ * @returns {void}
+ */
+export function restoreSettings(restored, exported) {
+  for (const key of Object.keys(settings)) {
+    if (!(key in restored)) Reflect.deleteProperty(settings, key)
+  }
+  Object.assign(settings, restored)
+  recordBackup(exported)
+}
 
 /**
  * On a development machine, start from the git-ignored files in private/.

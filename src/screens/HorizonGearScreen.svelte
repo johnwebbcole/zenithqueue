@@ -1,10 +1,13 @@
 <script>
+  import { exportSettings } from '../backup.svelte.js'
+  import BackupSection from '../components/BackupSection.svelte'
   import HorizonChart from '../components/HorizonChart.svelte'
   import SiteForm from '../components/SiteForm.svelte'
+  import { hasSettings } from '../core/backup.js'
   import { frameArcmin, pixelScale } from '../core/gear.js'
   import { horizonFromMask, parseHzn } from '../core/horizon.js'
   import { FILTERS, RIGS } from '../data/gear.js'
-  import { settings } from '../state.svelte.js'
+  import { backup, restoreSettings, settings } from '../state.svelte.js'
 
   let error = $state('')
 
@@ -106,3 +109,10 @@
     {/each}
   </ol>
 </section>
+
+<BackupSection
+  canExport={hasSettings(settings)}
+  exported={backup.record?.exported ?? null}
+  onexport={exportSettings}
+  onrestore={restoreSettings}
+/>
