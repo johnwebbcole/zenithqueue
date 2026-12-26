@@ -8,8 +8,8 @@
   "import-error.gif": {
     "spec": "e2e/docs/horizon.docs.js",
     "specHash": "75d8f2649222160387cd76431f23cd340a95b6ff3fa6b146ff2e81ffa6eb4e95",
-    "bytes": 990819,
-    "seconds": 13.33
+    "bytes": 967815,
+    "seconds": 13.41
   },
   "import-mask.gif": {
     "spec": "e2e/docs/horizon.docs.js",
@@ -26,8 +26,8 @@
   "switch-masks.gif": {
     "spec": "e2e/docs/horizon.docs.js",
     "specHash": "75d8f2649222160387cd76431f23cd340a95b6ff3fa6b146ff2e81ffa6eb4e95",
-    "bytes": 1298902,
-    "seconds": 14.16
+    "bytes": 1346436,
+    "seconds": 14.25
   },
   "target-detail.gif": {
     "spec": "e2e/docs/targets.docs.js",
