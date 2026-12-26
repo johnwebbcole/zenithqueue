@@ -100,6 +100,34 @@ Under the chart, the page says how much clear time the moon takes, if any. The c
 
 A target's page has its own address, so you can reload it or bookmark it. A reload goes back to tonight, with the scope chosen for it.
 
+## Frame it
+
+![On a phone, the Andromeda Galaxy's page shows a made-up picture with the camera's frame over it, laid along the galaxy at 125°. Dragging the slider turns the frame to 42°, and Forget it turns it back.](media/framing.gif)
+
+Under the chart, **Framing** shows the target in the frame of the scope you are looking at, north up and east left, with the frame drawn over it.
+
+- **Picture through** changes the picture to another filter in that scope's wheel. The one marked **suits it best** is the one the list uses.
+- Turn the frame with the slider, or type the **Camera angle**. It is where the top of the frame points, in degrees from north through east, so at 0° a frame's long side runs east to west. Turning it 180° more frames the same sky.
+- For a target with an angle on record, so far only galaxies, the frame starts with its long side along the target's. Others start at 0°.
+- The angle you set is saved for that target and scope, goes into your [backup](horizon-and-gear.md#back-up-and-restore), and is listed on the [checklist](tonight.md#copy-a-plan-to-the-asiair). **Forget it** goes back to the suggested angle.
+- Match the camera to the angle after the first plate solve.
+
+The picture covers only the frame at 0°, so the corners of a turned frame can fall outside it. To see pictures, [save them](#save-the-pictures) first.
+
+For example, from downtown Chicago choose the FLT 91 on **Targets** and open the Andromeda Galaxy: the frame starts at 125°, along the galaxy.
+
+**See others' images on AstroBin** searches AstroBin for the target's name and the chosen filter. It opens in the browser and needs a connection. Everything else on the page works offline.
+
+## Keep your own images beside it
+
+Tap **Add your image** and pick a finished picture of the target, such as a JPEG or PNG. A copy no more than 1,600 pixels on its long side is kept on this device. **Remove**, then **Remove again to confirm**, deletes that copy.
+
+Backups don't hold these images, so keep your originals. Clearing the browser's data removes them. If it says **That file isn't an image this browser can read**, save it as a JPEG or PNG first.
+
+## Pick a month
+
+**Best months** has a bar for each month of the year you are looking at: the hours in the longest stretch the target is clear of your trees and above the lowest altitude, on the night of the 15th. The moon is left out, since it moves too much to make a season. Orange months reach 90 minutes, and a dash means it never gets fully dark that night. The underlined month is the one you are looking at.
+
 ## If the list is empty
 
 | The screen says | What to do |

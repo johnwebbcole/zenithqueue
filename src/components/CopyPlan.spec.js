@@ -39,6 +39,18 @@ test('has a line for each block, with what paste can’t carry', () => {
   expect(body).not.toContain('Nothing is planned from')
 })
 
+test('gives the camera angle saved for a target, or the one that fits its long side', () => {
+  const props = { blocks: [block(galaxy.id, '01:00', '05:00')], targets: TARGETS, rig, tz: 'America/Chicago' }
+  const said = (/** @type {number | undefined} */ saved) =>
+    render(CopyPlan, {
+      props: { ...props, subSec: 300, dropC: 0, onsubsec: () => {}, ondrop: () => {}, angleFor: () => saved },
+    }).body.replace(/<!--.*?-->/g, '')
+  expect(said(40)).toMatch(/Camera angle: 40°, as you set it/)
+  expect(said(0)).toMatch(/Camera angle: 0°, as you set it/)
+  const fits = (/** @type {number} */ (galaxy.angleDeg) + 90) % 180
+  expect(said(undefined)).toContain(`Camera angle: ${Math.round(fits)}°, to fit the long side at ${galaxy.angleDeg}°`)
+})
+
 test('offers each target’s coordinates once, however many turns it has', () => {
   const body = text([
     block(first.id, '01:00', '03:00'),

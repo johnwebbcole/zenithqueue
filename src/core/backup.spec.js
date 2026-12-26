@@ -152,3 +152,11 @@ test('carries the exposure length, and rejects one that makes no sense', () => {
     expect(fromBackup(file({ settings: { ...settings, subSec } })).error).toMatch(/damaged/)
   }
 })
+
+test('carries the chosen camera angles, and rejects ones that aren’t numbers', () => {
+  const angled = { ...settings, angles: { 'f4:m76': 40 } }
+  expect(fromBackup(toBackup(angled, now)).settings).toEqual(angled)
+  for (const angles of [{ 'f4:m76': 'north' }, { 'f4:m76': 180 }, [40], null]) {
+    expect(fromBackup(file({ settings: { ...settings, angles } })).error).toMatch(/damaged/)
+  }
+})

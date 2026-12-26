@@ -18,9 +18,10 @@
    *   onchoose: (changes: Partial<import('../core/settings.js').Choice>) => void,
    *   subSec: number,
    *   onsubsec: (subSec: number) => void,
+   *   angleFor?: (rigId: string, targetId: string) => number | undefined,
    * }}
    */
-  const { site, trees, rigs, date, choice, onchoose, subSec, onsubsec } = $props()
+  const { site, trees, rigs, date, choice, onchoose, subSec, onsubsec, angleFor } = $props()
 
   const uid = $props.id()
 
@@ -65,6 +66,7 @@
       dropC={choice.dropC ?? 0}
       {onsubsec}
       ondrop={(dropC) => onchoose({ dropC })}
+      angleFor={(targetId) => angleFor?.(chosen.rig.id, targetId)}
     />
   {:else}
     <p>Nothing to plan with this scope: {nothing}.</p>
