@@ -11,16 +11,23 @@
    *   source: string,
    *   frame: [number, number],
    *   alt: string,
+   *   overlay?: import('svelte').Snippet,
    * }}
    *
    * `saved` says the picture is on this device, `lacking` that the saved pack holds none for it,
    * `source` names where it came from, and `frame` is the scope's width and height in any unit.
+   * With an `overlay`, the box is a square as wide as the frame's diagonal, so that the frame can be
+   * turned over the picture. The overlay covers that square.
    */
-  const { preview, saved, lacking = false, source, frame, alt } = $props()
+  const { preview, saved, lacking = false, source, frame, alt, overlay } = $props()
+
+  const diagonal = $derived(Math.hypot(...frame))
 
   const file = $derived(saved ? preview?.file : undefined)
   const image = $derived(saved ? preview?.image : undefined)
-  const shape = $derived(image ? `${image.width} / ${image.height}` : `${frame[0]} / ${frame[1]}`)
+  const shape = $derived(
+    overlay ? '1' : image ? `${image.width} / ${image.height}` : `${frame[0]} / ${frame[1]}`,
+  )
 
   let near = $state(false)
   let url = $state('')
@@ -58,10 +65,16 @@
 <figure>
   <div class="frame" style:aspect-ratio={shape} {@attach watch}>
     {#if url}
-      <img src={url} {alt} />
+      <img
+        src={url}
+        {alt}
+        style:width={overlay ? `${(100 * frame[0]) / diagonal}%` : undefined}
+        style:height={overlay ? `${(100 * frame[1]) / diagonal}%` : undefined}
+      />
     {:else if !image}
       <span class="muted">{lacking ? 'No preview' : 'Preview not saved'}</span>
     {/if}
+    {@render overlay?.()}
   </div>
   {#if image}
     <figcaption class="muted">
@@ -76,6 +89,7 @@
     margin: 0;
   }
   .frame {
+    position: relative;
     display: grid;
     place-items: center;
     overflow: hidden;

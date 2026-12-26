@@ -2,8 +2,9 @@
   import NeedsSetup from '../components/NeedsSetup.svelte'
   import TargetDetail from '../components/TargetDetail.svelte'
   import { tonightAt } from '../core/tonight.js'
-  import { maskInUse } from '../core/settings.js'
-  import { plan, rigFor, settings } from '../state.svelte.js'
+  import { angleOf, maskInUse } from '../core/settings.js'
+  import { previews } from '../previews.svelte.js'
+  import { plan, rigFor, setAngle, settings } from '../state.svelte.js'
 
   /** @type {{ id: string }} */
   const { id } = $props()
@@ -19,7 +20,17 @@
 </script>
 
 {#if settings.site && mask && rig}
-  <TargetDetail {id} site={settings.site} trees={mask.points} {rig} {date} />
+  <TargetDetail
+    {id}
+    site={settings.site}
+    trees={mask.points}
+    {rig}
+    {date}
+    pack={previews.saved}
+    sizes={previews.sizes}
+    chosen={angleOf(settings, rig.id, id)}
+    onangle={(angle) => setAngle(rig.id, id, angle)}
+  />
 {:else}
   <h1>Target</h1>
   <NeedsSetup hasSite={!!settings.site} hasTrees={!!mask} to="draw a target" />

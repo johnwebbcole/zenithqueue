@@ -11,6 +11,12 @@
     "bytes": 1137305,
     "seconds": 15.75
   },
+  "framing.gif": {
+    "spec": "e2e/docs/framing.docs.js",
+    "specHash": "d23c8686d89386db3d8dadc5a36153ef761dfb6cc33fd0b3adf5ed0826656edc",
+    "bytes": 1214312,
+    "seconds": 11.41
+  },
   "import-error.gif": {
     "spec": "e2e/docs/horizon.docs.js",
     "specHash": "75d8f2649222160387cd76431f23cd340a95b6ff3fa6b146ff2e81ffa6eb4e95",

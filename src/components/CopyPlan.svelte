@@ -1,6 +1,8 @@
 <script>
   import { toAsiairPlan, toCoordinates } from '../core/asiair.js'
   import { OVERHEAD, shotsFor, waitMinutes } from '../core/frames.js'
+  import { suggestedAngle } from '../core/framing.js'
+  import { frameArcmin } from '../core/gear.js'
   import { SWITCH_MINUTES } from '../core/planner.js'
   import { isDropC, isSubSec } from '../core/settings.js'
   import { clockTime } from '../core/tonight.js'
@@ -17,12 +19,25 @@
    *   dropC: number,
    *   onsubsec: (subSec: number) => void,
    *   ondrop: (dropC: number) => void,
+   *   angleFor?: (targetId: string) => number | undefined,
    * }}
+   *
+   * `angleFor` gives the camera angle saved for a target with this scope.
    */
-  const { blocks, targets, rig, tz, subSec, dropC, onsubsec, ondrop } = $props()
+  const { blocks, targets, rig, tz, subSec, dropC, onsubsec, ondrop, angleFor = () => undefined } = $props()
 
   const uid = $props.id()
   const clock = (/** @type {Date} */ time) => clockTime(time, tz)
+
+  /** @param {import('../core/target.js').Target | undefined} target */
+  function cameraAngle(target) {
+    if (!target) return 'not listed'
+    const saved = angleFor(target.id)
+    if (saved !== undefined) return `${saved}°, as you set it (top of the frame, north through east)`
+    const fits = suggestedAngle(target, frameArcmin(rig))
+    if (fits === null) return 'not listed'
+    return `${Math.round(fits) % 180}°, to fit the long side at ${target.angleDeg}°, north through east`
+  }
 
   const planText = $derived(toAsiairPlan(blocks, targets))
   const shots = $derived(shotsFor(blocks, { subSec, dropC, rig, setupMin: SWITCH_MINUTES, overhead: OVERHEAD }))
@@ -166,11 +181,7 @@
         <span class="muted">from {clock(block.start)}</span>
         <p>Filter: {filter}</p>
         <p>Exposure: {subSec} s × {frames} {frames === 1 ? 'frame' : 'frames'}</p>
-        <p>
-          Camera angle: {target?.angleDeg === undefined
-            ? 'not listed'
-            : `long side at ${target.angleDeg}°, north through east`}
-        </p>
+        <p>Camera angle: {cameraAngle(target)}</p>
         {#if first && target}
           <p>
             {@render copier(

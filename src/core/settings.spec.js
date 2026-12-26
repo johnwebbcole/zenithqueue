@@ -15,6 +15,8 @@ import {
   toSettings,
   unusedName,
   withChoice,
+  angleOf,
+  withAngle,
 } from './settings.js'
 
 /** @param {Record<string, string>} [items] */
@@ -224,4 +226,21 @@ test('uses 5-minute exposures until another length is saved', () => {
   expect(subSecOf(empty)).toBe(300)
   expect(subSecOf({ ...empty, subSec: 120 })).toBe(120)
   expect(subSecOf({ ...empty, subSec: 0 })).toBe(300)
+})
+
+test('keeps a chosen angle for each scope and target', () => {
+  const chosen = withAngle(withAngle(settings, 'f4', 'm76', 40), 'f10', 'm76', 110)
+  expect(angleOf(chosen, 'f4', 'm76')).toBe(40)
+  expect(angleOf(chosen, 'f10', 'm76')).toBe(110)
+  expect(angleOf(chosen, 'f4', 'm31')).toBeUndefined()
+})
+
+test('forgets a chosen angle, leaving no empty list behind', () => {
+  const chosen = withAngle(settings, 'f4', 'm76', 40)
+  expect(withAngle(chosen, 'f4', 'm76', null)).toEqual(settings)
+})
+
+test('ignores a saved angle that is not a number', () => {
+  const damaged = /** @type {import('./settings.js').Settings} */ (/** @type {unknown} */ ({ ...settings, angles: { 'f4:m76': 'north' } }))
+  expect(angleOf(damaged, 'f4', 'm76')).toBeUndefined()
 })

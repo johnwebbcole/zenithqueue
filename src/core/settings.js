@@ -8,6 +8,7 @@ import { DEFAULT_SEEING, SEEING } from './suggest.js'
  * @property {Mask[]} horizons
  * @property {string | null} horizonId
  * @property {number} [subSec]  seconds of one exposure, once one has been entered
+ * @property {Record<string, number>} [angles]  the camera angle chosen, in degrees, under "rig:target"
  */
 /** @typedef {Pick<Storage, 'getItem' | 'setItem'>} Store */
 /** @typedef {import('./suggest.js').Seeing} Seeing */
@@ -51,6 +52,38 @@ export const isSubSec = (value) => typeof value === 'number' && value >= 1 && va
  * @returns {value is number} whether it can be a night's drop in temperature, in °C
  */
 export const isDropC = (value) => typeof value === 'number' && value >= 0 && value <= MAX_DROP_C
+
+/**
+ * @param {unknown} value
+ * @returns {value is number} whether it can be a camera angle, from 0 up to 180
+ */
+export const isAngle = (value) => typeof value === 'number' && value >= 0 && value < 180
+
+/**
+ * @param {Settings} settings
+ * @param {string} rigId
+ * @param {string} targetId
+ * @returns {number | undefined} the camera angle chosen for that scope and target
+ */
+export function angleOf(settings, rigId, targetId) {
+  const angle = settings.angles?.[`${rigId}:${targetId}`]
+  return isAngle(angle) ? angle : undefined
+}
+
+/**
+ * @param {Settings} settings
+ * @param {string} rigId
+ * @param {string} targetId
+ * @param {number | null} angle  null to forget the choice
+ * @returns {Settings}
+ */
+export function withAngle(settings, rigId, targetId, angle) {
+  const { angles: before, ...rest } = settings
+  const angles = { ...before }
+  if (angle === null) delete angles[`${rigId}:${targetId}`]
+  else angles[`${rigId}:${targetId}`] = angle
+  return Object.keys(angles).length ? { ...rest, angles } : rest
+}
 
 /**
  * @param {Settings} settings
