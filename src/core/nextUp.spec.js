@@ -1,0 +1,240 @@
+import { describe, expect, test } from 'vitest'
+import { duration, loadPicks, nextUp, savePicks, withPick } from './nextUp.js'
+
+/** @typedef {Parameters<typeof nextUp>[2][number]} Candidate */
+/** @typedef {[from: number, to: number, endsBecause?: import('./sky.js').EndReason]} Span  minutes after dusk */
+
+const MINUTE = 60_000
+const dusk = new Date('2027-01-09T00:00:00Z')
+const at = (/** @type {number} */ minutes) => new Date(+dusk + minutes * MINUTE)
+const night = { start: dusk, end: at(600) }
+
+/** @returns {Candidate} */
+const candidate = (/** @type {string} */ id, /** @type {number} */ total, /** @type {Span[]} */ ...spans) => ({
+  target: { id },
+  filter: { id: `${id}-filter` },
+  score: { total },
+  windows: spans.map(([from, to, endsBecause = 'trees']) => ({
+    start: at(from),
+    end: at(to),
+    minutes: to - from,
+    endsBecause,
+  })),
+})
+
+const block = (
+  /** @type {string} */ targetId,
+  /** @type {number} */ from,
+  /** @type {number} */ to,
+  /** @type {import('./planner.js').Block['endsBecause']} */ endsBecause = 'trees',
+) => ({ targetId, filter: `${targetId}-filter`, start: at(from), end: at(to), endsBecause })
+
+const candidates = [
+  candidate('a', 80, [0, 240]),
+  candidate('b', 70, [120, 600, 'dawn']),
+  candidate('c', 60, [0, 400, 'low']),
+  candidate('d', 50, [0, 300, 'moon']),
+  candidate('e', 40, [0, 500]),
+]
+// Nothing is planned from 400 to 420, or from 560 to dawn.
+const plan = { night, blocks: [block('a', 30, 240), block('c', 240, 400, 'low'), block('b', 420, 560, 'better target')] }
+
+const ids = (/** @type {{ targetId: string }[]} */ turns) => turns.map((turn) => turn.targetId)
+const see = (/** @type {number} */ minutes, /** @type {import('./nextUp.js').ManualPick[]} */ picks = []) =>
+  nextUp(at(minutes), plan, candidates, picks)
+const picked = (/** @type {string} */ targetId, /** @type {number} */ since) => ({ targetId, since: at(since) })
+
+describe('the current target', () => {
+  test('during a block: the time left, what ends it and the next one', () => {
+    const view = see(100.5)
+    expect(view.phase).toBe('night')
+    expect(view.current).toEqual({
+      targetId: 'a',
+      filter: 'a-filter',
+      end: at(240),
+      minutesLeft: 139,
+      endsBecause: 'trees',
+      manual: false,
+    })
+    expect(view.next).toEqual(plan.blocks[1])
+  })
+
+  test('a block ends the moment the next begins', () => {
+    expect(see(240).current?.targetId).toBe('c')
+    expect(see(240).next?.targetId).toBe('b')
+  })
+
+  test('in a gap there is none, only what comes next', () => {
+    const view = see(410)
+    expect(view.current).toBeNull()
+    expect(view.next?.targetId).toBe('b')
+    expect(view.phase).toBe('night')
+  })
+
+  test('before dusk: when the first target starts, and no replacements', () => {
+    expect(see(-60)).toEqual({ phase: 'before', current: null, next: plan.blocks[0], replacements: [], picked: false })
+  })
+
+  test('after dark but before the first target', () => {
+    expect(see(10).phase).toBe('night')
+    expect(see(10).next?.targetId).toBe('a')
+  })
+
+  test('after dawn there is nothing', () => {
+    expect(see(600)).toEqual({ phase: 'after', current: null, next: null, replacements: [], picked: false })
+  })
+
+  test('after the last target there is nothing left', () => {
+    expect(see(570)).toEqual({ phase: 'night', current: null, next: null, replacements: [], picked: false })
+  })
+})
+
+describe('replacements', () => {
+  test('the best three clear now, without the current target', () => {
+    // Score times the minutes left after setup: b 70 × 430, c 60 × 230, e 40 × 330, d 50 × 130.
+    expect(ids(see(160).replacements)).toEqual(['b', 'c', 'e'])
+  })
+
+  test('each says when its window ends, why, and which filter', () => {
+    expect(see(160).replacements[1]).toEqual({
+      targetId: 'c',
+      filter: 'c-filter',
+      end: at(400),
+      minutesLeft: 240,
+      endsBecause: 'low',
+    })
+  })
+
+  test('a lower score with far longer left ranks higher', () => {
+    const two = [candidate('brief', 60, [0, 100]), candidate('long', 30, [0, 500])]
+    expect(ids(nextUp(at(0), { night, blocks: [] }, two).replacements)).toEqual(['long', 'brief'])
+  })
+
+  test.each([
+    [85, []],
+    [89.5, []],
+    [90, ['x']],
+  ])('with %s minutes left: %j (D-14, Q-6)', (left, expected) => {
+    const one = [candidate('x', 90, [0, 300])]
+    expect(ids(nextUp(at(300 - left), { night, blocks: [] }, one).replacements)).toEqual(expected)
+  })
+
+  test('one that is not clear yet, or has set, is left out', () => {
+    expect(ids(see(10).replacements)).not.toContain('b')
+    expect(ids(see(245).replacements)).not.toContain('a')
+  })
+
+  test('fewer than three', () => {
+    expect(ids(see(350).replacements)).toEqual(['b', 'e'])
+    expect(ids(see(415).replacements)).toEqual(['b'])
+    expect(see(520).replacements).toEqual([])
+  })
+})
+
+describe('a change of target by hand', () => {
+  test('it becomes current until its own window ends', () => {
+    const view = see(100, [picked('e', 100)])
+    expect(view.current).toEqual({
+      targetId: 'e',
+      filter: 'e-filter',
+      end: at(500),
+      minutesLeft: 400,
+      endsBecause: 'trees',
+      manual: true,
+    })
+    expect(view.picked).toBe(true)
+    expect(view.next?.targetId).toBe('c')
+    expect(ids(view.replacements)).toContain('a')
+    expect(ids(view.replacements)).not.toContain('e')
+  })
+
+  test('the next planned target is never the current one', () => {
+    expect(see(100, [picked('c', 100)]).next?.targetId).toBe('b')
+  })
+
+  test('the last pick counts', () => {
+    expect(see(100, [picked('e', 50), picked('c', 90)]).current?.targetId).toBe('c')
+  })
+
+  test('picking the target the plan has now follows the plan', () => {
+    const view = see(100, [picked('e', 50), picked('a', 90)])
+    expect(view.current).toMatchObject({ targetId: 'a', end: at(240), manual: false })
+    expect(view.picked).toBe(true)
+  })
+
+  test('once its window has ended, the plan takes over', () => {
+    const view = see(350, [picked('d', 100)])
+    expect(view.current?.targetId).toBe('c')
+    expect(view.picked).toBe(false)
+  })
+
+  test('it does not come back with a later window (D-20)', () => {
+    const twice = [candidate('two', 50, [0, 100], [200, 400])]
+    const picks = [picked('two', 50)]
+    expect(nextUp(at(250), { night, blocks: [] }, twice, picks).current).toBeNull()
+  })
+
+  test('a target this night does not have is ignored', () => {
+    expect(see(100, [picked('gone', 100)]).current?.targetId).toBe('a')
+  })
+
+  test('a new pick keeps the ones in force, for undo, and drops expired ones', () => {
+    const picks = [picked('e', 100)]
+    expect(withPick(picks, see(110, picks), 'c', at(110))).toEqual([...picks, picked('c', 110)])
+    expect(withPick(picks, see(550, picks), 'b', at(550))).toEqual([picked('b', 550)])
+  })
+})
+
+describe('saving picks', () => {
+  const store = () => {
+    /** @type {Map<string, string>} */
+    const items = new Map()
+    return {
+      getItem: (/** @type {string} */ key) => items.get(key) ?? null,
+      setItem: (/** @type {string} */ key, /** @type {string} */ value) => void items.set(key, value),
+    }
+  }
+  const tonight = { date: '2027-01-08', rigId: 'f4' }
+
+  test('they come back after a reload', () => {
+    const saved = store()
+    savePicks(saved, tonight, [picked('e', 100)])
+    expect(loadPicks(saved, tonight)).toEqual([picked('e', 100)])
+  })
+
+  test('another night or scope starts afresh', () => {
+    const saved = store()
+    savePicks(saved, tonight, [picked('e', 100)])
+    expect(loadPicks(saved, { ...tonight, date: '2027-01-09' })).toEqual([])
+    expect(loadPicks(saved, { ...tonight, rigId: 'f10' })).toEqual([])
+  })
+
+  test.each(['', 'not json', 'null', '{"date":"2027-01-08","rigId":"f4","picks":[{"targetId":1},{"since":"x"},null]}'])(
+    'damaged data %j reads as none',
+    (text) => {
+      const saved = store()
+      saved.setItem('zenithqueue.next', text)
+      expect(loadPicks(saved, tonight)).toEqual([])
+    },
+  )
+
+  test('a store that refuses to save is not an error', () => {
+    const full = {
+      getItem: () => null,
+      setItem: () => {
+        throw new Error('full')
+      },
+    }
+    expect(() => savePicks(full, tonight, [picked('e', 100)])).not.toThrow()
+  })
+})
+
+test.each([
+  [0, 'under 1 min'],
+  [1, '1 min'],
+  [59, '59 min'],
+  [60, '1 h 0 min'],
+  [139, '2 h 19 min'],
+])('%s minutes reads as %s', (minutes, words) => {
+  expect(duration(minutes)).toBe(words)
+})
