@@ -1,15 +1,22 @@
 <script>
   import EveningDate from '../components/EveningDate.svelte'
   import NeedsSetup from '../components/NeedsSetup.svelte'
+  import PreviewSave from '../components/PreviewSave.svelte'
   import TargetList from '../components/TargetList.svelte'
   import { tonightAt } from '../core/tonight.js'
   import { RIGS } from '../data/gear.js'
   import { maskInUse } from '../core/settings.js'
-  import { plan, rigFor, settings } from '../state.svelte.js'
+  import { checkOffered, previews, savePreviews } from '../previews.svelte.js'
+  import { gallery, plan, rigFor, settings } from '../state.svelte.js'
 
   const mask = $derived(maskInUse(settings))
   const date = $derived(plan.date ?? (settings.site ? tonightAt(new Date(), settings.site) : ''))
   const rig = $derived(rigFor(date))
+
+  // The app may have started with no connection, so look again on each visit.
+  $effect(() => {
+    checkOffered()
+  })
 </script>
 
 {#if settings.site && mask && rig}
@@ -24,7 +31,23 @@
     </fieldset>
     <EveningDate {date} />
   </div>
-  <TargetList site={settings.site} trees={mask.points} {rig} {date} />
+  <PreviewSave
+    offered={previews.offered}
+    saved={previews.saved}
+    sizes={previews.sizes}
+    status={previews.status}
+    onsave={savePreviews}
+  />
+  <TargetList
+    site={settings.site}
+    trees={mask.points}
+    {rig}
+    {date}
+    pack={previews.saved}
+    sizes={previews.sizes}
+    chosen={gallery.chosen}
+    onfilters={(chosen) => (gallery.chosen = chosen)}
+  />
 {:else}
   <NeedsSetup hasSite={!!settings.site} hasTrees={!!mask} to="list targets" />
 {/if}

@@ -1,4 +1,4 @@
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { test } from '@playwright/test'
 
@@ -18,6 +18,44 @@ export function exampleHzn() {
     return `${az},${Math.max(0, alt).toFixed(2)}`
   })
   return Buffer.from(lines.join('\n'))
+}
+
+/**
+ * Answer for the preview pack with made-up pictures, so no recording shows a survey image and each
+ * one looks the same with or without a pack on this machine.
+ * @param {Page} page
+ * @returns {Promise<void>}
+ */
+export async function examplePreviews(page) {
+  const picture = (/** @type {string} */ color) =>
+    '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200"><rect width="300" height="200" fill="#000"/>' +
+    `<ellipse cx="150" cy="95" rx="70" ry="45" fill="${color}"/>` +
+    '<text x="150" y="185" fill="#aaa" font="16px sans-serif" text-anchor="middle">Made-up picture</text></svg>'
+  const pictures = ['#a33', '#287f86', '#7a5a9e'].map((color, i) => ({ name: `images/${i}.svg`, body: picture(color) }))
+  const made = { kind: 'narrowband', source: 'made-up', credit: 'Drawn for this recording.', license: 'MIT' }
+  /** @type {{ targets: { id: string }[] }} */
+  const { targets } = JSON.parse(readFileSync(join(process.cwd(), 'src/data/targets.json'), 'utf8'))
+  const filters = ['l-pro', 'l-extreme', 'antlia-hb-sii', 'askar-d2']
+  const pack = {
+    version: 1,
+    sources: { 'made-up': { name: 'Made-up pictures' } },
+    images: Object.fromEntries(
+      pictures.map(({ name, body }) => [name, { ...made, width: 300, height: 200, bytes: Buffer.byteLength(body) }]),
+    ),
+    targets: Object.fromEntries(
+      targets.map(({ id }, i) => {
+        const file = pictures[i % pictures.length]?.name
+        const keys = ['f10', 'f4'].flatMap((rig) => filters.map((filter) => [`${rig}:${filter}`, file]))
+        return [id, { previews: Object.fromEntries(keys) }]
+      }),
+    ),
+  }
+  await page.route('**/previews/**', (route) => {
+    const asked = new URL(route.request().url()).pathname.split('/previews/')[1]
+    if (asked === 'pack.json') return route.fulfill({ json: pack })
+    const found = pictures.find(({ name }) => name === asked)
+    return found ? route.fulfill({ contentType: 'image/svg+xml', body: found.body }) : route.fulfill({ status: 404 })
+  })
 }
 
 /**

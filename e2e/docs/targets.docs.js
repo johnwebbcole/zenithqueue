@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { caption, click, exampleHzn, record } from './support.js'
+import { caption, click, exampleHzn, examplePreviews, record } from './support.js'
 
 /** A city center and a made-up tree line. Never record a real site. */
 const settings = {
@@ -28,6 +28,7 @@ test('targets', async ({ page }) => {
   // The same "tonight" whenever this is recorded.
   await page.clock.setFixedTime(new Date('2027-01-08T16:00:00-06:00'))
   await page.addInitScript(setUp, JSON.stringify(settings))
+  await examplePreviews(page)
   // Next up is nearly empty, which keeps the first frames small.
   await page.goto('/#next')
   const link = page.getByRole('link', { name: 'Targets' })
@@ -37,16 +38,16 @@ test('targets', async ({ page }) => {
   await record(page, 'targets', async () => {
     await click(page, link)
     await caption(page, 'Clear of your trees and the moon, best first')
+    await click(page, page.getByRole('button', { name: /^Save previews/ }))
+    await caption(page, 'Save the pictures, to see them offline')
     // Far enough that the caption covers none of the parts.
-    await page.mouse.wheel(0, 200)
+    await page.mouse.wheel(0, 340)
     await click(page, page.getByRole('button', { name: /^Score/ }).first())
     await caption(page, 'Tap a score to see its five parts')
-    await click(page, page.getByRole('button', { name: /^Score/ }).first())
-    await page.mouse.wheel(0, -200)
+    await page.mouse.wheel(0, -340)
     await caption(page, 'Choose the other scope')
     await click(page, page.getByText('FLT 91 + 0.8x'))
     await caption(page, 'Each scope has its own order')
-    await page.waitForTimeout(800)
   })
 
   await expect(page.getByRole('radio', { name: 'FLT 91 + 0.8x' })).toBeChecked()
@@ -58,6 +59,7 @@ test('target-detail', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 720 })
   await page.clock.setFixedTime(new Date('2027-01-08T16:00:00-06:00'))
   await page.addInitScript(setUp, JSON.stringify(settings))
+  await examplePreviews(page)
   await page.goto('/#targets')
   const name = page.getByRole('link', { name: 'Jellyfish Nebula' })
   await name.evaluate((link) => link.scrollIntoView({ block: 'center' }))

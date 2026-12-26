@@ -4,7 +4,7 @@
   import { MIN_WINDOW_MINUTES, clockTime } from '../core/tonight.js'
   import { moonUp, planForRig } from '../core/tonightPlan.js'
   import { FILTERS } from '../data/gear.js'
-  import { TARGETS } from '../data/targets.js'
+  import { targets } from '../previews.svelte.js'
   import CopyPlan from './CopyPlan.svelte'
   import NightTimeline from './NightTimeline.svelte'
 
@@ -26,7 +26,7 @@
 
   const night = $derived(date ? nightOf(date, site) : null)
   const plans = $derived(
-    night ? rigs.map((rig) => planForRig(TARGETS, { site, trees, rig, filters: FILTERS, night })) : [],
+    night ? rigs.map((rig) => planForRig(targets(), { site, trees, rig, filters: FILTERS, night })) : [],
   )
   const chosen = $derived(plans.find(({ rig }) => rig.id === choice.rigId))
   const suggestion = $derived(suggestRig(plans, choice.seeing))
@@ -58,7 +58,7 @@
     <NightTimeline plan={chosen} {night} tz={site.tz} detail={moon ? { site, trees, moon } : undefined} />
     <CopyPlan
       blocks={chosen.blocks}
-      targets={TARGETS}
+      targets={targets()}
       rig={chosen.rig}
       tz={site.tz}
       {subSec}

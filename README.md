@@ -2,7 +2,7 @@
 
 Plans a night of astrophotography around your trees: which scope to set up, and what to shoot, in what order, before each target drops out of view.
 
-Free, with no purchases or ads. Early development. The [design and build plan](zenithqueue-design.md) describes where it is going. So far it has the app shell, setting your site, the Observer Pro horizon import, a list of the targets that are clear of the trees and the moon on a given night, scored for each scope, a chart of one target's altitude against those trees, a plan of the night for each scope with one suggested, copying the chosen plan to the ASIAIR with a checklist of frame counts, a red-on-black Next up screen for use at the scope, several tree lines kept by name, a backup file for your settings, and offline use once installed from the browser.
+Free, with no purchases or ads. Early development. The [design and build plan](zenithqueue-design.md) describes where it is going. So far it has the app shell, setting your site, the Observer Pro horizon import, a gallery of the targets that are clear of the trees and the moon on a given night, pictured in each scope's frame, scored and filtered, a chart of one target's altitude against those trees, a plan of the night for each scope with one suggested, copying the chosen plan to the ASIAIR with a checklist of frame counts, a red-on-black Next up screen for use at the scope, several tree lines kept by name, a backup file for your settings, and offline use once installed from the browser.
 
 ## Using it
 
@@ -28,7 +28,7 @@ python3 -m venv /tmp/astropy && /tmp/astropy/bin/pip install astropy
 /tmp/astropy/bin/python scripts/reference-windows.py
 ```
 
-Pictures of each target through each filter are made by a Python script, described in [tools/previews](tools/previews/README.md). The app doesn't show them yet.
+Pictures of each target through each filter are made by a Python script, described in [tools/previews](tools/previews/README.md). With a pack made on this machine, `npm run dev` serves it and `npm run build` copies it into `dist/previews/`. Without one, the app shows empty frames.
 
 ## Personal data
 
@@ -48,6 +48,10 @@ Planned work and findings are [GitHub issues](https://github.com/johnwebbcole/ze
 ## License
 
 [MIT](LICENSE)
+
+## Pictures
+
+The preview pictures aren't in this repository or covered by its license. They are made from the [Northern Sky Narrowband Survey](https://www.simg.de/nebulae3/dr0_2/) by Stefan Ziegenbalg (CC BY-NC-SA 4.0), the [Digitized Sky Survey](https://archive.stsci.edu/dss/copyright.html) (CC BY-NC-SA 4.0) and [Pan-STARRS DR1](http://panstarrs.stsci.edu/) (ODbL 1.0), both colored by CDS. [tools/previews](tools/previews/README.md#sources) has the details, and the app credits each picture where it shows it.
 
 ## Target list
 
