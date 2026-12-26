@@ -6,6 +6,8 @@
  */
 import { writeFile } from 'node:fs/promises'
 
+// The VizieR catalogs cited beside sizes below are at https://vizier.cfa.harvard.edu/viz-bin/VizieR,
+// for example ?-source=VII/9.
 const OPENNGC =
   'https://raw.githubusercontent.com/mattiaverga/OpenNGC/d839b002484f4de9b3c3ead060df2bf12bc1e072/database_files'
 
@@ -66,8 +68,8 @@ const PICKS = [
     type: 'snr',
     names: ['Western Veil Nebula', 'NGC 6960'],
     at: 'NGC6960',
+    // Cederblad 1946 (VizieR VII/231), Ced 182a: 70' x 6'. OpenNGC's 210' x 160' is the whole Veil.
     size: [70, 6],
-    sizeSource: 'estimated',
   },
   { id: 'ngc6992', type: 'snr', names: ['Eastern Veil Nebula', 'NGC 6992'], at: 'NGC6992' },
   {
@@ -89,16 +91,19 @@ const PICKS = [
     type: 'emission',
     names: ['Elephant’s Trunk Nebula', 'IC 1396'],
     at: 'IC1396',
-    size: [170, 140],
-    sizeSource: 'estimated',
+    // Lynds 1965 (VizieR VII/9), LBN 455: 150' x 130'. Sharpless (VII/20), Sh2-131, gives only a
+    // maximum diameter, 170'.
+    size: [150, 130],
   },
   {
     id: 'ic2177',
     type: 'emission',
     names: ['Seagull Nebula', 'IC 2177'],
     at: 'IC2177',
-    size: [120, 40],
-    sizeSource: 'estimated',
+    // Lynds 1965 (VizieR VII/9), LBN 1033 (S 296, the wings): 150' x 20'. Passed over: Sharpless
+    // (VII/20) 200', a maximum diameter only; NGC 2000.0 (VII/118) 120', one side only; and the
+    // 20' and 16.5' of LBN 1027 and Cederblad 89c, which are the head alone.
+    size: [150, 20],
   },
   { id: 'ic405', type: 'emission', names: ['Flaming Star Nebula', 'IC 405'], at: 'IC0405' },
   { id: 'ic410', type: 'emission', names: ['Tadpoles Nebula', 'IC 410'], at: 'IC0410' },
@@ -137,8 +142,9 @@ const PICKS = [
     type: 'emission',
     names: ['Flying Bat Nebula', 'Sh2-129'],
     at: [317.95, 59.95],
-    size: [140, 100],
-    sizeSource: 'estimated',
+    // Lynds 1965 (VizieR VII/9), LBN 449: 150' x 110'. Sharpless (VII/20), Sh2-129, gives only a
+    // maximum diameter, 140'.
+    size: [150, 110],
   },
   { id: 'sh2-155', type: 'emission', names: ['Cave Nebula', 'Sh2-155'], at: 'C009', size: [50, 30] },
   // Galaxies
@@ -149,14 +155,15 @@ const PICKS = [
   { id: 'm82', type: 'galaxy', names: ['Cigar Galaxy', 'M82', 'NGC 3034'], at: 'NGC3034' },
   { id: 'm101', type: 'galaxy', names: ['Pinwheel Galaxy', 'M101', 'NGC 5457'], at: 'NGC5457' },
   { id: 'm106', type: 'galaxy', names: ['M106', 'NGC 4258'], at: 'NGC4258' },
-  // Centered between M65, M66 and NGC 3628; the size spans all three, from their catalog positions.
+  // Centered between M65, M66 and NGC 3628. The size is the box, square to north, that holds all
+  // three: 43' north to south by 26' east to west. Worked out from each galaxy's position, axes and
+  // position angle in OpenNGC (NGC3623, NGC3627 and NGC3628 in the file pinned above).
   {
     id: 'leo-triplet',
     type: 'galaxy',
     names: ['Leo Triplet', 'M65, M66 and NGC 3628'],
     at: [169.9, 13.3],
-    size: [43, 31],
-    sizeSource: 'estimated',
+    size: [43, 26],
   },
   { id: 'ngc891', type: 'galaxy', names: ['Silver Sliver Galaxy', 'NGC 891'], at: 'NGC0891' },
   { id: 'ngc2903', type: 'galaxy', names: ['NGC 2903'], at: 'NGC2903' },
