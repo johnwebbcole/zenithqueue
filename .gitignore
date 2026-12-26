@@ -11,3 +11,7 @@ private/
 *.hzn
 Back Yard*
 Backyard*
+
+# Exported settings hold the site and tree line. The second line catches renamed copies.
+*.zenithqueue.json
+zenithqueue-*.json
