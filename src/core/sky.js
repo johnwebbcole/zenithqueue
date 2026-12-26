@@ -1,11 +1,14 @@
 import {
   Body,
+  EquatorFromVector,
   HorizonFromVector,
   MakeTime,
   Observer,
   RotateVector,
+  Rotation_EQJ_EQD,
   Rotation_EQJ_HOR,
   SearchAltitude,
+  SiderealTime,
   Spherical,
   VectorFromSphere,
 } from 'astronomy-engine'
@@ -27,6 +30,9 @@ import { treeAltitude } from './horizon.js'
 export const STEP_MINUTES = 5
 const DARK_SUN_ALTITUDE = -18
 const MINUTE_MS = 60_000
+const HOUR_MS = 60 * MINUTE_MS
+/** The sky turns once in a little under a day, so a sidereal hour is shorter than an hour. */
+const SIDEREAL_HOUR_MS = HOUR_MS / 1.00273791
 
 /** @param {Site} site */
 const observerAt = (site) => new Observer(site.lat, site.lon, site.elevM)
@@ -78,6 +84,27 @@ export function altAz(target, site, date) {
   const vector = VectorFromSphere(new Spherical(target.dec, target.ra, 1), time)
   const local = HorizonFromVector(RotateVector(Rotation_EQJ_HOR(time, observerAt(site)), vector), 'normal')
   return { alt: local.lat, az: local.lon }
+}
+
+/**
+ * When a target crosses the meridian at its highest, which is when the mount has to flip. For a
+ * target that never sets, the lower crossing is left out.
+ *
+ * This is worked out from sidereal time, not searched for: a fixed target's hour angle grows at a
+ * steady rate, so it reaches 0 at a time that can be calculated.
+ * @param {SkyPosition} target
+ * @param {Site} site
+ * @param {Night} night
+ * @returns {Date | null} null when it doesn't cross in the night
+ */
+export function meridianCrossing(target, site, night) {
+  const time = MakeTime(night.start)
+  const vector = VectorFromSphere(new Spherical(target.dec, target.ra, 1), time)
+  const { ra } = EquatorFromVector(RotateVector(Rotation_EQJ_EQD(time), vector))
+  const hourAngle = SiderealTime(time) + site.lon / 15 - ra
+  const hoursToGo = ((-hourAngle % 24) + 24) % 24
+  const crossing = new Date(Math.round(+night.start + hoursToGo * SIDEREAL_HOUR_MS))
+  return crossing <= night.end ? crossing : null
 }
 
 /**

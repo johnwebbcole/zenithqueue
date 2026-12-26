@@ -70,6 +70,11 @@ describe('clearTargets', () => {
     expect(row?.windows.map((w) => w.endsBecause)).toEqual(['trees', 'dawn'])
   })
 
+  test('says when a target crosses the meridian', () => {
+    const [row] = list({ night: around(150) }, [south])
+    expect(altAz(south, huntsville, /** @type {Date} */ (row?.crossing)).az).toBeCloseTo(180, 1)
+  })
+
   test('does not add two short windows together', () => {
     const night = around(75)
     const windows = clearWindows(trackTarget(south, huntsville, night.start, night.end), tree, {

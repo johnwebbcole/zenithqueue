@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { existsSync, readFileSync } from 'node:fs'
 import { parseHzn } from './horizon.js'
-import { altAz, nightOf, trackTarget, clearWindows } from './sky.js'
+import { altAz, clearWindows, meridianCrossing, nightOf, trackTarget } from './sky.js'
 
 // City-center coordinates, as published. The real site stays in private/.
 const huntsville = { name: 'Huntsville', lat: 34.7304, lon: -86.5861, elevM: 190, tz: 'America/Chicago' }
@@ -36,6 +36,52 @@ test('a target near the pole sits near the site latitude, due north', () => {
   const p = altAz({ ra: 0, dec: 89.99 }, huntsville, cst('2027-01-08T22:00'))
   expect(p.alt).toBeCloseTo(34.73, 0)
   expect(Math.min(p.az, 360 - p.az)).toBeLessThan(1)
+})
+
+describe('meridianCrossing', () => {
+  const sydney = { name: 'Sydney', lat: -33.87, lon: 151.21, elevM: 0, tz: 'Australia/Sydney' }
+  const ORION = { ra: 83.82, dec: -5.39 }
+  const CARINA = { ra: 161.26, dec: -59.68 }
+
+  test('M1 crosses due south near 10:10 PM on January 8, 2027', () => {
+    const crossing = must(meridianCrossing(M1, huntsville, night))
+    expect(minutesApart(crossing, cst('2027-01-08T22:10'))).toBeLessThanOrEqual(3)
+    // 0.02° of direction is under 2 seconds of time this high up.
+    expect(altAz(M1, huntsville, crossing).az).toBeCloseTo(180, 1)
+  })
+
+  test('a crossing in daylight gives null', () => {
+    // Half a turn from M1, so it crosses near 10:10 AM.
+    expect(meridianCrossing({ ra: M1.ra + 180, dec: 22 }, huntsville, night)).toBeNull()
+  })
+
+  test('counts a crossing up to the end of the night, and none after it', () => {
+    const crossing = must(meridianCrossing(M1, huntsville, night))
+    const until = (/** @type {number} */ ms) => ({ start: night.start, end: new Date(+crossing + ms) })
+    expect(meridianCrossing(M1, huntsville, until(1000))).toEqual(crossing)
+    expect(meridianCrossing(M1, huntsville, until(-1000))).toBeNull()
+  })
+
+  test('a target that never sets gives only its upper crossing', () => {
+    const crossing = must(meridianCrossing(HEART, huntsville, night))
+    const { alt, az } = altAz(HEART, huntsville, crossing)
+    expect(Math.min(az, 360 - az)).toBeLessThan(0.1)
+    // North of the zenith by the difference between declination and latitude. Below the pole it would be at 6°.
+    expect(alt).toBeCloseTo(90 - (61.56 - 34.73), 0)
+
+    // Half a turn away, the lower crossing is the one in the night.
+    expect(meridianCrossing({ ra: HEART.ra + 180, dec: HEART.dec }, huntsville, night)).toBeNull()
+  })
+
+  test('from the south, the Orion Nebula crosses due north and the Carina Nebula due south', () => {
+    const southern = must(nightOf('2027-01-20', sydney))
+    const orion = altAz(ORION, sydney, must(meridianCrossing(ORION, sydney, southern)))
+    expect(Math.min(orion.az, 360 - orion.az)).toBeLessThan(0.1)
+    expect(orion.alt).toBeCloseTo(90 - (33.87 - 5.39), 0)
+    const carina = altAz(CARINA, sydney, must(meridianCrossing(CARINA, sydney, southern)))
+    expect(carina.az).toBeCloseTo(180, 0)
+    expect(carina.alt).toBeCloseTo(90 - (59.82 - 33.87), 0)
+  })
 })
 
 describe('nightOf', () => {
