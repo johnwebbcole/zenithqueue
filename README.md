@@ -21,6 +21,13 @@ npm run build
 
 Source is JavaScript, strongly typed with JSDoc and checked by `npm run typecheck`. Nothing compiles from TypeScript.
 
+The tests compare the app's dusk, dawn and window times with ones worked out by Astropy, saved in `src/core/fixtures/reference-windows.json`, so `npm test` needs no Python. To work them out again, such as after a target's position changes:
+
+```sh
+python3 -m venv /tmp/astropy && /tmp/astropy/bin/pip install astropy
+/tmp/astropy/bin/python scripts/reference-windows.py
+```
+
 ## Personal data
 
 Coordinates and tree lines never go in git. To load yours automatically in development, create `private/setup.json`; the folder and all `.hzn` files are ignored.
