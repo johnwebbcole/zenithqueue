@@ -55,7 +55,7 @@ Follow `/tdd` for each behavior, or `/refactor-ui` when the issue is restructuri
 
 1. Write the specs the Testing section describes, including the degenerate cases. Run `npx vitest run <file>` and see them fail for the right reason. If one passes already, find out why before going on.
 2. Write the least code that passes. Calculations go in `src/core/`, not in components.
-3. A new control must be reachable from a screen in `src/App.vue`, not just exist as a component.
+3. A new control must be reachable from a screen in `src/App.svelte`, not just exist as a component.
 4. If the change alters how the app is used, set up or built, follow `/docs` on this branch. Don't add or change rows in the Decisions table.
 
 Some issues have nothing to unit test, such as research or data. Use the issue's own "done" condition instead.

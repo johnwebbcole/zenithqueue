@@ -15,9 +15,9 @@ The Decisions table in the design is the authority on what is settled. Issues ci
 
 ## Code
 
-- JavaScript and Vue, strongly typed with JSDoc. No TypeScript source. Every exported function has a JSDoc signature.
+- JavaScript and Svelte 5, strongly typed with JSDoc. No TypeScript source. Every exported function has a JSDoc signature.
 - `npm test` runs the strict type check and the unit tests. Both must pass before a commit.
-- `src/core/` has no Vue and no DOM. Specs sit beside the source as `*.spec.js`.
+- `src/core/` has no Svelte and no DOM. Specs sit beside the source as `*.spec.js`.
 - Never commit coordinates or tree lines. They live in `private/` and `*.hzn`, which git ignores. Keep them out of issues too.
 
 ## Issues

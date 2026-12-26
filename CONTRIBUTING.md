@@ -10,9 +10,9 @@ ZenithQueue is in early development. The [design and build plan](zenithqueue-des
 
 ## Code
 
-- JavaScript and Vue, strongly typed with JSDoc. There is no TypeScript source.
+- JavaScript and Svelte 5, strongly typed with JSDoc. There is no TypeScript source.
 - Every exported function has a JSDoc signature.
-- `src/core/` has no Vue and no DOM. Specs sit beside the source as `*.spec.js`.
+- `src/core/` has no Svelte and no DOM. Specs sit beside the source as `*.spec.js`.
 
 ## Checks
 

@@ -31,19 +31,18 @@ Write only the spec, beside the source as `*.spec.js`. Run it with `npx vitest r
 **Components** can be tested without a browser. Render them to a string and check what appears:
 
 ```js
-import { createSSRApp } from 'vue'
-import { renderToString } from 'vue/server-renderer'
+import { render } from 'svelte/server'
 import { expect, it } from 'vitest'
-import HorizonChart from './HorizonChart.vue'
+import HorizonChart from './HorizonChart.svelte'
 
-it('draws a 20° tree line at the right height', async () => {
+it('draws a 20° tree line at the right height', () => {
   const points = [{ az: 0, alt: 20 }, { az: 180, alt: 20 }]
-  const html = await renderToString(createSSRApp(HorizonChart, { points }))
-  expect(html).toContain('0,140')
+  const { body } = render(HorizonChart, { props: { points } })
+  expect(body).toContain('0,140')
 })
 ```
 
-This works only for components that take props. Anything importing `src/state.js` fails, because that reads `localStorage` on load. It can't click, either: put the logic behind a click in `src/core/` and test it there, then try the click with `/run-zenithqueue`.
+This works only for components that take props. Anything importing `src/state.svelte.js` fails, because that reads `localStorage` on load. It can't click, either: put the logic behind a click in `src/core/` and test it there, then try the click with `/run-zenithqueue`.
 
 ## 3. Green
 

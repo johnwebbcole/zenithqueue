@@ -1,11 +1,19 @@
-import { reactive, watch } from 'vue'
 import { parseHzn } from './core/horizon.js'
 import { loadSettings, saveSettings } from './core/settings.js'
 
 /** The site and tree line, saved on this device whenever they change. */
-export const settings = reactive(loadSettings(localStorage))
+export const settings = $state(loadSettings(localStorage))
 
-watch(settings, (value) => saveSettings(localStorage, value))
+// An effect also runs once at the start. Skip that run, so opening the app never overwrites
+// saved settings it couldn't read.
+let started = false
+$effect.root(() => {
+  $effect(() => {
+    const current = $state.snapshot(settings)
+    if (started) saveSettings(localStorage, current)
+    started = true
+  })
+})
 
 /**
  * On a development machine, start from the git-ignored files in private/.
