@@ -1,0 +1,36 @@
+<script>
+  import EveningDate from '../components/EveningDate.svelte'
+  import NeedsSetup from '../components/NeedsSetup.svelte'
+  import TonightPlans from '../components/TonightPlans.svelte'
+  import { choiceFor, maskInUse } from '../core/settings.js'
+  import { tonightAt } from '../core/tonight.js'
+  import { RIGS } from '../data/gear.js'
+  import { choose, nights, plan, settings } from '../state.svelte.js'
+
+  const mask = $derived(maskInUse(settings))
+  const date = $derived(plan.date ?? (settings.site ? tonightAt(new Date(), settings.site) : ''))
+</script>
+
+{#if mask}
+  <p>Tree line: <a href="#setup">{mask.name}</a></p>
+{/if}
+{#if settings.site && mask}
+  <div class="choices">
+    <EveningDate {date} />
+  </div>
+  <TonightPlans
+    site={settings.site}
+    trees={mask.points}
+    rigs={RIGS}
+    {date}
+    choice={choiceFor(nights.choices, date)}
+    onchoose={(changes) => choose(date, changes)}
+  />
+{:else}
+  <NeedsSetup
+    hasSite={!!settings.site}
+    hasTrees={!!mask}
+    to="plan tonight"
+    link={mask ? undefined : 'Import your horizon mask'}
+  />
+{/if}

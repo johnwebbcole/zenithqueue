@@ -176,3 +176,37 @@ button.button:disabled {
   width: 1px;
   height: 1px;
 }
+/* The choices above a plan or a list: a few radio buttons as tap areas, and a date. */
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px 24px;
+}
+.choices fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.choices legend {
+  padding: 0;
+}
+.choices fieldset label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  cursor: pointer;
+}
+.choices fieldset label:has(:checked) {
+  border-color: var(--accent);
+}
+.choices input[type='radio'] {
+  margin: 0;
+  accent-color: var(--accent);
+}

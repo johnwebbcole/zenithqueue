@@ -5,6 +5,7 @@
   import PlaceholderScreen from './screens/PlaceholderScreen.svelte'
   import TargetDetailScreen from './screens/TargetDetailScreen.svelte'
   import TargetsScreen from './screens/TargetsScreen.svelte'
+  import TonightScreen from './screens/TonightScreen.svelte'
   import { hasSettings, isBackedUp } from './core/backup.js'
   import { parseHash } from './core/route.js'
   import { backup, settings } from './state.svelte.js'
@@ -17,7 +18,7 @@
       id: 'tonight',
       label: 'Tonight',
       title: 'Tonight',
-      coming: 'The night’s plan for each scope, side by side.',
+      coming: '',
     },
     {
       id: 'targets',
@@ -68,8 +69,10 @@
       <HorizonGearScreen />
     {:else if current.id === 'targets'}
       <TargetsScreen />
+    {:else if current.id === 'tonight'}
+      <TonightScreen />
     {:else}
-      <PlaceholderScreen coming={current.coming} showMask={current.id === 'tonight'} />
+      <PlaceholderScreen coming={current.coming} />
     {/if}
   </main>
 {/if}

@@ -1,0 +1,94 @@
+/** One night's plan for each scope, as Tonight shows it. */
+import { moonThrough } from './moon.js'
+import { SWITCH_MINUTES, planNight } from './planner.js'
+import { STEP_MINUTES } from './sky.js'
+import { clearTargets } from './tonight.js'
+
+/** @typedef {import('./planner.js').Block} Block */
+/** @typedef {import('./tonight.js').ClearTarget} ClearTarget */
+/** @typedef {import('./suggest.js').PlanSummary & { blocks: Block[], candidates: ClearTarget[] }} RigPlan */
+/** @typedef {ClearTarget & { blocks: Block[] }} PlanRow  a target in the plan, and its turns */
+/**
+ * @typedef {object} MoonNight
+ * @property {{ time: Date, alt: number }[]} curve  its altitude at every step
+ * @property {{ start: Date, end: Date }[]} stretches  when it is above the horizon
+ * @property {number} lit  the share of its face that is lit halfway through the night, 0 to 1
+ */
+
+const STEP_MS = STEP_MINUTES * 60_000
+/** A moon below the horizon, which blocks nothing (Q-5). */
+const NO_MOON = () => ({ alt: -90, lit: 0, ra: 0, dec: 0 })
+
+/**
+ * The score-weighted minutes of a plan, counted as the planner counts them: setup earns nothing.
+ * @param {Block[]} blocks
+ * @param {ClearTarget[]} candidates  the ones the blocks were planned from
+ * @returns {number}
+ */
+export function planValue(blocks, candidates) {
+  const scores = new Map(candidates.map(({ target, score }) => [target.id, score.total]))
+  return blocks.reduce(
+    (sum, { targetId, start, end }) => sum + (scores.get(targetId) ?? 0) * ((+end - +start) / 60_000 - SWITCH_MINUTES),
+    0,
+  )
+}
+
+/**
+ * @param {import('./target.js').Target[]} targets
+ * @param {import('./tonight.js').NightOptions} options
+ * @returns {RigPlan}
+ */
+export function planForRig(targets, options) {
+  const candidates = clearTargets(targets, options)
+  const blocks = planNight(candidates, options.night)
+  const moonless = clearTargets(targets, options, NO_MOON)
+  return {
+    rig: options.rig,
+    candidates,
+    blocks,
+    value: planValue(blocks, candidates),
+    moonlessValue: planValue(planNight(moonless, options.night), moonless),
+    targets: new Set(blocks.map((block) => block.targetId)).size,
+  }
+}
+
+/**
+ * @param {Pick<RigPlan, 'blocks' | 'candidates'>} plan
+ * @returns {PlanRow[]} one for each target shot, in the order first shot
+ */
+export function planRows({ blocks, candidates }) {
+  /** @type {Map<string, PlanRow>} */
+  const rows = new Map()
+  for (const block of blocks) {
+    const candidate = candidates.find(({ target }) => target.id === block.targetId)
+    if (!candidate) continue
+    const row = rows.get(block.targetId) ?? { ...candidate, blocks: [] }
+    row.blocks.push(block)
+    rows.set(block.targetId, row)
+  }
+  return [...rows.values()]
+}
+
+/**
+ * @param {import('./sky.js').Night} night
+ * @param {import('./sky.js').Site} site
+ * @returns {MoonNight}
+ */
+export function moonUp(night, site) {
+  const moon = moonThrough(site)
+  /** @type {MoonNight['curve']} */
+  const curve = []
+  /** @type {MoonNight['stretches']} */
+  const stretches = []
+  /** @type {MoonNight['stretches'][number] | null} */
+  let open = null
+  for (let t = Math.ceil(+night.start / STEP_MS) * STEP_MS; t <= +night.end; t += STEP_MS) {
+    const time = new Date(t)
+    const { alt } = moon(time)
+    curve.push({ time, alt })
+    if (alt <= 0) open = null
+    else if (open) open.end = time
+    else stretches.push((open = { start: time, end: time }))
+  }
+  return { curve, stretches, lit: moon(new Date((+night.start + +night.end) / 2)).lit }
+}
