@@ -3,13 +3,15 @@
   import TargetList from '../components/TargetList.svelte'
   import { tonightAt } from '../core/tonight.js'
   import { RIGS } from '../data/gear.js'
+  import { maskInUse } from '../core/settings.js'
   import { plan, settings } from '../state.svelte.js'
 
+  const mask = $derived(maskInUse(settings))
   const rig = $derived(RIGS.find((r) => r.id === plan.rigId))
   const date = $derived(plan.date ?? (settings.site ? tonightAt(new Date(), settings.site) : ''))
 </script>
 
-{#if settings.site && settings.horizon && rig}
+{#if settings.site && mask && rig}
   <div class="choices">
     <fieldset>
       <legend>Scope</legend>
@@ -19,9 +21,9 @@
     </fieldset>
     <label class="date">Evening of <input type="date" bind:value={() => date, (value) => (plan.date = value)} /></label>
   </div>
-  <TargetList site={settings.site} trees={settings.horizon.points} {rig} {date} />
+  <TargetList site={settings.site} trees={mask.points} {rig} {date} />
 {:else}
-  <NeedsSetup hasSite={!!settings.site} hasTrees={!!settings.horizon} to="list targets" />
+  <NeedsSetup hasSite={!!settings.site} hasTrees={!!mask} to="list targets" />
 {/if}
 
 <style>

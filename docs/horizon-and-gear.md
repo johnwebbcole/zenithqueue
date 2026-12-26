@@ -1,6 +1,6 @@
 # Horizon and gear
 
-The **Horizon** screen holds your site, which is where you observe from, and your tree line, also called a mask: how high the trees reach in every direction from your imaging spot. It also lists the scopes and filters the app plans for, and backs up your settings.
+The **Horizon** screen holds your site, which is where you observe from, and your tree lines, also called masks: how high the trees reach in every direction from your imaging spot. It also lists the scopes and filters the app plans for, and backs up your settings.
 
 ## Set your site
 
@@ -35,9 +35,20 @@ If a field is wrong, a message under it says why, and nothing is saved. If you r
 
 The mask is saved in this browser on this device and is never uploaded. For another browser or device, import it again or [restore a backup](#back-up-and-restore).
 
-To change it later, choose **Replace mask**. The new file replaces the old one.
+## Keep several masks
+
+![Under "Tree line", importing "Bare branches" adds it beside "Example yard". Choosing "Example yard" again puts it back in use, and the Tonight screen names it.](media/switch-masks.gif)
+
+You can keep more than one, such as summer leaves and bare winter branches. Each **Import mask** adds another and puts it in use. The list above the chart shows them all.
+
+- **Switch:** choose a mask in the list. The chart, **Targets** and **Tonight** use it until you choose another. Nothing needs importing again.
+- **Rename:** choose **Rename**, type the new name and choose **Save**. Two masks can't share a name, and capital letters don't make a name different.
+- **Remove:** choose **Remove** beside the mask, then **Remove** again to confirm. If it was in use, another takes its place. To get it back, import it again or restore a backup that holds it.
+- **The same name again:** if you import a file whose name a mask already has, choose **Replace it** to update that mask, **Keep both** to save the new one with a number, such as "Back fence 2", or **Cancel**.
 
 ## Read the chart
+
+The chart draws the mask in use.
 
 - **Left to right** is compass direction. North (N) is at both ends and south (S) is in the middle.
 - **Bottom to top** is height above the horizon, from 0° at the horizon to 90° straight up.
@@ -49,7 +60,7 @@ To change it later, choose **Replace mask**. The new file replaces the old one.
 
 ![On a phone, choosing a text file of notes shows a red "Couldn't import" message under the button. Choosing the .hzn file then imports the tree line.](media/import-error.gif)
 
-A message under the button says what went wrong, and any mask you already had stays as it was.
+A message under the button says what went wrong, and any masks you already had stay as they were.
 
 | The message says | What to do |
 | --- | --- |
@@ -63,20 +74,22 @@ A message under the button says what went wrong, and any mask you already had st
 
 Your settings are saved only in this browser, which can clear them. One file holds them all, so you can get them back or move them to another device. **Backup** is at the bottom of the **Horizon** screen.
 
-**The file holds your site's location and your tree line.** Keep it somewhere private.
+**The file holds your site's location and your tree lines.** Keep it somewhere private.
 
 To export:
 
 1. Choose **Export settings**. A phone or tablet opens its share sheet, where it can; anything else downloads the file.
 2. Keep the file. It is named for the day, such as `zenithqueue-2027-01-08.zenithqueue.json`.
 
-After you change your site or tree line, a reminder reads **Not backed up since your last change**, with its own **Export settings** button. It shows on every screen except **Next up**, until you export. **Last backup** under **Backup** shows the date of the last one. The app can't tell whether you kept the file.
+After you change your site or tree lines, or switch masks, a reminder reads **Not backed up since your last change**, with its own **Export settings** button. It shows on every screen except **Next up**, until you export. **Last backup** under **Backup** shows the date of the last one. The app can't tell whether you kept the file.
 
 To restore, on this device or another:
 
 1. Open **Horizon**, go to **Backup** and choose **Restore from a file**.
-2. Choose your `.zenithqueue.json` file. The app lists what is in it, such as "Site: Chicago" and the name of the tree line.
-3. Choose **Replace my settings** to replace everything saved on this device, or **Cancel** to change nothing.
+2. Choose your `.zenithqueue.json` file. The app lists what is in it, such as "Site: Chicago" and the name of each tree line.
+3. Choose **Replace my settings** to replace everything saved on this device, or **Cancel** to change nothing. A mask that isn't in the file is removed.
+
+A backup made before the app kept several masks still restores, with its one tree line. A newer backup can't be restored by an older copy of the app, which asks you to update it.
 
 A file that can't be restored changes nothing:
 

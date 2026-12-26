@@ -69,7 +69,7 @@
     {:else if current.id === 'targets'}
       <TargetsScreen />
     {:else}
-      <PlaceholderScreen coming={current.coming} />
+      <PlaceholderScreen coming={current.coming} showMask={current.id === 'tonight'} />
     {/if}
   </main>
 {/if}

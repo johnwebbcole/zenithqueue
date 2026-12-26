@@ -6,7 +6,7 @@
 <aside aria-label="Backup reminder">
   <span>Not backed up since your last change</span>
   <button type="button" class="button" onclick={onexport}>Export settings</button>
-  <small class="muted">The file holds your site location and tree line.</small>
+  <small class="muted">The file holds your site location and tree lines.</small>
 </aside>
 
 <style>
