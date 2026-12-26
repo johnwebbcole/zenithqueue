@@ -1,5 +1,5 @@
 <script>
-  import { clockTicks } from '../core/altitudeChart.js'
+  import { altitudeLayout, clockTicks } from '../core/altitudeChart.js'
   import { clockTime } from '../core/tonight.js'
 
   /**
@@ -19,8 +19,9 @@
   // Drawn at the size it is shown, so the labels stay readable on a phone.
   let width = $state(358)
 
-  const left = 32
-  const right = 14
+  const layout = $derived(altitudeLayout(width))
+  const viewWidth = $derived(layout.viewWidth)
+  const { left, right } = $derived(layout)
   // Room above 90° for the start and end times, out of the curve's way.
   const top = $derived(windows.length ? 62 : 8)
   const bottom = $derived(top + 220)
@@ -28,7 +29,7 @@
   const narrow = 30
 
   const x = (/** @type {Date} */ time) =>
-    left + ((+time - +night.start) / (+night.end - +night.start)) * (width - left - right)
+    left + ((+time - +night.start) / (+night.end - +night.start)) * layout.plotWidth
   const y = (/** @type {number} */ alt) => bottom - (alt / 90) * (bottom - top)
 
   const line = (/** @type {typeof curve} */ points, /** @type {(p: (typeof curve)[number]) => number} */ alt) =>
@@ -61,18 +62,18 @@
 
 <div bind:clientWidth={width}>
   <svg
-    viewBox="0 0 {width} {bottom + 22}"
+    viewBox="0 0 {viewWidth} {bottom + 22}"
     role="img"
     aria-label="Altitude of {name} from dark to dawn, against the trees in its direction"
   >
-    <clipPath id="{uid}-plot"><rect x={left} y={top} width={width - left - right} height={bottom - top} /></clipPath>
+    <clipPath id="{uid}-plot"><rect x={left} y={top} width={layout.plotWidth} height={bottom - top} /></clipPath>
 
     {#each stretches as { start, end } (+start)}
       <rect x={x(start)} y="0" width={Math.max(2, x(end) - x(start))} height={bottom} class="clear-band" />
     {/each}
 
     {#each [0, 30, 60, 90] as alt (alt)}
-      <line x1={left} x2={width - right} y1={y(alt)} y2={y(alt)} class="grid" />
+      <line x1={left} x2={viewWidth - right} y1={y(alt)} y2={y(alt)} class="grid" />
       <text x={left - 6} y={y(alt) + 4} text-anchor="end">{alt}°</text>
     {/each}
     {#each ticks as tick (+tick)}
@@ -83,7 +84,7 @@
     <g clip-path="url(#{uid}-plot)">
       <polygon points={trees} class="trees" />
       <polyline points={line(curve, (p) => p.treeAlt + limits.marginDeg)} class="margin" />
-      <line x1={left} x2={width - right} y1={y(limits.minAltDeg)} y2={y(limits.minAltDeg)} class="floor" />
+      <line x1={left} x2={viewWidth - right} y1={y(limits.minAltDeg)} y2={y(limits.minAltDeg)} class="floor" />
       <polyline points={line(curve, (p) => p.alt)} class="curve" />
       {#each stretches as { start, points } (+start)}
         <polyline {points} class="curve clear" />

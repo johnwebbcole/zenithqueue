@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { altitudeCurve, clockTicks } from './altitudeChart.js'
+import { altitudeCurve, altitudeLayout, clockTicks } from './altitudeChart.js'
 import { altAz, clearWindows, trackTarget } from './sky.js'
 
 // City-center coordinates, as published.
@@ -95,5 +95,19 @@ describe('clockTicks', () => {
 
   test('counts hours at the site, also where the zone is off by a quarter hour', () => {
     expect(ticks('2027-01-08T13:00:00Z', '2027-01-08T15:00:00Z', 1, 'Asia/Kathmandu')).toEqual(['13:15', '14:15'])
+  })
+})
+
+describe('altitudeLayout', () => {
+  test('draws at the width it is shown', () => {
+    for (const width of [288, 358, 770, 1000]) {
+      expect(altitudeLayout(width)).toEqual({ viewWidth: width, left: 32, right: 14, plotWidth: width - 46 })
+    }
+  })
+
+  test.each([0, 20, 46])('keeps a plot to draw in at a width of %i', (width) => {
+    const { viewWidth, left, right, plotWidth } = altitudeLayout(width)
+    expect(plotWidth).toBeGreaterThan(0)
+    expect(viewWidth).toBe(left + plotWidth + right)
   })
 })
