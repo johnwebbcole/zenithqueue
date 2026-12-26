@@ -5,6 +5,7 @@ import { altAz, nightOf, trackTarget, clearWindows } from './sky.js'
 
 // City-center coordinates, as published. The real site stays in private/.
 const huntsville = { name: 'Huntsville', lat: 34.7304, lon: -86.5861, elevM: 190, tz: 'America/Chicago' }
+const apia = { name: 'Apia', lat: -13.83, lon: -171.77, elevM: 0, tz: 'Pacific/Apia' }
 const M1 = { ra: 83.6331, dec: 22.0145 }
 const M76 = { ra: 25.582, dec: 51.5755 }
 const HEART = { ra: 38.173, dec: 61.4569 }
@@ -21,6 +22,8 @@ const must = (value) => {
   return value
 }
 const night = must(nightOf('2027-01-08', huntsville))
+const dateAt = (/** @type {Date} */ time, /** @type {string} */ timeZone) =>
+  new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(time)
 
 test('M1 peaks at 77 degrees near 10:10 PM on January 8, 2027', () => {
   const track = trackTarget(M1, huntsville, night.start, night.end)
@@ -39,6 +42,23 @@ describe('nightOf', () => {
   test('runs from evening to morning astronomical twilight', () => {
     expect(minutesApart(night.start, cst('2027-01-08T18:25'))).toBeLessThan(10)
     expect(minutesApart(night.end, cst('2027-01-09T05:22'))).toBeLessThan(10)
+  })
+  test('returns the night asked for where the clock is far from solar time', () => {
+    const found = must(nightOf('2027-01-08', apia))
+    expect(dateAt(found.start, apia.tz)).toBe('2027-01-08')
+    expect(dateAt(found.end, apia.tz)).toBe('2027-01-09')
+  })
+  // US clocks change on March 14 and November 7, 2027.
+  test.each(['2027-03-13', '2027-03-14', '2027-11-06', '2027-11-07'])(
+    'returns the night of %s, beside a daylight saving change',
+    (date) => {
+      expect(dateAt(must(nightOf(date, huntsville)).start, huntsville.tz)).toBe(date)
+    },
+  )
+  // A date field passes through years like this while one is being typed.
+  test('keeps a two-digit year instead of adding 1900 to it', () => {
+    const found = must(nightOf('0027-01-08', huntsville))
+    expect(minutesApart(found.start, new Date('0027-01-09T00:00:00Z'))).toBeLessThan(24 * 60)
   })
   test('reports no darkness where the sun never gets 18 degrees down', () => {
     expect(nightOf('2027-06-21', { ...huntsville, lat: 60 })).toBeNull()
