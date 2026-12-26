@@ -183,7 +183,7 @@ Direct sending over the network is possible but unofficial. That same planner do
 *Diagram: Heavy work happens ahead of time, so the app runs offline at the scope (How the parts fit together)*
 
 Target builder, run on your Mac when the catalog changes\
-The app, on iPhone, iPad and Mac\
+The app, on the web, iPhone, iPad, Android, Mac and Windows\
 Catalogs · OpenNGC and Sharpless, · with size corrections\
 Preview images · Survey sky images, · cropped to each scope\
 Target pack · One data file and the · finished previews\
@@ -196,11 +196,15 @@ ASIAIR · Plan pasted in, then · images copied out
 
 There is no server and no account. Everything the app needs at the scope is saved on the device, and one export file backs up or moves the settings.
 
-Build it as a web app for your own use first, then wrap the same code for the App Store. The app is free, so it needs no payment or sign-in system.
+Build it as a web app for your own use first, and keep it as an installable web app. Then wrap the same code with Tauri for iPhone, iPad, Android, Mac and Windows. The app is free, so it needs no payment or sign-in system.
+
+It stays one repository with one Vue app. The Tauri shell goes in `src-tauri/`, including its generated phone projects. Anything that differs by platform, such as storage, files and motion sensors, goes behind small modules in `src/platform/`, so the screens don't know which one they run on.
+
+Tauri was chosen over Capacitor because Capacitor has no official Windows target. Tauri has no official motion sensor plugin, so a test on real phones must pass before the native apps are built. If it fails, write a small plugin, or bring the choice of shell for phones back to the owner.
 
 | Part | Choice | Why |
 | --- | --- | --- |
-| App | Vue app in JavaScript, strongly typed with JSDoc and a strict type check, wrapped with Capacitor for iPhone, iPad and Mac | One codebase, released free on the App Store. Android can follow |
+| App | Vue app in JavaScript, strongly typed with JSDoc and a strict type check, installable from the web, and wrapped with Tauri for iPhone, iPad, Android, Mac and Windows | One codebase and one shell for every platform |
 | Sky math | [Astronomy Engine](https://unpkg.com/astronomy-engine@2.1.19/README.md) | Gives altitude, direction, moon and twilight in the browser |
 | Night planner | Dynamic programming over 5-minute steps | Finds the best sequence for a few dozen targets quickly |
 | Storage | IndexedDB, plus export to a file | Works offline. Browsers can clear it during the web phase, so export matters |
@@ -297,7 +301,7 @@ Each phase ends with something you can use at the scope. Phase 2 already replace
 | 2. Plan the night | Scoring, sequence, scope suggestion, Next up, Copy plan with frame counts | You run a full night from the plan without retyping coordinates |
 | 3. Filter previews | Preview maker using the narrowband survey, with fallback images, target pack, gallery and filters | You can pick a target from pictures alone, for either scope |
 | 4. Learn from your nights | Progress script, Hit the trees, measured overhead, replan after clouds | Unfinished targets come back on their own, with correct hours |
-| 5. Release it | Free App Store version; setup for any site, scope, camera and filter; phone horizon trace; Stellarium, N.I.N.A. and Telescopius import; credits page | Testers get a good plan without your help, and every image is credited and used within its license |
+| 5. Release it | Free apps for iPhone, iPad, Android, Mac and Windows; setup for any site, scope, camera and filter; phone horizon trace; Stellarium, N.I.N.A. and Telescopius import; credits page | Testers get a good plan without your help, and every image is credited and used within its license |
 
 ### Phase 0 checklist
 
@@ -324,6 +328,7 @@ That last check could save work. The planner is open source under the MIT licens
 | The mask is wrong by a few degrees | Keep the 2° margin and correct it with Hit the trees |
 | Previews promise too much | Use one brightness scale, and label them as survey data |
 | The browser clears saved settings | Prompt for an export after every horizon or gear change |
+| The camera or compass doesn't work in Tauri on a phone | Test on real phones before building the native apps |
 
 ## Decisions
 
@@ -364,11 +369,12 @@ This register is the authority on what is settled. The sections above explain th
 | D-29 | Targets below −16° use a broadband image instead. Targets for f/10 also get a sharper broadband image. | Dual-band filter previews |
 | D-30 | Plans reach the ASIAIR by copy and paste in its Share format. The format lives in one small module, and plain coordinates can always be copied. Direct network sending is not in the first version. | Handing the plan to the ASIAIR |
 | D-31 | Frame counts make the switch happen on time. They allow 10 minutes for setup, 8% for dithering and downloads, and one refocus per 2 °C of expected drop. These start as guesses and are later measured from image timestamps. | Handing the plan to the ASIAIR |
-| D-32 | The app is wrapped with Capacitor for iPhone, iPad and Mac. Sky math uses Astronomy Engine, the preview maker is Python with Astropy, and collected hours come from a Mac script that writes one small file. | Architecture |
+| D-32 | Replaced by D-37 | Architecture |
 | D-33 | Target data comes from OpenNGC plus published sources for what it lacks, with sizes corrected by hand, under CC BY-SA 4.0. The first full pack is about 300 hand-checked targets. | Target data |
 | D-34 | AstroBin photos are linked, never copied. The user's own finished images can sit beside the previews. | Dual-band filter previews |
 | D-35 | Every source is credited within its license, and the preview pack is also an open download. The app says that ZWO and Observer Pro neither made nor endorse it. | Releasing it |
 | D-36 | One export file backs up or moves the settings. The app prompts for an export after every horizon or gear change. | Architecture; Risks |
+| D-37 | The app is an installable web app, and the same code is wrapped with Tauri for iPhone, iPad, Android, Mac and Windows. A test of the camera and compass on real phones must pass before the native apps are built. Sky math uses Astronomy Engine, the preview maker is Python with Astropy, and collected hours come from a Mac script that writes one small file. | Architecture |
 
 ### Open questions
 
