@@ -16,7 +16,13 @@ import { treeAltitude } from './horizon.js'
 /** @typedef {{ start: Date, end: Date }} Night */
 /** @typedef {{ time: Date, alt: number, az: number }} TrackPoint */
 /** @typedef {'trees' | 'low' | 'dawn'} EndReason */
-/** @typedef {{ start: Date, end: Date, minutes: number, endsBecause: EndReason }} ClearWindow */
+/**
+ * @typedef {object} ClearWindow
+ * @property {Date} start  the first clear step
+ * @property {Date} end  the last clear step, always after start: nothing is known to be clear past it
+ * @property {number} minutes  from start to end, so at least STEP_MINUTES
+ * @property {EndReason} endsBecause
+ */
 
 export const STEP_MINUTES = 5
 const DARK_SUN_ALTITUDE = -18
@@ -121,7 +127,8 @@ export function limitAlt(trees, az, { minAltDeg, marginDeg }) {
 }
 
 /**
- * The stretches when a target is above both the tree line and the altitude floor.
+ * The stretches when a target is above both the tree line and the altitude floor. A single clear
+ * step between blocked ones lasts no time, so it is not a stretch.
  * @param {TrackPoint[]} track
  * @param {import('./horizon.js').HorizonPoint[]} trees
  * @param {{ minAltDeg: number, marginDeg: number }} limits
@@ -137,7 +144,7 @@ export function clearWindows(track, trees, limits) {
 
   /** @param {EndReason} endsBecause */
   const close = (endsBecause) => {
-    if (start && last) {
+    if (start && last && last > start) {
       windows.push({ start, end: last, minutes: (+last - +start) / MINUTE_MS, endsBecause })
     }
     start = null
