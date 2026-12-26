@@ -15,6 +15,7 @@ import { MIN_BLOCK_MINUTES, SWITCH_MINUTES } from './planner.js'
  * @property {Date} end
  * @property {number} minutesLeft  whole minutes, rounded down
  * @property {Block['endsBecause']} endsBecause
+ * @property {Date} [flipAt]  a meridian flip still to come in this turn. Only for the current one.
  */
 /**
  * @typedef {object} NextUp
@@ -44,6 +45,10 @@ const turn = (
   /** @type {Date} */ now,
 ) => ({ targetId, filter, end, minutesLeft: Math.floor(minutesTo(end, now)), endsBecause })
 
+/** @returns {{ flipAt?: Date }} the flip, if it is still to come before the turn ends */
+const flipDue = (/** @type {Date | null | undefined} */ flip, /** @type {Date} */ end, /** @type {Date} */ now) =>
+  flip && flip > now && flip < end ? { flipAt: flip } : {}
+
 /**
  * A pick holds while the window it was made in lasts. If the target comes back later in the night
  * (D-20), the plan decides again.
@@ -53,7 +58,11 @@ function pickedTurn(/** @type {ManualPick | undefined} */ pick, /** @type {Candi
   const candidate = pick && candidates.find(({ target }) => target.id === pick.targetId)
   const window = candidate && windowAt(candidate, now)
   if (!pick || !candidate || !window || window.start > pick.since) return null
-  return { ...turn(candidate.target.id, candidate.filter.id, window.end, window.endsBecause, now), manual: true }
+  return {
+    ...turn(candidate.target.id, candidate.filter.id, window.end, window.endsBecause, now),
+    ...flipDue(candidate.crossing, window.end, now),
+    manual: true,
+  }
 }
 
 /**
@@ -98,7 +107,11 @@ export function nextUp(now, { night, blocks }, candidates, picks = []) {
 
   const block = blocks.find(({ start, end }) => start <= now && now < end)
   const planned = block
-    ? { ...turn(block.targetId, block.filter, block.end, block.endsBecause, now), manual: false }
+    ? {
+        ...turn(block.targetId, block.filter, block.end, block.endsBecause, now),
+        ...flipDue(block.flipAt, block.end, now),
+        manual: false,
+      }
     : null
   const byHand = pickedTurn(picks.at(-1), candidates, now)
   // Picking what the plan says to shoot now is going back to the plan.

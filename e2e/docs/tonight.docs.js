@@ -20,7 +20,7 @@ const settings = JSON.stringify({
   horizonId: 'mask-1',
 })
 
-test.use({ viewport: { width: 390, height: 560 } })
+test.use({ viewport: { width: 390, height: 520 } })
 
 test('tonight', async ({ page }) => {
   // The same "tonight" whenever this is recorded.

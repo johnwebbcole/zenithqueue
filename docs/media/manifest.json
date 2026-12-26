@@ -26,7 +26,7 @@
   "next-up.gif": {
     "spec": "e2e/docs/next-up.docs.js",
     "specHash": "0f9865d7cb433206c970428dbb2ef55560208c72185009ce85d92a9d51b49b11",
-    "bytes": 1418863,
+    "bytes": 1400234,
     "seconds": 13.25
   },
   "set-site.gif": {
@@ -55,8 +55,8 @@
   },
   "tonight.gif": {
     "spec": "e2e/docs/tonight.docs.js",
-    "specHash": "16bba40db0dd045b2c3259920b0f42bd8cd690f6449060129497baaa9978a73b",
-    "bytes": 1560738,
+    "specHash": "ff6fec1943dfef1faff8844cc433c4d261c46d65127451277c328d7e059c1643",
+    "bytes": 1512619,
     "seconds": 14.66
   }
 }

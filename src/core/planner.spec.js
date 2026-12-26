@@ -4,7 +4,7 @@ import { FILTERS, RIGS } from '../data/gear.js'
 import { TARGETS } from '../data/targets.js'
 import { parseHzn } from './horizon.js'
 import { moonAllows, moonAt, moonFrom } from './moon.js'
-import { MIN_BLOCK_MINUTES, SWITCH_MINUTES, planNight } from './planner.js'
+import { MIN_BLOCK_MINUTES, SWITCH_MINUTES, flipsMidBlock, planNight } from './planner.js'
 import { STEP_MINUTES, altAz, limitAlt, nightOf } from './sky.js'
 import { MARGIN_DEG, clearTargets } from './tonight.js'
 
@@ -29,6 +29,9 @@ const candidate = (/** @type {string} */ id, /** @type {number} */ total, /** @t
     endsBecause,
   })),
 })
+
+/** The same target, crossing the meridian so many minutes after dusk. @returns {Candidate} */
+const crossing = (/** @type {number} */ minutes, /** @type {Candidate} */ from) => ({ ...from, crossing: at(minutes) })
 
 /** Blocks as [target, minutes after dusk, minutes after dusk, reason], to compare at a glance. */
 const brief = (/** @type {Block[]} */ blocks) =>
@@ -242,6 +245,115 @@ describe('ties', () => {
   })
 })
 
+describe('meridian flips (D-21)', () => {
+  test('a block says when its target crosses the meridian, if it does', () => {
+    const plan = (/** @type {number} */ minutes) =>
+      planNight([crossing(minutes, candidate('a', 80, [100, 400]))], nightLasting(600))[0]
+    expect(plan(250)?.flipAt).toEqual(at(250))
+    expect(plan(99)).not.toHaveProperty('flipAt')
+    expect(plan(401)).not.toHaveProperty('flipAt')
+  })
+
+  test('of a target with two blocks, only the one it crosses in says so', () => {
+    const plan = planNight([crossing(450, candidate('a', 80, [0, 300], [400, 600]))], nightLasting(600))
+    expect(plan.map((block) => block.flipAt)).toEqual([undefined, at(450)])
+  })
+
+  test.each([
+    [90, 29, false],
+    [90, 30, true],
+    [90, 60, true],
+    [90, 61, false],
+    [115, 57, true],
+    [120, 60, false],
+  ])('in a %s-minute block, a flip after %s minutes is a bad one: %s', (length, flip, bad) => {
+    expect(flipsMidBlock({ start: at(0), end: at(length), flipAt: at(flip) })).toBe(bad)
+  })
+
+  test('a block with no flip has no bad one', () => {
+    expect(flipsMidBlock({ start: at(0), end: at(90) })).toBe(false)
+  })
+
+  test('a close choice avoids a bad flip, and a clearly better target is kept despite one', () => {
+    const plan = (/** @type {number} */ other) =>
+      planNight([crossing(50, candidate('flips', 100, [0, 100])), candidate('other', other, [0, 100])], nightLasting(100))
+    expect(plan(98)[0]?.targetId).toBe('other')
+    expect(plan(97.9)[0]).toMatchObject({ targetId: 'flips', flipAt: at(50) })
+  })
+
+  test('moves the switch to keep a flip out of the middle', () => {
+    const plan = planNight([crossing(62, candidate('a', 60, [0, 115])), candidate('b', 60, [80, 600])], nightLasting(600))
+    // Up to 115, the flip at 62 is in the middle third. Up to 90, it is just past it.
+    expect(brief(plan)).toEqual([
+      ['a', 0, 90, 'better target'],
+      ['b', 90, 600, 'trees'],
+    ])
+  })
+
+  test('never waits under a clear sky just to move a flip', () => {
+    // Stopping at 105 would put the flip past the middle third, and gain nothing.
+    const plan = planNight([crossing(72, candidate('a', 60, [0, 110])), candidate('b', 60, [200, 600])], nightLasting(600))
+    expect(brief(plan)[0]).toEqual(['a', 0, 110, 'trees'])
+  })
+
+  /**
+   * The most a plan can be worth for each number of bad flips, found by trying every plan that
+   * never waits while a target it shoots is clear.
+   */
+  function mostByBadFlips(/** @type {Candidate[]} */ candidates, /** @type {number} */ nightMinutes) {
+    /** @type {number[]} */
+    const most = [0]
+    /** @returns {void} */
+    const extend = (
+      /** @type {number} */ from,
+      /** @type {number} */ value,
+      /** @type {number} */ bad,
+      /** @type {boolean} */ mustFollow,
+    ) => {
+      if (!mustFollow) most[bad] = Math.max(most[bad] ?? 0, value)
+      for (const { score, windows, crossing: flip } of candidates) {
+        for (const w of windows) {
+          const [opens, closes] = [(+w.start - +dusk) / MINUTE, Math.min((+w.end - +dusk) / MINUTE, nightMinutes)]
+          const start = Math.max(from, opens)
+          if (mustFollow && start > from) continue
+          for (let end = start + 90; end <= closes; end += 5) {
+            const into = flip ? (+flip - +at(start)) / MINUTE : -1
+            const isBad = end - start < 120 && into >= (end - start) / 3 && into <= (2 * (end - start)) / 3
+            extend(end, value + score.total * (end - start - 10), bad + (isBad ? 1 : 0), end < closes)
+          }
+        }
+      }
+    }
+    extend(0, 0, 0, false)
+    return most
+  }
+
+  test('generated nights have the fewest bad flips within 2% of the best, and the most value with that few', () => {
+    const random = randomFrom(29)
+    let avoided = 0
+    let kept = 0
+    for (let i = 0; i < 300; i++) {
+      // Close scores, so there is often something to trade.
+      const candidates = randomCandidates(random, 4, 48).map((c) =>
+        crossing(Math.round(random() * 240), { ...c, score: { total: 60 + random() * 10 } }),
+      )
+      const night = nightLasting(240)
+      const plan = planNight(candidates, night)
+      expectRulesKept(plan, candidates, night)
+      const most = mostByBadFlips(candidates, 240)
+      const best = Math.max(...most.filter(Number.isFinite))
+      const fewest = most.findIndex((value) => value >= 0.98 * best)
+      expect(plan.filter(flipsMidBlock)).toHaveLength(fewest)
+      expect(worth(candidates, plan)).toBeCloseTo(must(most[fewest]), 2)
+      if (worth(candidates, plan) < best - 0.01) avoided++
+      if (fewest > 0) kept++
+      expect(planNight(candidates.toReversed(), night)).toEqual(plan)
+    }
+    expect(avoided).toBeGreaterThan(5)
+    expect(kept).toBeGreaterThan(5)
+  })
+})
+
 describe('generated nights', () => {
   test.each([
     { steps: 40, targets: 4, nights: 150 },
@@ -276,7 +388,8 @@ describe('generated nights', () => {
   })
 
   test('50 targets over 14 hours take under a second', () => {
-    const candidates = randomCandidates(randomFrom(50), 50, 168)
+    const random = randomFrom(50)
+    const candidates = randomCandidates(random, 50, 168).map((c) => crossing(random() * 840, c))
     const began = performance.now()
     planNight(candidates, nightLasting(840))
     expect(performance.now() - began).toBeLessThan(1000)
