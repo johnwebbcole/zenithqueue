@@ -198,13 +198,13 @@ There is no server and no account. Everything the app needs at the scope is save
 
 Build it as a web app for your own use first, and keep it as an installable web app. Then wrap the same code with Tauri for iPhone, iPad, Android, Mac and Windows. The app is free, so it needs no payment or sign-in system.
 
-It stays one repository with one Vue app. The Tauri shell goes in `src-tauri/`, including its generated phone projects. Anything that differs by platform, such as storage, files and motion sensors, goes behind small modules in `src/platform/`, so the screens don't know which one they run on.
+It stays one repository with one Svelte app. The Tauri shell goes in `src-tauri/`, including its generated phone projects. Anything that differs by platform, such as storage, files and motion sensors, goes behind small modules in `src/platform/`, so the screens don't know which one they run on.
 
 Tauri was chosen over Capacitor because Capacitor has no official Windows target. Tauri has no official motion sensor plugin, so a test on real phones must pass before the native apps are built. If it fails, write a small plugin, or bring the choice of shell for phones back to the owner.
 
 | Part | Choice | Why |
 | --- | --- | --- |
-| App | Vue app in JavaScript, strongly typed with JSDoc and a strict type check, installable from the web, and wrapped with Tauri for iPhone, iPad, Android, Mac and Windows | One codebase and one shell for every platform |
+| App | Svelte app in JavaScript, strongly typed with JSDoc and a strict type check, installable from the web, and wrapped with Tauri for iPhone, iPad, Android, Mac and Windows | One codebase and one shell for every platform |
 | Sky math | [Astronomy Engine](https://unpkg.com/astronomy-engine@2.1.19/README.md) | Gives altitude, direction, moon and twilight in the browser |
 | Night planner | Dynamic programming over 5-minute steps | Finds the best sequence for a few dozen targets quickly |
 | Storage | IndexedDB, plus export to a file | Works offline. Browsers can clear it during the web phase, so export matters |
@@ -344,7 +344,7 @@ This register is the authority on what is settled. The sections above explain th
 | D-4 | The app is for public release. Every scope, camera, filter and site is editable, and the owner's gear ships only as an example. | Releasing it |
 | D-5 | The app is free, with no purchases, subscriptions, ads or sign-in. This replaced an earlier plan for a paid app. | Releasing it |
 | D-6 | Previews use the narrowband survey from the start, with credit, shared under CC BY-NC-SA 4.0. The image source stays swappable. | Dual-band filter previews |
-| D-7 | Source is JavaScript and Vue, strongly typed with JSDoc. Calculations live in `src/core/`, with no Vue or DOM. | Architecture |
+| D-7 | Replaced by D-38 | Architecture |
 | D-8 | The filters are Optolong L-Pro, Optolong L-Ultimate, Askar ColourMagic D2 and an Hb/SII filter. | Dual-band filter previews |
 | D-9 | There is no server and no account. Everything needed at the scope is on the device and works offline. | Architecture |
 | D-10 | Site location and tree lines stay on the device. They never go in the repository, issues or pull requests. | Releasing it |
@@ -375,6 +375,7 @@ This register is the authority on what is settled. The sections above explain th
 | D-35 | Every source is credited within its license, and the preview pack is also an open download. The app says that ZWO and Observer Pro neither made nor endorse it. | Releasing it |
 | D-36 | One export file backs up or moves the settings. The app prompts for an export after every horizon or gear change. | Architecture; Risks |
 | D-37 | The app is an installable web app, and the same code is wrapped with Tauri for iPhone, iPad, Android, Mac and Windows. A test of the camera and compass on real phones must pass before the native apps are built. Sky math uses Astronomy Engine, the preview maker is Python with Astropy, and collected hours come from a Mac script that writes one small file. | Architecture |
+| D-38 | Source is JavaScript and Svelte 5, strongly typed with JSDoc. Calculations live in `src/core/`, with no Svelte or DOM. This replaced Vue, because the owner wants experience with Svelte. | Architecture |
 
 ### Open questions
 
