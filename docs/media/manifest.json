@@ -16,5 +16,11 @@
     "specHash": "f89ecefe990b809f3b03d42b2c57c61d706bfaab4cf5c6dcd28dad82ad5b61c6",
     "bytes": 1365436,
     "seconds": 17.91
+  },
+  "targets.gif": {
+    "spec": "e2e/docs/targets.docs.js",
+    "specHash": "6d088adee250e50352817766b5f9c3e17f0b6bcb7b77cc6893be2b84930553bc",
+    "bytes": 1507498,
+    "seconds": 16.75
   }
 }

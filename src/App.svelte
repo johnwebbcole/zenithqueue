@@ -1,6 +1,7 @@
 <script>
   import HorizonGearScreen from './screens/HorizonGearScreen.svelte'
   import PlaceholderScreen from './screens/PlaceholderScreen.svelte'
+  import TargetsScreen from './screens/TargetsScreen.svelte'
 
   /** @typedef {{ id: string, label: string, title: string, coming: string }} Screen */
 
@@ -16,7 +17,7 @@
       id: 'targets',
       label: 'Targets',
       title: 'Targets',
-      coming: 'Everything that clears your trees tonight, ranked for each scope.',
+      coming: '',
     },
     {
       id: 'next',
@@ -47,6 +48,8 @@
     <h1>{current.title}</h1>
     {#if current.id === 'setup'}
       <HorizonGearScreen />
+    {:else if current.id === 'targets'}
+      <TargetsScreen />
     {:else}
       <PlaceholderScreen coming={current.coming} />
     {/if}

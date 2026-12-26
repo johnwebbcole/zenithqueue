@@ -1,0 +1,39 @@
+import { render } from 'svelte/server'
+import { expect, test } from 'vitest'
+import { RIGS } from '../data/gear.js'
+import TargetList from './TargetList.svelte'
+
+const huntsville = { name: 'Huntsville', lat: 34.7304, lon: -86.5861, elevM: 190, tz: 'America/Chicago' }
+const rig = /** @type {import('../core/gear.js').Rig} */ (RIGS[0])
+
+/** The text on screen for a night, with runs of white space closed up. */
+const text = (/** @type {Partial<{ site: typeof huntsville, alt: number, date: string }>} */ options = {}) => {
+  const { site = huntsville, alt = 0, date = '2027-01-08' } = options
+  const props = { site, trees: [{ az: 0, alt }], rig, date }
+  return render(TargetList, { props }).body.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ')
+}
+
+test('lists each target with its type, clock times and why the window ends', () => {
+  const body = text()
+  expect(body).toContain('Little Dumbbell Nebula')
+  expect(body).toContain('Planetary nebula')
+  expect(body).toMatch(/\d{1,2}:\d\d [AP]M to \d{1,2}:\d\d [AP]M/)
+  expect(body).toContain('ends: too low')
+  expect(body).toContain('ends: dawn')
+})
+
+test('marks a target larger than the frame', () => {
+  expect(text()).toContain('Mosaic')
+})
+
+test('says when there is no darkness', () => {
+  expect(text({ site: { ...huntsville, lat: 60 }, date: '2027-06-21' })).toContain('never gets fully dark')
+})
+
+test('says when nothing is clear long enough', () => {
+  expect(text({ alt: 89 })).toContain('Nothing is clear for 90 minutes')
+})
+
+test('asks for a date when the field is empty', () => {
+  expect(text({ date: '' })).toContain('Choose a date')
+})
