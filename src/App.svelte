@@ -3,7 +3,7 @@
   import BackupNotice from './components/BackupNotice.svelte'
   import UpdateNotice from './components/UpdateNotice.svelte'
   import HorizonGearScreen from './screens/HorizonGearScreen.svelte'
-  import PlaceholderScreen from './screens/PlaceholderScreen.svelte'
+  import NextUpScreen from './screens/NextUpScreen.svelte'
   import TargetDetailScreen from './screens/TargetDetailScreen.svelte'
   import TargetsScreen from './screens/TargetsScreen.svelte'
   import TonightScreen from './screens/TonightScreen.svelte'
@@ -12,29 +12,14 @@
   import { offline, reloadToUpdate } from './offline.svelte.js'
   import { backup, settings } from './state.svelte.js'
 
-  /** @typedef {{ id: string, label: string, title: string, coming: string }} Screen */
+  /** @typedef {{ id: string, label: string, title: string }} Screen */
 
   /** @type {Screen[]} */
   const screens = [
-    {
-      id: 'tonight',
-      label: 'Tonight',
-      title: 'Tonight',
-      coming: '',
-    },
-    {
-      id: 'targets',
-      label: 'Targets',
-      title: 'Targets',
-      coming: '',
-    },
-    {
-      id: 'next',
-      label: 'Next up',
-      title: 'Next up',
-      coming: 'Time left on this target, and the three best replacements.',
-    },
-    { id: 'setup', label: 'Horizon', title: 'Horizon and gear', coming: '' },
+    { id: 'tonight', label: 'Tonight', title: 'Tonight' },
+    { id: 'targets', label: 'Targets', title: 'Targets' },
+    { id: 'next', label: 'Next up', title: 'Next up' },
+    { id: 'setup', label: 'Horizon', title: 'Horizon and gear' },
   ]
 
   let route = $state(parseHash(location.hash))
@@ -43,6 +28,12 @@
   const targetId = $derived(route.screen === 'targets' ? route.id : '')
   /** Next up is read at the scope, so nothing else competes for attention there. */
   const quiet = $derived(current?.id === 'next')
+  // Next up is all red on black, the header and tabs too, to spare night vision. index.html does
+  // the same before the app loads.
+  $effect.pre(() => {
+    document.documentElement.toggleAttribute('data-red', quiet)
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', quiet ? '#000000' : '#0b0d12')
+  })
   const remind = $derived(!quiet && hasSettings(settings) && !isBackedUp(backup.record, settings))
 </script>
 
@@ -76,7 +67,7 @@
     {:else if current.id === 'tonight'}
       <TonightScreen />
     {:else}
-      <PlaceholderScreen coming={current.coming} />
+      <NextUpScreen />
     {/if}
   </main>
 {/if}

@@ -11,12 +11,21 @@
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
-    <!-- Dark before the stylesheet arrives. -->
+    <!-- Dark before the stylesheet arrives, and black for Next up, which is read at the scope. -->
     <style>
       html {
         background: #0b0d12;
       }
+      html[data-red] {
+        background: #000;
+      }
     </style>
+    <script>
+      if (/^#next(\/|$)/.test(location.hash)) {
+        document.documentElement.setAttribute('data-red', '')
+        document.querySelector('meta[name="theme-color"]').setAttribute('content', '#000000')
+      }
+    </script>
     <title>ZenithQueue</title>
   </head>
   <body>

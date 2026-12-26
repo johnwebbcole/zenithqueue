@@ -1,0 +1,164 @@
+<script>
+  import { duration } from '../core/nextUp.js'
+  import { MIN_BLOCK_MINUTES } from '../core/planner.js'
+  import { clockTime } from '../core/tonight.js'
+
+  /**
+   * Next up, as read at the scope: big, one column, and every state said in words.
+   * @type {{
+   *   view: import('../core/nextUp.js').NextUp,
+   *   now: Date,
+   *   targets: Pick<import('../core/target.js').Target, 'id' | 'names'>[],
+   *   filters: Pick<import('../core/gear.js').Filter, 'id' | 'name'>[],
+   *   tz: string,
+   *   minAltDeg: number,
+   *   onpick: (targetId: string) => void,
+   *   onundo: () => void,
+   * }}
+   */
+  const { view, now, targets, filters, tz, minAltDeg, onpick, onundo } = $props()
+
+  const current = $derived(view.current)
+  const next = $derived(view.next)
+
+  const clock = (/** @type {Date} */ time) => clockTime(time, tz)
+  const nameOf = (/** @type {string} */ id) => targets.find((target) => target.id === id)?.names[0] ?? id
+  const filterOf = (/** @type {string} */ id) => filters.find((filter) => filter.id === id)?.name ?? id
+
+  /** What happens at the end of a turn, or of a clear window. */
+  const ends = $derived({
+    trees: 'Behind the trees',
+    low: `Below ${minAltDeg}°`,
+    dawn: 'Dawn',
+    moon: 'The moon stops it',
+    'better target': 'Switch targets',
+  })
+</script>
+
+{#if view.phase === 'after'}
+  <p class="state">Dawn has come. Nothing left tonight.</p>
+{:else if view.phase === 'before'}
+  {#if next}
+    <p class="label">First target at {clock(next.start)}</p>
+    <p class="name">{nameOf(next.targetId)}</p>
+    <p class="time">in {duration(Math.floor((+next.start - +now) / 60_000))}</p>
+    <p>{filterOf(next.filter)}</p>
+  {:else}
+    <p class="state">Nothing is planned tonight.</p>
+  {/if}
+{:else}
+  <section aria-label="Current target">
+    {#if current}
+      <p class="label">{current.manual ? 'Now, chosen by hand' : 'Now'}</p>
+      <p class="name" role="status">{nameOf(current.targetId)}</p>
+      <p class="time">{duration(current.minutesLeft)} <span class="unit">left</span></p>
+      <p>{ends[current.endsBecause]} at {clock(current.end)}</p>
+      <p>{filterOf(current.filter)}</p>
+      {#if current.manual}
+        <p class="note">The ASIAIR still follows its plan. Change the target there too.</p>
+      {/if}
+    {:else if next}
+      <p class="state">Nothing planned until {clock(next.start)}</p>
+    {:else if view.replacements.length}
+      <p class="state">Nothing more is planned tonight.</p>
+    {:else}
+      <p class="state">Nothing left tonight.</p>
+    {/if}
+    {#if view.picked}
+      <button type="button" onclick={onundo}>Undo</button>
+    {/if}
+    <!-- Hit the trees (#19) and Replan from now (#20) go here. -->
+    {#if next}
+      <p class="then">Then {nameOf(next.targetId)} at {clock(next.start)}</p>
+    {:else if current}
+      <p class="then">Nothing planned after this.</p>
+    {/if}
+  </section>
+
+  {#if view.replacements.length}
+    <h2>If you have to change</h2>
+    <ul>
+      {#each view.replacements as option (option.targetId)}
+        <li>
+          <button type="button" onclick={() => onpick(option.targetId)}>
+            <strong>{nameOf(option.targetId)}</strong>
+            <span>{duration(option.minutesLeft)} clear</span>
+            <span>{option.endsBecause === 'trees' ? 'Trees' : ends[option.endsBecause]} at {clock(option.end)}</span>
+            <span>{filterOf(option.filter)}</span>
+          </button>
+        </li>
+      {/each}
+    </ul>
+  {:else if current || next}
+    <p>No other target has {MIN_BLOCK_MINUTES} clear minutes left.</p>
+  {/if}
+{/if}
+
+<style>
+  p {
+    margin: 4px 0;
+    overflow-wrap: anywhere;
+  }
+  .label {
+    color: var(--muted);
+  }
+  .name,
+  .state {
+    font-size: 2rem;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+  .time {
+    font-size: min(3.25rem, 12.5vw);
+    font-weight: 700;
+    line-height: 1.15;
+    font-variant-numeric: tabular-nums;
+  }
+  .unit {
+    font-size: 1.5rem;
+  }
+  .note {
+    margin-top: 12px;
+    padding: 8px 12px;
+    border: 2px solid var(--accent);
+    border-radius: 6px;
+  }
+  .then {
+    margin-top: 16px;
+    padding-top: 12px;
+    border-top: 1px solid var(--line);
+  }
+  h2 {
+    font-size: 1.25rem;
+    margin-top: 24px;
+  }
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  li {
+    margin-bottom: 12px;
+  }
+  button {
+    min-height: 56px;
+    width: 100%;
+    padding: 12px 16px;
+    font: inherit;
+    color: var(--text);
+    text-align: left;
+    background: var(--bg);
+    border: 2px solid var(--accent);
+    border-radius: 8px;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  li button {
+    display: flex;
+    flex-direction: column;
+  }
+  strong {
+    font-size: 1.4rem;
+    line-height: 1.3;
+  }
+</style>

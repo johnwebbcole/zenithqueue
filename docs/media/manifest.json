@@ -23,6 +23,12 @@
     "bytes": 1109721,
     "seconds": 11.41
   },
+  "next-up.gif": {
+    "spec": "e2e/docs/next-up.docs.js",
+    "specHash": "0f9865d7cb433206c970428dbb2ef55560208c72185009ce85d92a9d51b49b11",
+    "bytes": 1418863,
+    "seconds": 13.25
+  },
   "set-site.gif": {
     "spec": "e2e/docs/horizon.docs.js",
     "specHash": "75d8f2649222160387cd76431f23cd340a95b6ff3fa6b146ff2e81ffa6eb4e95",

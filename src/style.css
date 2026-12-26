@@ -212,3 +212,45 @@ button.button:disabled {
   margin: 0;
   accent-color: var(--accent);
 }
+/*
+ * Next up is read in the dark, so only red light and black. Every color comes from these, including
+ * the ones the browser would pick itself: focus rings, selection, tap flashes and scrollbars.
+ */
+:root[data-red] {
+  --bg: #000;
+  --line: #600;
+  --text: #f00;
+  --muted: #c00;
+  --accent: #f00;
+  --trees: #600;
+  font-size: 20px;
+  scrollbar-color: #600 #000;
+  -webkit-tap-highlight-color: rgb(255 0 0 / 25%);
+}
+:root[data-red] :focus-visible {
+  outline: 3px solid #f00;
+  outline-offset: 2px;
+}
+:root[data-red] ::selection {
+  color: #000;
+  background: #f00;
+}
+/* Big tabs don't fit one row on the narrowest phones. */
+:root[data-red] nav {
+  flex-wrap: wrap;
+}
+:root[data-red] nav a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 56px;
+  min-height: 56px;
+  padding-inline: 6px;
+  white-space: nowrap;
+  border-bottom-width: 4px;
+}
+/* The tab already names the screen, so the heading gives its room to the target. */
+:root[data-red] h1 {
+  font-size: 1rem;
+  margin: 0 0 8px;
+}
