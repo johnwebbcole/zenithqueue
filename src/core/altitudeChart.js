@@ -1,6 +1,10 @@
 import { treeAltitude } from './horizon.js'
 import { STEP_MINUTES, limitAlt } from './sky.js'
 
+/** Room beside the plot for the degree marks on the left and the last time on the right. */
+const LEFT = 32
+const RIGHT = 14
+
 /**
  * @typedef {object} CurvePoint
  * @property {Date} time
@@ -23,6 +27,17 @@ export function altitudeCurve(track, trees, limits) {
     treeAlt: treeAltitude(trees, az),
     limit: limitAlt(trees, az, limits),
   }))
+}
+
+/**
+ * How to draw the altitude chart at the width it is shown, one unit to a screen pixel. A chart
+ * not yet laid out measures 0 wide, so the width is held at a minimum that leaves a plot.
+ * @param {number} width  in CSS pixels
+ * @returns {{ viewWidth: number, left: number, right: number, plotWidth: number }}
+ */
+export function altitudeLayout(width) {
+  const viewWidth = Math.max(width, 2 * (LEFT + RIGHT))
+  return { viewWidth, left: LEFT, right: RIGHT, plotWidth: viewWidth - LEFT - RIGHT }
 }
 
 /**
