@@ -23,6 +23,22 @@ npm test        # strict type check, then unit tests
 
 Both must pass before a commit. Some specs need a personal horizon file and skip themselves when it is absent.
 
+## Documentation
+
+User pages are in `docs/`. Their GIFs are recordings of the app, made by Playwright and converted by ffmpeg, never captured by hand.
+
+```sh
+brew install ffmpeg               # once, on a Mac
+npx playwright install chromium   # once
+npm run docs:media                # record every movie and convert it to a GIF
+```
+
+To add one, write a `record(page, '<name>', …)` test in `e2e/docs/<topic>.docs.js`, using the helpers in `support.js`. Run `npm run docs:media`, watch the GIF, then show `docs/media/<name>.gif` on a page with alt text that says what happens. To redo only one, run `npm run docs:movies -- -g <name>` and then `npm run docs:gifs`.
+
+- One task per GIF, at most 20 seconds and 1.5 MB. The converter refuses anything larger.
+- Recordings use the production build and a made-up tree line, so they can't show anyone's real site.
+- `npm test` fails if a link is broken, a GIF is unused, or a recording script changed since its GIF was made. It can't tell when the app itself changes, so record again after changing a screen that a GIF shows.
+
 ## Personal data
 
 Never commit coordinates, horizon files or tree lines, and keep them out of issues and pull requests. Git ignores `private/` and `*.hzn` for this reason. Use a city-center or made-up site in tests.

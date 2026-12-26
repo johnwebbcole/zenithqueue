@@ -17,8 +17,9 @@ List what a user or contributor would notice. Changes to internals alone need no
 
 | File | Reader | What belongs there |
 | --- | --- | --- |
-| `README.md` | Someone deciding whether to use the app, or running it | What it does today, setup, credits. How to use each finished screen, under "Using it" |
-| `docs/<screen>.md` | Someone using the app | Longer how-to pages. Start this folder only when "Using it" outgrows the README, and link each page from there |
+| `README.md` | Someone deciding whether to use the app, or running it | What it does today, setup, credits, and one GIF under "Using it" |
+| `docs/<screen>.md` | Someone using the app | How to use one finished screen. List every page in `docs/README.md` |
+| `e2e/docs/<topic>.docs.js` | The recorder | The steps behind each GIF in `docs/media/` |
 | `CONTRIBUTING.md` | Someone sending a change | Setup, checks, pull request rules |
 | `AGENTS.md` | Coding agents | Rules, commands, skills |
 | `zenithqueue-design.md` | Whoever builds the next part | Explanations that the change made wrong |
@@ -33,12 +34,13 @@ List what a user or contributor would notice. Changes to internals alone need no
 - State units and conventions wherever someone reads or types a number: degrees above the horizon, compass degrees clockwise from north, local or universal time.
 - Say what to do when it goes wrong: no tree line loaded, a file that won't import, nothing clear tonight.
 - Credit every data or image source with its license (D-35).
-- Take pictures from the preview build with a made-up site, never the dev server, and give them alt text that says what they show. See `/run-zenithqueue`.
+- Show each main task as a GIF, with alt text that says what happens in it. Record it with Playwright as "Documentation" in `CONTRIBUTING.md` describes. Never capture one by hand or from the dev server, which shows the owner's real tree line.
+- If the change alters a screen that a GIF shows, record that GIF again. `npm test` can't detect this.
 
 Remove anything about features that are gone.
 
 ## 4. Check it
 
-Run each command you wrote. Follow each how-to in the running app, word for word. Check that links and file paths resolve.
+Run each command you wrote. Follow each how-to in the running app, word for word. Look at frames from every GIF you made: `ffmpeg -i docs/media/<name>.gif -vf "fps=1,scale=480:-1,tile=4x4" -frames:v 1 <scratch folder>/frames.png`. Run `npm test`, which checks links and GIFs.
 
 Report each file changed and why, and anything you found wrong but left alone.

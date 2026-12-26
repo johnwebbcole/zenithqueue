@@ -4,6 +4,12 @@ Plans a night of astrophotography around your trees: which scope to set up, and 
 
 Free, with no purchases or ads. Early development. The [design and build plan](zenithqueue-design.md) describes where it is going. So far it has the app shell, the Observer Pro horizon import, and the sky engine that finds when a target is clear of the trees.
 
+## Using it
+
+![Importing a tree line: the "Import mask" button on the Horizon screen, then a chart of the trees in every direction.](docs/media/import-mask.gif)
+
+The [user guide](docs/README.md) shows each finished screen, step by step.
+
 ## Develop
 
 ```sh

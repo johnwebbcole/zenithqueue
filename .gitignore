@@ -1,5 +1,6 @@
 node_modules/
 dist/
+.docs-movies/
 .DS_Store
 .env
 .env.*
