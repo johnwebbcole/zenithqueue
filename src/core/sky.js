@@ -75,13 +75,24 @@ export function trackTarget(target, site, start, end) {
 }
 
 /**
+ * The lowest altitude that is clear in a compass direction: the trees there plus the margin,
+ * or the altitude floor when that is higher.
+ * @param {import('./horizon.js').HorizonPoint[]} trees
+ * @param {number} az
+ * @param {{ minAltDeg: number, marginDeg: number }} limits
+ */
+export function limitAlt(trees, az, { minAltDeg, marginDeg }) {
+  return Math.max(treeAltitude(trees, az) + marginDeg, minAltDeg)
+}
+
+/**
  * The stretches when a target is above both the tree line and the altitude floor.
  * @param {TrackPoint[]} track
  * @param {import('./horizon.js').HorizonPoint[]} trees
  * @param {{ minAltDeg: number, marginDeg: number }} limits
  * @returns {ClearWindow[]}
  */
-export function clearWindows(track, trees, { minAltDeg, marginDeg }) {
+export function clearWindows(track, trees, limits) {
   /** @type {ClearWindow[]} */
   const windows = []
   /** @type {Date | null} */
@@ -98,12 +109,11 @@ export function clearWindows(track, trees, { minAltDeg, marginDeg }) {
   }
 
   for (const { time, alt, az } of track) {
-    const treeLimit = treeAltitude(trees, az) + marginDeg
-    if (alt >= Math.max(treeLimit, minAltDeg)) {
+    if (alt >= limitAlt(trees, az, limits)) {
       start ??= time
       last = time
     } else {
-      close(alt < treeLimit ? 'trees' : 'low')
+      close(alt < treeAltitude(trees, az) + limits.marginDeg ? 'trees' : 'low')
     }
   }
   close('dawn')
