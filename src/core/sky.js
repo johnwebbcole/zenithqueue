@@ -26,6 +26,41 @@ const MINUTE_MS = 60_000
 const observerAt = (site) => new Observer(site.lat, site.lon, site.elevM)
 
 /**
+ * How far a zone's clock is ahead of UTC at an instant on a whole second.
+ * @param {number} instant milliseconds since 1970
+ * @param {string} timeZone
+ */
+function zoneOffset(instant, timeZone) {
+  const format = new Intl.DateTimeFormat('en-US', {
+    timeZone,
+    year: 'numeric',
+    month: 'numeric',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: 'numeric',
+    second: 'numeric',
+    hourCycle: 'h23',
+  })
+  const part = Object.fromEntries(format.formatToParts(instant).map(({ type, value }) => [type, Number(value)]))
+  const { year = 0, month = 1, day = 1, hour = 0, minute = 0, second = 0 } = part
+  // Date.UTC would read years 0 to 99 as 1900 to 1999, so the year is set separately.
+  const clock = new Date(Date.UTC(2000, 0, 1, hour, minute, second))
+  return clock.setUTCFullYear(year, month - 1, day) - instant
+}
+
+/**
+ * The instant the clock at the site reads noon on a date.
+ * @param {string} isoDate YYYY-MM-DD
+ * @param {string} timeZone
+ */
+function localNoon(isoDate, timeZone) {
+  const wallClock = Date.parse(`${isoDate}T12:00:00Z`)
+  // The first guess can fall across a clock change from noon, so take the offset again there.
+  const guess = wallClock - zoneOffset(wallClock, timeZone)
+  return new Date(wallClock - zoneOffset(guess, timeZone))
+}
+
+/**
  * Where a J2000 position sits in the sky, corrected for precession and refraction.
  * @param {SkyPosition} target
  * @param {Site} site
@@ -46,8 +81,8 @@ export function altAz(target, site, date) {
  * @returns {Night | null} null when the sun never gets 18° below the horizon
  */
 export function nightOf(isoDate, site) {
-  // Mean solar noon at the site, so the search never starts in the previous night.
-  const noon = new Date(Date.parse(`${isoDate}T12:00:00Z`) - (site.lon / 15) * 3600_000)
+  // The site's clock decides the date. Longitude alone can be a day out near the date line.
+  const noon = localNoon(isoDate, site.tz)
   const observer = observerAt(site)
   const dusk = SearchAltitude(Body.Sun, observer, -1, noon, 1, DARK_SUN_ALTITUDE)
   if (!dusk) return null
