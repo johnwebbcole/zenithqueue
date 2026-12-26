@@ -79,7 +79,18 @@ After you choose a scope, **Copy to the ASIAIR** is under its plan. Run ZenithQu
 
 For example, for downtown Chicago, choose January 8, 2027 and the FLT 91, then enter a drop of 8. The frame counts go down, to leave time for four refocus runs.
 
-The ASIAIR has no stop time for each target, so the number of frames is what moves it to the next one. A count allows 10 minutes of setup, 8% for dithering and downloads, and a 3-minute refocus for each full 2 °C of the drop. These are estimates, so watch the first nights. If the checklist says nothing is planned between two lines, the frame counts don't cover that wait: don't let the later target start early.
+The ASIAIR has no stop time for each target, so the number of frames is what moves it to the next one. A count allows 10 minutes of setup, 8% for dithering and downloads, and a 3-minute refocus for each full 2 °C of the drop. These are estimates, so watch the first nights.
+
+### When nothing is planned for a while
+
+The plan can leave a gap, when nothing is clear of your trees for long enough. When one target's frames finish, the ASIAIR goes on to the next, which may still be behind the trees. The checklist marks the gap above the line that follows it. Do one of these:
+
+- **Delay the target,** if your ASIAIR app lets you set a delay before it. Some users report such a setting; ZWO's manuals don't describe it for a plan. The checklist gives the delay in minutes and in seconds, so match the unit the app asks for.
+- **Start a new plan.** Leave that line and those after it out of the plan before it. **Copy plan from**, with the time, copies them for a new one. When the earlier plan ends, start the new one with the time the checklist gives. A night with two gaps takes three plans.
+
+For example, if one turn ends at 9:00 PM and the next starts at 9:40 PM, the delay is 40 minutes, or 2400 seconds.
+
+The delay is the length of the gap. Frame counts are rounded down, so the target before it can finish a few minutes early, and the delayed one then starts that much early.
 
 The camera angle is listed only for targets that have one, which so far are galaxies. It is the direction of the target's long side, in degrees from north through east. Check it against what the ASIAIR reports after a plate solve.
 

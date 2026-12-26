@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { RIGS } from '../data/gear.js'
-import { OVERHEAD, frameCount, shotsFor, spreadByLength } from './frames.js'
+import { OVERHEAD, frameCount, shotsFor, spreadByLength, waitMinutes } from './frames.js'
 
 const five = { subSec: 300, setupMin: 10, overhead: 0.08, refocuses: 0, refocusMin: 3 }
 const rig = /** @type {import('./gear.js').Rig} */ (RIGS[0])
@@ -54,5 +54,26 @@ describe('shotsFor', () => {
   test("spreads the night's refocuses over the blocks by length", () => {
     const shots = shotsFor([block(100), block(300)], { ...night, dropC: 8 })
     expect(shots.map((shot) => shot.refocuses)).toEqual([1, 3])
+  })
+})
+
+describe('waitMinutes', () => {
+  /** @returns {{ start: Date, end: Date }} a block from one minute of the night to another */
+  const turn = (/** @type {number} */ from, /** @type {number} */ to) => ({
+    start: new Date(from * 60_000),
+    end: new Date(to * 60_000),
+  })
+
+  test('is the gap before a block, as minutes', () => {
+    expect(waitMinutes([turn(0, 120), turn(160, 300)])).toEqual([0, 40])
+  })
+
+  test('is none before the first block, which the plan’s start time covers, or between blocks that meet', () => {
+    expect(waitMinutes([turn(60, 180), turn(180, 300)])).toEqual([0, 0])
+    expect(waitMinutes([])).toEqual([])
+  })
+
+  test('is counted before each block that follows a gap', () => {
+    expect(waitMinutes([turn(0, 100), turn(105, 200), turn(230, 330)])).toEqual([0, 5, 30])
   })
 })
