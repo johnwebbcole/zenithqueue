@@ -6,6 +6,14 @@ import TargetList from './TargetList.svelte'
 
 const huntsville = { name: 'Huntsville', lat: 34.7304, lon: -86.5861, elevM: 190, tz: 'America/Chicago' }
 const rig = /** @type {import('../core/gear.js').Rig} */ (RIGS[0])
+const made = { kind: /** @type {const} */ ('broadband'), source: 'made', credit: 'Made up.', license: 'MIT' }
+/** @type {import('../core/pack.js').Pack} */
+const pack = {
+  version: 1,
+  sources: { made: { name: 'Made-up pictures' } },
+  images: { 'images/a.webp': { ...made, width: 300, height: 200 } },
+  targets: { m76: { previews: { 'f10:l-extreme': 'images/a.webp' }, fallback: 'Why it is broadband.' } },
+}
 
 const html = (/** @type {Partial<{ id: string, alt: number, date: string }>} */ options = {}) => {
   const { id = 'm76', alt = 0, date = '2027-01-08' } = options
@@ -60,4 +68,43 @@ test('blames the moon, not the trees, when it takes the whole night', () => {
   const body = text({ id: 'm81', date: '2027-01-22' })
   expect(body).toMatch(/The moon takes \d+ minutes/)
   expect(body).not.toContain('never clear')
+})
+
+/** The page with the preview pack saved. */
+const saved = (/** @type {Record<string, unknown>} */ more = {}) => {
+  const props = { id: 'm76', site: huntsville, trees: [{ az: 0, alt: 0 }], rig, date: '2027-01-08', pack }
+  return render(TargetDetail, { props: { ...props, sizes: new Map([['images/a.webp', 1]]), ...more } })
+    .body.replace(/<!--.*?-->/g, '')
+}
+
+test('frames it through the filter that suits it, with the gallery’s labels and credits', () => {
+  const body = saved()
+  expect(body).toContain('Optolong L-eXtreme (suits it best)')
+  expect(body).not.toContain('Dark filter')
+  expect(body).toContain('Survey data, broadband image · Made-up pictures · MIT')
+  expect(body).toContain('Why it is broadband.')
+  expect(body).toContain('Picture credits')
+})
+
+test('says when the picture isn’t saved, or the pack has none', () => {
+  expect(text({ id: 'm76' })).toContain('Preview not saved')
+  expect(saved({ id: 'm81' })).toContain('No preview')
+})
+
+test('starts at the angle saved, and can forget it', () => {
+  expect(saved({ chosen: 40 })).toMatch(/aria-label="Frame at 40°"/)
+  expect(saved({ chosen: 40 })).toContain('Forget it')
+  expect(saved()).not.toContain('Forget it')
+})
+
+test('links to an AstroBin search for the name and the filter', () => {
+  expect(saved()).toContain('href="https://www.astrobin.com/search/?q=Little%20Dumbbell%20Nebula%20L-eXtreme"')
+})
+
+test('shows the year’s months, even where the night itself can’t be drawn', () => {
+  expect(text()).toMatch(/Best months .*January: [\d.]+ hours clear/)
+  const london = { ...huntsville, lat: 51.5, lon: -0.1, tz: 'Europe/London' }
+  const body = saved({ site: london, date: '2027-06-15' })
+  expect(body).toContain('never fully dark')
+  expect(body).toContain('Framing')
 })

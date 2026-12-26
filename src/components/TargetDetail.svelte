@@ -1,10 +1,13 @@
 <script>
   import { altitudeCurve } from '../core/altitudeChart.js'
+  import { monthsFor } from '../core/months.js'
   import { nightOf } from '../core/sky.js'
-  import { MIN_WINDOW_MINUTES, clockTime, targetNight } from '../core/tonight.js'
+  import { MARGIN_DEG, MIN_WINDOW_MINUTES, clockTime, targetNight } from '../core/tonight.js'
   import { FILTERS } from '../data/gear.js'
   import { targets } from '../previews.svelte.js'
   import AltitudeChart from './AltitudeChart.svelte'
+  import MonthStrip from './MonthStrip.svelte'
+  import TargetFraming from './TargetFraming.svelte'
   import TargetKind from './TargetKind.svelte'
   import WindowList from './WindowList.svelte'
 
@@ -15,14 +18,28 @@
    *   trees: import('../core/horizon.js').HorizonPoint[],
    *   rig: import('../core/gear.js').Rig,
    *   date: string,
+   *   pack?: import('../core/pack.js').Pack | null,
+   *   sizes?: ReadonlyMap<string, number>,
+   *   chosen?: number,
+   *   onangle?: (angle: number | null) => void,
    * }}
+   *
+   * The last four are passed to `TargetFraming`.
    */
-  const { id, site, trees, rig, date } = $props()
+  const { id, site, trees, rig, date, pack = null, sizes, chosen, onangle } = $props()
 
   const target = $derived(targets().find((t) => t.id === id))
   const night = $derived(date ? nightOf(date, site) : null)
   const view = $derived(target && night ? targetNight(target, { site, trees, rig, filters: FILTERS, night }) : null)
   const curve = $derived(view ? altitudeCurve(view.track, trees, view.limits) : [])
+  // The year and month of the evening, so a date change within a year works nothing out again.
+  const year = $derived(Number(date.slice(0, 4)))
+  const month = $derived(Number(date.slice(5, 7)))
+  const months = $derived(
+    target && year
+      ? monthsFor(target, { site, trees, limits: { minAltDeg: rig.minAltDeg, marginDeg: MARGIN_DEG }, year })
+      : null,
+  )
 
   const evening = $derived(
     date ? new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(date)) : '',
@@ -74,4 +91,9 @@
       {/if}
     {/if}
   {/if}
+  {#key `${target.id} ${rig.id}`}
+    <TargetFraming {target} {rig} {pack} {sizes} {chosen} {onangle}>
+      {#if months}<MonthStrip {months} current={month} />{/if}
+    </TargetFraming>
+  {/key}
 {/if}

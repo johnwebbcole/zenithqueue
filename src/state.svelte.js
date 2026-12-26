@@ -7,6 +7,7 @@ import {
   loadSettings,
   saveChoices,
   saveSettings,
+  withAngle,
   withChoice,
 } from './core/settings.js'
 import { NO_FILTERS } from './core/gallery.js'
@@ -63,6 +64,18 @@ $effect.root(() => {
     started = true
   })
 })
+
+/**
+ * @param {string} rigId
+ * @param {string} targetId
+ * @param {number | null} angle  the camera angle to keep, or null to forget it
+ * @returns {void}
+ */
+export function setAngle(rigId, targetId, angle) {
+  const { angles } = withAngle($state.snapshot(settings), rigId, targetId, angle)
+  if (angles) settings.angles = angles
+  else delete settings.angles
+}
 
 /** The last backup made or restored on this device, or null. */
 export const backup = $state({ record: loadBackupRecord(localStorage) })

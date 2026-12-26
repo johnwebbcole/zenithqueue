@@ -72,7 +72,7 @@ A message under the button says what went wrong, and any masks you already had s
 
 ![On a phone, "Export settings" under Backup saves a file and shows the date of the backup. Choosing it with "Restore from a file" lists the site Chicago and the example tree line, and "Replace my settings" brings them back.](media/backup.gif)
 
-Your settings are saved only in this browser, which can clear them. One file holds them all, so you can get them back or move them to another device. **Backup** is at the bottom of the **Horizon** screen.
+Your settings are saved only in this browser, which can clear them. One file holds them all, including the [camera angles](targets.md#frame-it) you set, but not [your own images](targets.md#keep-your-own-images-beside-it). With it you can get them back or move them to another device. **Backup** is at the bottom of the **Horizon** screen.
 
 **The file holds your site's location and your tree lines.** Keep it somewhere private.
 

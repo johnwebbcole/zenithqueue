@@ -92,7 +92,7 @@ For example, if one turn ends at 9:00 PM and the next starts at 9:40 PM, the del
 
 The delay is the length of the gap. Frame counts are rounded down, so the target before it can finish a few minutes early, and the delayed one then starts that much early.
 
-The camera angle is listed only for targets that have one, which so far are galaxies. It is the direction of the target's long side, in degrees from north through east. Check it against what the ASIAIR reports after a plate solve.
+The camera angle is where the top of the frame points, in degrees from north through east. It is the angle you set on the [target's page](targets.md#frame-it). If you haven't set one, a galaxy gets the angle that lays the frame's long side along it, and other targets say **not listed**. Check it against what the ASIAIR reports after a plate solve.
 
 **Copy coordinates** copies one target's right ascension and declination (J2000) in plain words, to type by hand. If a button says **Couldn't copy**, the text appears selected below it: copy it from there. A browser refuses the clipboard on a page that isn't served over `https` or from `localhost`.
 

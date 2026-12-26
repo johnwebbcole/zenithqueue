@@ -1,5 +1,8 @@
 /** @typedef {'broadband' | 'ha' | 'hb' | 'oiii' | 'sii'} Band */
-/** @typedef {{ id: string, name: string, passes: Band[] }} Filter */
+/**
+ * `search` is what to search other people's images for, where the full name would match few.
+ * @typedef {{ id: string, name: string, passes: Band[], search?: string }} Filter
+ */
 /** @typedef {{ name: string, wPx: number, hPx: number, pixelUm: number }} Sensor */
 /**
  * @typedef {object} Rig
