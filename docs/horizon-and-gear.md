@@ -1,6 +1,29 @@
 # Horizon and gear
 
-The **Horizon** screen holds your tree line, also called a mask: how high the trees reach in every direction from your imaging spot. It also lists the scopes and filters the app plans for.
+The **Horizon** screen holds your site, which is where you observe from, and your tree line, also called a mask: how high the trees reach in every direction from your imaging spot. It also lists the scopes and filters the app plans for.
+
+## Set your site
+
+![On the Horizon screen, the example site Chicago is typed in, the ± button makes the longitude negative, and Save shows the saved site above the form.](media/set-site.gif)
+
+1. Open **Horizon**. **Site** is at the top.
+2. Fill in every field, then choose **Save**. For example, for downtown Chicago:
+
+| Field | What to type | Example |
+| --- | --- | --- |
+| Name | Anything that tells you which place this is | Chicago |
+| Latitude | Degrees, from -90 to 90. South is negative. | 41.88 |
+| Longitude | Degrees, from -180 to 180. West is negative. | -87.63 |
+| Elevation | Meters above sea level, from -500 to 9000. Feet times 0.3048 gives meters. | 182 |
+| Time zone | A time zone name. It starts as this device's time zone. | America/Chicago |
+
+The **±** button adds or removes the minus sign, for phone keypads that don't have one.
+
+**Use this device's location** fills in latitude, longitude and time zone, and elevation if the device reports it. Check them, give the site a name, and choose **Save**. Nothing is kept until you do. The device's elevation can be tens of meters off.
+
+The site is saved in this browser on this device and is never uploaded.
+
+If a field is wrong, a message under it says why, and nothing is saved. If you refuse location permission, or the device can't find where it is, a message says so and the fields stay as they were.
 
 ## Import your tree line
 
