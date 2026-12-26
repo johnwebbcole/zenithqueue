@@ -145,3 +145,10 @@ test('a damaged backup record counts as never backed up', () => {
   expect(loadBackupRecord(memoryStore({ 'zenithqueue.backup': '{oops' }))).toBeNull()
   expect(loadBackupRecord(memoryStore({ 'zenithqueue.backup': '{}' }))).toBeNull()
 })
+
+test('carries the exposure length, and rejects one that makes no sense', () => {
+  expect(fromBackup(toBackup({ ...settings, subSec: 180 }, now)).settings?.subSec).toBe(180)
+  for (const subSec of [0, -5, '300', null, 7200]) {
+    expect(fromBackup(file({ settings: { ...settings, subSec } })).error).toMatch(/damaged/)
+  }
+})

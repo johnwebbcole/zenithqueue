@@ -24,6 +24,8 @@ export const RIGS = [
     sensor: ASI2600MC,
     filters: wheel,
     minAltDeg: 30,
+    refocusEveryC: 2,
+    refocusMin: 3,
   },
   {
     id: 'f4',
@@ -33,5 +35,7 @@ export const RIGS = [
     sensor: ASI2600MC,
     filters: wheel,
     minAltDeg: 30,
+    refocusEveryC: 2,
+    refocusMin: 3,
   },
 ]

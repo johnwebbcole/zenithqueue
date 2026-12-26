@@ -10,6 +10,7 @@ import {
   renameMask,
   replaceMask,
   saveChoices,
+  subSecOf,
   saveSettings,
   toSettings,
   unusedName,
@@ -202,4 +203,25 @@ test('damaged or unknown saved choices are dropped', () => {
   expect(load('[null, 4, {"rigId":"f4"}, {"date":"2027-01-08","rigId":7,"seeing":"awful"}]')).toEqual([
     { date: '2027-01-08', rigId: null, seeing: 'average' },
   ])
+})
+
+test('keeps the temperature drop with its night only', () => {
+  const store = memoryStore()
+  const marked = withChoice(withChoice([], '2027-01-08', choice), '2027-01-08', { dropC: 6 })
+  saveChoices(store, marked)
+  expect(choiceFor(loadChoices(store), '2027-01-08')).toEqual({ ...choice, dropC: 6 })
+  expect(choiceFor(marked, '2027-01-09').dropC).toBeUndefined()
+})
+
+test('drops a saved temperature drop that makes no sense', () => {
+  const load = (/** @type {string} */ dropC) =>
+    loadChoices(memoryStore({ 'zenithqueue.nights': `[{"date":"2027-01-08","dropC":${dropC}}]` }))[0]?.dropC
+  expect([load('-1'), load('"4"'), load('999')]).toEqual([undefined, undefined, undefined])
+  expect(load('0')).toBe(0)
+})
+
+test('uses 5-minute exposures until another length is saved', () => {
+  expect(subSecOf(empty)).toBe(300)
+  expect(subSecOf({ ...empty, subSec: 120 })).toBe(120)
+  expect(subSecOf({ ...empty, subSec: 0 })).toBe(300)
 })

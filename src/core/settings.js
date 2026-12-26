@@ -2,10 +2,19 @@ import { DEFAULT_SEEING, SEEING } from './suggest.js'
 
 /** @typedef {import('./horizon.js').HorizonPoint} HorizonPoint */
 /** @typedef {{ id: string, name: string, points: HorizonPoint[] }} Mask a named tree line */
-/** @typedef {{ site: import('./sky.js').Site | null, horizons: Mask[], horizonId: string | null }} Settings */
+/**
+ * @typedef {object} Settings
+ * @property {import('./sky.js').Site | null} site
+ * @property {Mask[]} horizons
+ * @property {string | null} horizonId
+ * @property {number} [subSec]  seconds of one exposure, once one has been entered
+ */
 /** @typedef {Pick<Storage, 'getItem' | 'setItem'>} Store */
 /** @typedef {import('./suggest.js').Seeing} Seeing */
-/** @typedef {{ rigId: string | null, seeing: Seeing }} Choice  the scope picked for a night, and its seeing */
+/**
+ * The scope picked for a night, its seeing, and the drop in temperature expected, in °C.
+ * @typedef {{ rigId: string | null, seeing: Seeing, dropC?: number }} Choice
+ */
 /** @typedef {Choice & { date: string }} DatedChoice  `date` is the evening's, YYYY-MM-DD */
 
 const KEY = 'zenithqueue.settings'
@@ -15,6 +24,9 @@ const UNNAMED = 'Tree line'
 const NIGHTS_KEY = 'zenithqueue.nights'
 /** Enough to look ahead at other dates without losing tonight's choice. */
 const NIGHTS_KEPT = 7
+const DEFAULT_SUB_SEC = 300
+const MAX_SUB_SEC = 3600
+const MAX_DROP_C = 50
 
 /**
  * @param {unknown} value
@@ -27,6 +39,26 @@ const isObject = (value) => typeof value === 'object' && value !== null
  * @returns {value is Record<string, unknown> & { points: HorizonPoint[] }} whether it holds a tree line
  */
 const hasTreeLine = (value) => isObject(value) && Array.isArray(value.points) && value.points.length > 0
+
+/**
+ * @param {unknown} value
+ * @returns {value is number} whether it can be the seconds of one exposure
+ */
+export const isSubSec = (value) => typeof value === 'number' && value >= 1 && value <= MAX_SUB_SEC
+
+/**
+ * @param {unknown} value
+ * @returns {value is number} whether it can be a night's drop in temperature, in °C
+ */
+export const isDropC = (value) => typeof value === 'number' && value >= 0 && value <= MAX_DROP_C
+
+/**
+ * @param {Settings} settings
+ * @returns {number} the seconds of one exposure to plan with
+ */
+export function subSecOf(settings) {
+  return isSubSec(settings.subSec) ? settings.subSec : DEFAULT_SUB_SEC
+}
 
 /** @param {Record<string, unknown>} mask */
 const nameOf = (mask) => (typeof mask.name === 'string' && mask.name.trim() ? mask.name : UNNAMED)
@@ -203,12 +235,13 @@ export function loadChoices(store) {
     if (!Array.isArray(saved)) return []
     return saved.flatMap((entry) => {
       if (!isObject(entry) || typeof entry.date !== 'string') return []
-      const { date, rigId, seeing } = entry
+      const { date, rigId, seeing, dropC } = entry
       return [
         {
           date,
           rigId: typeof rigId === 'string' ? rigId : null,
           seeing: SEEING.find((known) => known === seeing) ?? DEFAULT_SEEING,
+          ...(isDropC(dropC) ? { dropC } : {}),
         },
       ]
     })
@@ -233,7 +266,8 @@ export function saveChoices(store, choices) {
  */
 export function choiceFor(choices, date) {
   const saved = choices.find((choice) => choice.date === date)
-  return { rigId: saved?.rigId ?? null, seeing: saved?.seeing ?? DEFAULT_SEEING }
+  const choice = { rigId: saved?.rigId ?? null, seeing: saved?.seeing ?? DEFAULT_SEEING }
+  return saved?.dropC === undefined ? choice : { ...choice, dropC: saved.dropC }
 }
 
 /**

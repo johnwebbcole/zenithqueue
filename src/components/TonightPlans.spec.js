@@ -11,7 +11,7 @@ const text = (
 ) => {
   const { site = huntsville, alt = 0, date = '2027-01-08', rigId = null } = options
   const choice = { rigId, seeing: /** @type {const} */ ('average') }
-  const props = { site, trees: [{ az: 0, alt }], rigs: RIGS, date, choice, onchoose: () => {} }
+  const props = { site, trees: [{ az: 0, alt }], rigs: RIGS, date, choice, onchoose: () => {}, subSec: 300, onsubsec: () => {} }
   return render(TonightPlans, { props }).body.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ')
 }
 
@@ -32,6 +32,7 @@ test('shows only the chosen scope, with darkness, the moon and the trees', () =>
   expect(body).toContain('Fully dark from')
   expect(body).toContain('The moon')
   expect(body).toContain('trees in the target’s direction')
+  expect(body).toContain('Copy plan')
 })
 
 test('says when there is no darkness, or nothing to plan', () => {

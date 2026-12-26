@@ -5,6 +5,7 @@
   import { moonUp, planForRig } from '../core/tonightPlan.js'
   import { FILTERS } from '../data/gear.js'
   import { TARGETS } from '../data/targets.js'
+  import CopyPlan from './CopyPlan.svelte'
   import NightTimeline from './NightTimeline.svelte'
 
   /**
@@ -15,9 +16,11 @@
    *   date: string,
    *   choice: import('../core/settings.js').Choice,
    *   onchoose: (changes: Partial<import('../core/settings.js').Choice>) => void,
+   *   subSec: number,
+   *   onsubsec: (subSec: number) => void,
    * }}
    */
-  const { site, trees, rigs, date, choice, onchoose } = $props()
+  const { site, trees, rigs, date, choice, onchoose, subSec, onsubsec } = $props()
 
   const uid = $props.id()
 
@@ -52,6 +55,16 @@
   {#if chosen.blocks.length}
     {@render key()}
     <NightTimeline plan={chosen} {night} tz={site.tz} detail={moon ? { site, trees, moon } : undefined} />
+    <CopyPlan
+      blocks={chosen.blocks}
+      targets={TARGETS}
+      rig={chosen.rig}
+      tz={site.tz}
+      {subSec}
+      dropC={choice.dropC ?? 0}
+      {onsubsec}
+      ondrop={(dropC) => onchoose({ dropC })}
+    />
   {:else}
     <p>Nothing to plan with this scope: {nothing}.</p>
   {/if}

@@ -2,7 +2,7 @@
   import EveningDate from '../components/EveningDate.svelte'
   import NeedsSetup from '../components/NeedsSetup.svelte'
   import TonightPlans from '../components/TonightPlans.svelte'
-  import { choiceFor, maskInUse } from '../core/settings.js'
+  import { choiceFor, maskInUse, subSecOf } from '../core/settings.js'
   import { tonightAt } from '../core/tonight.js'
   import { RIGS } from '../data/gear.js'
   import { choose, nights, plan, settings } from '../state.svelte.js'
@@ -25,6 +25,8 @@
     {date}
     choice={choiceFor(nights.choices, date)}
     onchoose={(changes) => choose(date, changes)}
+    subSec={subSecOf(settings)}
+    onsubsec={(subSec) => (settings.subSec = subSec)}
   />
 {:else}
   <NeedsSetup

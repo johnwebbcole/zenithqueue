@@ -10,6 +10,8 @@
  * @property {Sensor} sensor
  * @property {string[]} filters  filter ids, in wheel order
  * @property {number} minAltDeg
+ * @property {number} refocusEveryC  the change in temperature, in °C, that calls for a refocus
+ * @property {number} refocusMin  minutes one refocus takes
  */
 
 const ARCSEC_PER_RADIAN = 206_265
