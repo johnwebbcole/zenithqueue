@@ -1,0 +1,107 @@
+<script>
+  import { fromBackup } from '../core/backup.js'
+
+  /** @typedef {import('../core/settings.js').Settings} Settings */
+
+  /**
+   * @type {{
+   *   canExport: boolean,
+   *   exported: string | null,
+   *   onexport: () => void,
+   *   onrestore: (settings: Settings, exported: string) => void,
+   * }}
+   */
+  const { canExport, exported, onexport, onrestore } = $props()
+
+  /** A file that has been read and waits for a yes. @type {{ name: string, settings: Settings, exported: string } | null} */
+  let waiting = $state(null)
+  let status = $state('')
+  let error = $state('')
+
+  const day = (/** @type {string} */ when) => new Date(when).toLocaleDateString('en-US', { dateStyle: 'medium' })
+
+  const highest = (/** @type {Settings} */ { horizon }) =>
+    Math.round(Math.max(...(horizon?.points.map((p) => p.alt) ?? [])))
+
+  /** @param {Event} event */
+  async function choose(event) {
+    const input = /** @type {HTMLInputElement} */ (event.target)
+    const file = input.files?.[0]
+    if (!file) return
+    // Cleared now, so choosing the same file again is noticed.
+    input.value = ''
+    waiting = null
+    status = ''
+    error = ''
+    const result = fromBackup(await file.text().catch(() => ''))
+    if (result.error === null) waiting = { name: file.name, settings: result.settings, exported: result.exported }
+    else error = `Couldn’t restore ${file.name}. ${result.error} Nothing was changed.`
+  }
+
+  function replace() {
+    if (!waiting) return
+    onrestore(waiting.settings, waiting.exported)
+    waiting = null
+    status = 'Settings restored.'
+  }
+</script>
+
+<section>
+  <h2>Backup</h2>
+  <p>
+    One file backs up your settings or moves them to another device. It holds your site location and tree line, so
+    keep it somewhere private.
+  </p>
+  <p class="muted">
+    {#if exported}
+      Last backup: {day(exported)}
+    {:else if canExport}
+      Never backed up
+    {:else}
+      Nothing to export yet. Set your site or import a mask first.
+    {/if}
+  </p>
+  <div class="actions">
+    <button type="button" class="button" disabled={!canExport} onclick={onexport}>Export settings</button>
+    <label class="button">
+      Restore from a file
+      <input type="file" accept=".json,application/json" onchange={choose} />
+    </label>
+  </div>
+
+  {#if waiting}
+    <div class="confirm" role="group" aria-labelledby="restore-question">
+      <p id="restore-question">
+        <strong>Replace the settings on this device?</strong>
+      </p>
+      <p>{waiting.name}, exported {day(waiting.exported)}, holds:</p>
+      <ul>
+        <li>
+          {waiting.settings.site ? `Site: ${waiting.settings.site.name}` : 'No site'}
+        </li>
+        <li>
+          {waiting.settings.horizon
+            ? `Tree line: ${waiting.settings.horizon.name}, highest trees ${highest(waiting.settings)}°`
+            : 'No tree line'}
+        </li>
+      </ul>
+      <div class="actions">
+        <button type="button" class="button" onclick={replace}>Replace my settings</button>
+        <button type="button" class="button" onclick={() => (waiting = null)}>Cancel</button>
+      </div>
+    </div>
+  {/if}
+
+  <p role="status">{status}</p>
+  {#if error}<p class="error" role="alert">{error}</p>{/if}
+</section>
+
+<style>
+  .confirm {
+    margin-top: 12px;
+    padding: 0 12px 12px;
+    border: 1px solid var(--accent);
+    border-radius: 6px;
+    overflow-wrap: anywhere;
+  }
+</style>

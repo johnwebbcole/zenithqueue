@@ -114,6 +114,11 @@ button.button {
   background: none;
   font: inherit;
 }
+button.button:disabled {
+  border-color: var(--line);
+  color: var(--muted);
+  cursor: default;
+}
 .site {
   display: grid;
   gap: 12px;

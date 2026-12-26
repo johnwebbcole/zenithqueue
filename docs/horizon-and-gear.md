@@ -1,6 +1,6 @@
 # Horizon and gear
 
-The **Horizon** screen holds your site, which is where you observe from, and your tree line, also called a mask: how high the trees reach in every direction from your imaging spot. It also lists the scopes and filters the app plans for.
+The **Horizon** screen holds your site, which is where you observe from, and your tree line, also called a mask: how high the trees reach in every direction from your imaging spot. It also lists the scopes and filters the app plans for, and backs up your settings.
 
 ## Set your site
 
@@ -21,7 +21,7 @@ The **±** button adds or removes the minus sign, for phone keypads that don't h
 
 **Use this device's location** fills in latitude, longitude and time zone, and elevation if the device reports it. Check them, give the site a name, and choose **Save**. Nothing is kept until you do. The device's elevation can be tens of meters off.
 
-The site is saved in this browser on this device and is never uploaded.
+The site is saved in this browser on this device and is never uploaded. To keep a copy, [back it up](#back-up-and-restore).
 
 If a field is wrong, a message under it says why, and nothing is saved. If you refuse location permission, or the device can't find where it is, a message says so and the fields stay as they were.
 
@@ -33,7 +33,7 @@ If a field is wrong, a message under it says why, and nothing is saved. If you r
 2. In ZenithQueue, open **Horizon** and choose **Import mask**.
 3. Choose the file. Your tree line appears, named after the file.
 
-The mask is saved in this browser on this device and is never uploaded. Another browser or device needs its own import.
+The mask is saved in this browser on this device and is never uploaded. For another browser or device, import it again or [restore a backup](#back-up-and-restore).
 
 To change it later, choose **Replace mask**. The new file replaces the old one.
 
@@ -56,6 +56,35 @@ A message under the button says what went wrong, and any mask you already had st
 | Line 1 (or another number) is not a "direction,altitude" pair | This isn't a horizon file, or it has been edited. Share it from Observer Pro again. |
 | The file has no horizon points | The file is empty. Share it from Observer Pro again. |
 | Anything else, for a PNG | The browser couldn't read the image. Share it again, or use the `.hzn` file. |
+
+## Back up and restore
+
+![On a phone, "Export settings" under Backup saves a file and shows the date of the backup. Choosing it with "Restore from a file" lists the site Chicago and the example tree line, and "Replace my settings" brings them back.](media/backup.gif)
+
+Your settings are saved only in this browser, which can clear them. One file holds them all, so you can get them back or move them to another device. **Backup** is at the bottom of the **Horizon** screen.
+
+**The file holds your site's location and your tree line.** Keep it somewhere private.
+
+To export:
+
+1. Choose **Export settings**. A phone or tablet opens its share sheet, where it can; anything else downloads the file.
+2. Keep the file. It is named for the day, such as `zenithqueue-2027-01-08.zenithqueue.json`.
+
+After you change your site or tree line, a reminder reads **Not backed up since your last change**, with its own **Export settings** button. It shows on every screen except **Next up**, until you export. **Last backup** under **Backup** shows the date of the last one. The app can't tell whether you kept the file.
+
+To restore, on this device or another:
+
+1. Open **Horizon**, go to **Backup** and choose **Restore from a file**.
+2. Choose your `.zenithqueue.json` file. The app lists what is in it, such as "Site: Chicago" and the name of the tree line.
+3. Choose **Replace my settings** to replace everything saved on this device, or **Cancel** to change nothing.
+
+A file that can't be restored changes nothing:
+
+| The message says | What to do |
+| --- | --- |
+| This isn't a ZenithQueue backup | Choose a file that ends in `.zenithqueue.json`. |
+| This backup was made by a newer version of ZenithQueue | Update the app on this device, then restore again. |
+| This backup is damaged | The file has been edited or is incomplete. Use another backup. |
 
 ## Scopes and filters
 
