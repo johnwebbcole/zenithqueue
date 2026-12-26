@@ -17,6 +17,7 @@
     unusedName,
   } from '../core/settings.js'
   import { FILTERS, RIGS } from '../data/gear.js'
+  import { offline } from '../offline.svelte.js'
   import { backup, restoreSettings, settings } from '../state.svelte.js'
 
   let error = $state('')
@@ -81,6 +82,8 @@
     input.value = ''
   }
 </script>
+
+{#if offline.ready}<p class="muted" role="status">Ready to use offline</p>{/if}
 
 <section>
   <h2>Site</h2>

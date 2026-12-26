@@ -1,0 +1,31 @@
+# Use it offline
+
+ZenithQueue can save itself on your phone, tablet or computer, so it opens in the yard with no signal. Your site and tree lines are already kept on the device.
+
+The browser can only save it from an `https://` address, or from `localhost` on the computer that serves it. There is no public address yet.
+
+## Add it to your home screen
+
+Do this first, then set your site and tree line **inside the installed app**. On an iPhone or iPad it keeps its own settings, apart from Safari's. If you already set them up in Safari, [export a backup](horizon-and-gear.md#back-up-and-restore) there and restore it in the installed app.
+
+1. With a connection, open ZenithQueue in the browser.
+2. Add it to your home screen:
+   - **iPhone or iPad:** in Safari, choose **Share**, then **Add to Home Screen**.
+   - **Android:** in Chrome, open the menu, then choose **Add to Home screen** or **Install app**.
+   - **Computer:** use the install button in the address bar, if your browser has one.
+3. Open it from the new icon, still with a connection. It opens full screen.
+4. Open **Horizon**. Wait for **Ready to use offline** under the title.
+
+To check before you rely on it, turn on airplane mode, close the app, open it again and visit each screen.
+
+## Update it
+
+When a newer version has been saved, **An update is ready** appears with a **Reload** button. Choose it when it suits you. Your settings stay. The app never reloads by itself, and the offer is hidden on **Next up**.
+
+If you close the app completely instead, the new version may be there the next time you open it.
+
+## If "Ready to use offline" doesn't appear
+
+- Check the connection, then close the app and open it again.
+- Check that the address starts with `https://`.
+- Private browsing windows may not save it.
