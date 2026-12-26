@@ -89,6 +89,30 @@ describe('the current target', () => {
   })
 })
 
+describe('a meridian flip (D-21)', () => {
+  const flipping = {
+    night,
+    blocks: [{ ...block('a', 30, 240), flipAt: at(130) }, block('c', 240, 400, 'low')],
+  }
+  const crossers = candidates.map((c) => ({ ...c, crossing: at(130) }))
+  const flipAt = (/** @type {number} */ minutes, /** @type {import('./nextUp.js').ManualPick[]} */ picks = []) =>
+    nextUp(at(minutes), flipping, crossers, picks).current?.flipAt
+
+  test('is given while it is still to come, and not once it has passed', () => {
+    expect(flipAt(100)).toEqual(at(130))
+    expect(flipAt(130)).toBeUndefined()
+    expect(flipAt(200)).toBeUndefined()
+  })
+
+  test('is given for a target chosen by hand, if it comes before its window ends', () => {
+    expect(flipAt(100, [picked('e', 100)])).toEqual(at(130))
+    const late = [{ ...candidate('late', 50, [0, 120]), crossing: at(130) }]
+    const view = nextUp(at(20), { night, blocks: [] }, late, [picked('late', 10)])
+    expect(view.current?.targetId).toBe('late')
+    expect(view.current?.flipAt).toBeUndefined()
+  })
+})
+
 describe('replacements', () => {
   test('the best three clear now, without the current target', () => {
     // Score times the minutes left after setup: b 70 × 430, c 60 × 230, e 40 × 330, d 50 × 130.

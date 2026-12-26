@@ -24,9 +24,16 @@ Each target in a plan has a bar running from full dark on the left to dawn on th
 - **Pale** is when the target is clear to shoot: above your trees and 30°, with the moon not spoiling it.
 - **Solid** is when the plan shoots it. The first 10 minutes of each turn go to slewing, centering and focusing.
 - Under the bar are the start and end times, the filter to use, and why the turn ends: **trees**, **too low**, **dawn**, **moon**, or **next target**, when something better takes over.
+- The **white mark** on the bar is the meridian flip: when the target passes its highest point and the mount has to turn over to keep following it. **Flips at** gives the time.
 - **Mosaic** means the target is bigger than one picture through that scope.
 
 Each turn lasts at least 90 minutes. The plan is the one with the most time on high-scoring targets across the whole night, so it may not start on the best target up at dusk. [Targets](targets.md#see-what-makes-the-score) explains the score.
+
+A flip in the middle third of a turn shorter than 2 hours splits it into two short pieces. The planner avoids that when it can do so for no more than 2% of the plan's total, by changing where turns meet or which target it shoots. When it can't, the line reads **in the middle of a short turn**, so you can decide whether that target is worth it.
+
+For example, from downtown Chicago on January 8, 2027, the Flaming Star Nebula flips at 9:54 PM if the plan is shooting it then. In a turn of several hours, that does no harm.
+
+The time is when the target crosses the meridian. The ASIAIR does the flip, and may be set to wait some minutes past it. The frame counts don't allow for the time a flip takes.
 
 ## How the scope is suggested
 

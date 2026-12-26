@@ -42,6 +42,7 @@
   <p class="key muted">
     <span class="swatch pale"></span>Clear to shoot
     <span class="swatch solid"></span>Planned, the first 10 minutes of each turn for setup
+    <span class="swatch flip"></span>Meridian flip
   </p>
 {/snippet}
 
@@ -167,6 +168,14 @@
   }
   .solid {
     margin-left: 12px;
+  }
+  .flip {
+    width: 3px;
+    height: 14px;
+    margin-left: 12px;
+    border-radius: 0;
+    background: var(--text);
+    vertical-align: middle;
   }
   .pale {
     opacity: 0.3;

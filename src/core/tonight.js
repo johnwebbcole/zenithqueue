@@ -1,7 +1,7 @@
 import { frameArcmin, wheelOf } from './gear.js'
 import { moonAllows, moonFrom, moonThrough } from './moon.js'
 import { bestFilter, scoreTarget } from './score.js'
-import { clearWindows, trackTarget } from './sky.js'
+import { clearWindows, meridianCrossing, trackTarget } from './sky.js'
 
 /** @typedef {import('./sky.js').Site} Site */
 /** @typedef {import('./sky.js').Night} Night */
@@ -15,6 +15,7 @@ import { clearWindows, trackTarget } from './sky.js'
  * @property {ClearWindow[]} windows  every window of the night with that filter, short ones too
  * @property {boolean} mosaic  larger than the rig's frame
  * @property {import('./score.js').Score} score
+ * @property {Date | null} [crossing]  when it crosses the meridian, if it does that night
  */
 /**
  * @typedef {object} NightOptions
@@ -88,7 +89,8 @@ export function clearTargets(targets, options, moon = moonThrough(options.site))
         .filter((w) => w.minutes >= MIN_WINDOW_MINUTES)
         .map((w) => ({ minutes: w.minutes, averageAlt: averageAlt(track, w) }))
       if (!filter || !usable.length) return []
-      return [{ target, filter, windows, mosaic, score: scoreTarget(target, usable, options.rig, filter) }]
+      const score = scoreTarget(target, usable, options.rig, filter)
+      return [{ target, filter, windows, mosaic, score, crossing: meridianCrossing(target, options.site, options.night) }]
     })
     .sort((a, b) => b.score.total - a.score.total)
 }

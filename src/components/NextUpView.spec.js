@@ -45,6 +45,12 @@ test('shows the current target, its time, what ends it and what follows', () => 
   expect(body).not.toContain('ASIAIR')
 })
 
+test('says when a flip is due, and nothing when none is', () => {
+  const current = { ...turn('a', '02:30'), manual: false }
+  expect(text({ current: { ...current, flipAt: at('01:40') } })).toContain('Flips at 1:40 AM')
+  expect(text({ current })).not.toContain('Flips')
+})
+
 test.each([
   ['low', 'Below 30° at 2:30 AM'],
   ['moon', 'The moon stops it at 2:30 AM'],

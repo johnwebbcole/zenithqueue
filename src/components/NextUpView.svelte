@@ -53,6 +53,7 @@
       <p class="name" role="status">{nameOf(current.targetId)}</p>
       <p class="time">{duration(current.minutesLeft)} <span class="unit">left</span></p>
       <p>{ends[current.endsBecause]} at {clock(current.end)}</p>
+      {#if current.flipAt}<p>Flips at {clock(current.flipAt)}</p>{/if}
       <p>{filterOf(current.filter)}</p>
       {#if current.manual}
         <p class="note">The ASIAIR still follows its plan. Change the target there too.</p>

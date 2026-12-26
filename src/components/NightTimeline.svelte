@@ -1,5 +1,6 @@
 <script>
   import { altitudeCurve, clockTicks } from '../core/altitudeChart.js'
+  import { flipsMidBlock } from '../core/planner.js'
   import { trackTarget } from '../core/sky.js'
   import { MARGIN_DEG, clockTime } from '../core/tonight.js'
   import { planRows } from '../core/tonightPlan.js'
@@ -106,11 +107,18 @@
         </svg>
       {/if}
       <WindowBar windows={row.windows} {night} planned={row.blocks} />
-      {#each row.blocks as { filter, start, end, endsBecause } (+start)}
+      {#each row.blocks as block (+block.start)}
         <p>
-          {clock(start)} to {clock(end)}
-          <span class="muted">{filterName(filter)}, ends: {reasons[endsBecause]}</span>
+          {clock(block.start)} to {clock(block.end)}
+          <span class="muted">{filterName(block.filter)}, ends: {reasons[block.endsBecause]}</span>
         </p>
+        {#if block.flipAt}
+          {#if flipsMidBlock(block)}
+            <p><strong>Flips at {clock(block.flipAt)}, in the middle of a short turn</strong></p>
+          {:else}
+            <p>Flips at {clock(block.flipAt)}</p>
+          {/if}
+        {/if}
       {/each}
     </li>
   {/each}
