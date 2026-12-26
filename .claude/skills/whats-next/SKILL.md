@@ -1,6 +1,6 @@
 ---
 name: whats-next
-description: Use when the user asks what's next, where the project stands, what is blocked, which pull requests are waiting, or what decisions are needed from them, or comes back to ZenithQueue after a break.
+description: Use when the user asks what's next, where the project stands, what is blocked, which pull requests are open, or what decisions are needed from them, or comes back to ZenithQueue after a break.
 ---
 
 # What's next
@@ -9,7 +9,7 @@ Give a cold-start briefing on the GitHub issues, then ask for the decisions only
 
 Write for someone who has been away for weeks. Never use a bare `#12`: say what the issue is in plain words the first time it appears.
 
-**This skill may change** only what the owner's answers call for (step 4). It never starts an issue, edits code or merges on its own judgment.
+**This skill may change** only what the owner's answers call for (step 4). It never starts an issue, edits code or merges without asking.
 
 ## 1. Read the state
 
@@ -17,6 +17,7 @@ Run these fresh every time, in parallel:
 
 - `node scripts/roadmap.mjs`: every open issue in run order with its state, then any problems.
 - `gh pr list --json number,title,url,headRefName,isDraft,mergeable,reviewDecision,statusCheckRollup,body`
+- `gh pr list --state merged --limit 20 --json number,title,mergedAt,body,comments`
 - `gh api 'repos/{owner}/{repo}/milestones?state=open' --jq '.[]|{number,title,open_issues,closed_issues,description}'`
 - `git fetch --prune`, then `git status -sb`, `git branch -a -vv` and `git log --oneline -5 origin/main`
 
@@ -26,8 +27,8 @@ For each issue you will describe, read `gh issue view <n> --json title,body,labe
 
 Keep only what needs the owner:
 
-1. **Pull requests waiting for review.** Name what each one unblocks. Work that depends on it can't start until it merges.
-2. **Assumptions** listed under "For the owner" in an open pull request.
+1. **Open pull requests that aren't drafts.** Ask whether to merge them, in one question that names each and what it unblocks. For a draft, ask only for what it waits on.
+2. **Assumptions** listed under "For the owner" in an open or merged pull request, with no later `**Confirmed` comment. Work merges without waiting for these, so this is where they get answered.
 3. **Open questions** in issue comments with no later `**Decided` comment.
 4. **Work cut short:** an issue `in progress` with no pull request. Check for a `<number>-*` branch and say what is on it.
 5. **A finished phase:** an open milestone with no open issues. Its description says "Done when"; ask whether that is true in real use.
@@ -43,7 +44,7 @@ Rank: whatever blocks the first ready issue, then whatever blocks the most work,
 Print these sections, leaving out empty ones:
 
 - **Where things stand:** one or two sentences, then a table of open phases: phase, closed/total, what remains. One line on the repo: branch, uncommitted files, unpushed commits.
-- **Waiting for your review:** pull request, what it does, what it unblocks, checks.
+- **Open pull requests:** what each does, what it unblocks, checks, and whether it is a draft.
 - **Ready to run:** table in the script's order: issue, what it is, priority, model. Mark the first **next**.
 - **Blocked:** issue, what it is, what it waits on.
 - **Only you can do:** the `owner` issues, those that block other work first.
@@ -57,6 +58,8 @@ Ask the questions in order with `AskUserQuestion`: your recommendation, the best
 | Answer | What to do |
 | --- | --- |
 | A decision | Comment on the issue that owns it: `**Decided YYYY-MM-DD:** <answer>. <reason, if given>`. If it settles or changes something in the design, update the Decisions table too, following "Design decisions" in `AGENTS.md`, then every issue the script reports. If it changes scope, edit the issue body to match. If it changes order, change the labels, milestone or blocked-by links that set the order. |
+| Merge | Follow "Merging" in `/fix-issue` for each one named. Stop at the first failure. |
+| An assumption is right | Comment on its pull request: `**Confirmed YYYY-MM-DD:** <what>`. If it is wrong, file a finding and name it in that comment. |
 | A phase is done | Close the milestone: `gh api -X PATCH repos/{owner}/{repo}/milestones/<number> -f state=closed` |
 | Phase not done | File what is missing as an issue in that milestone (steps under "New issues" in `/fix-issue`). |
 | Check finished work | Compare its code with the new decision. File a finding if it is wrong. Then cite the new ID in the closed issue. |
