@@ -1,17 +1,50 @@
 import { loadBackupRecord, saveBackupRecord } from './core/backup.js'
 import { parseHzn } from './core/horizon.js'
-import { addMask, loadSettings, saveSettings } from './core/settings.js'
+import {
+  addMask,
+  choiceFor,
+  loadChoices,
+  loadSettings,
+  saveChoices,
+  saveSettings,
+  withChoice,
+} from './core/settings.js'
 import { RIGS } from './data/gear.js'
 
 /** The site and tree lines, saved on this device whenever they change. */
 export const settings = $state(loadSettings(localStorage))
 
 /**
- * The scope and evening being planned, kept while moving between screens. A null date means
- * tonight. Not saved: a reload starts again from the first scope and tonight.
- * @type {{ rigId: string | undefined, date: string | null }}
+ * The scope and evening being looked at, kept while moving between screens. A null date means
+ * tonight, and a null scope the one chosen for that night. Not saved: a reload starts from these.
+ * @type {{ rigId: string | null, date: string | null }}
  */
-export const plan = $state({ rigId: RIGS[0]?.id, date: null })
+export const plan = $state({ rigId: null, date: null })
+
+/** The scope chosen and the seeing marked for each night lately, saved on this device. */
+export const nights = $state({ choices: loadChoices(localStorage) })
+
+/**
+ * @param {string} date  the evening's
+ * @param {Partial<import('./core/settings.js').Choice>} changes
+ * @returns {void}
+ */
+export function choose(date, changes) {
+  nights.choices = withChoice(nights.choices, date, changes)
+  saveChoices(localStorage, $state.snapshot(nights.choices))
+  // Every screen follows a newly chosen scope.
+  if ('rigId' in changes) plan.rigId = null
+}
+
+/**
+ * @param {string} date  the evening's
+ * @returns {import('./core/gear.js').Rig | undefined} the scope being looked at, else the one chosen
+ *   for that night, else the first
+ */
+export function rigFor(date) {
+  const id = plan.rigId ?? choiceFor(nights.choices, date).rigId
+  return RIGS.find((rig) => rig.id === id) ?? RIGS[0]
+}
 
 // An effect also runs once at the start. Skip that run, so opening the app never overwrites
 // saved settings it couldn't read.

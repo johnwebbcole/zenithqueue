@@ -28,7 +28,8 @@ test('targets', async ({ page }) => {
   // The same "tonight" whenever this is recorded.
   await page.clock.setFixedTime(new Date('2027-01-08T16:00:00-06:00'))
   await page.addInitScript(setUp, JSON.stringify(settings))
-  await page.goto('/#tonight')
+  // Next up is nearly empty, which keeps the first frames small.
+  await page.goto('/#next')
   const link = page.getByRole('link', { name: 'Targets' })
   await expect(link).toBeVisible()
   const list = page.locator('main > ul')

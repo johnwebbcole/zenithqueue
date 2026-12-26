@@ -9,7 +9,7 @@ Set your site and import your tree line first, on [Horizon and gear](horizon-and
 ## See a night's targets
 
 1. Open **Targets**.
-2. Choose the **Scope**.
+2. Choose the **Scope**. It starts on the one you [set up for that night](tonight.md), or else the first.
 3. **Evening of** starts at tonight. To plan another night, pick the date the evening falls on, at your site. For the night of January 8 into January 9, pick January 8. Before noon, "tonight" still means the night that began the evening before.
 
 For example, for downtown Chicago, pick January 8, 2027: the line above the list says when it gets fully dark and when dawn begins, and the targets follow, the one with the highest score first.
@@ -74,7 +74,7 @@ The target is clear only while the curve is above both lines and the moon allows
 
 Under the chart, the page says how much clear time the moon takes, if any. The curve is thin there, even above both lines.
 
-A target's page has its own address, so you can reload it or bookmark it. A reload goes back to the first scope and tonight.
+A target's page has its own address, so you can reload it or bookmark it. A reload goes back to tonight, with the scope chosen for it.
 
 ## If the list is empty
 
