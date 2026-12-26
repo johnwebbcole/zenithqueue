@@ -48,9 +48,22 @@ test('offers each target’s coordinates once, however many turns it has', () =>
   expect(body.match(/Copy coordinates/g)).toHaveLength(2)
 })
 
-test('warns of a wait, which frame counts don’t cover', () => {
+test('gives the delay for a line after a gap, in minutes and seconds', () => {
   const body = text([block(first.id, '01:00', '03:00'), block(galaxy.id, '03:40', '06:00')])
   expect(body).toContain('Nothing is planned from 9:00 PM to 9:40 PM')
+  expect(body).toContain('delay this one by 40 minutes (2400 seconds)')
+})
+
+test('offers a new plan from a gap, in case there is no delay to set', () => {
+  const body = text([block(first.id, '01:00', '03:00'), block(galaxy.id, '03:40', '06:00')])
+  expect(body).toContain('start a new one for them at 9:40 PM')
+  expect(body).toContain('Copy plan from 9:40 PM')
+})
+
+test('says nothing of waiting when the blocks meet', () => {
+  const body = text([block(first.id, '01:00', '03:00'), block(galaxy.id, '03:00', '06:00')])
+  expect(body).not.toContain('delay')
+  expect(body).not.toContain('Copy plan from')
 })
 
 test('takes refocuses out of the counts when a drop is expected', () => {

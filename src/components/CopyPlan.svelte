@@ -1,6 +1,6 @@
 <script>
   import { toAsiairPlan, toCoordinates } from '../core/asiair.js'
-  import { OVERHEAD, shotsFor } from '../core/frames.js'
+  import { OVERHEAD, shotsFor, waitMinutes } from '../core/frames.js'
   import { SWITCH_MINUTES } from '../core/planner.js'
   import { isDropC, isSubSec } from '../core/settings.js'
   import { clockTime } from '../core/tonight.js'
@@ -26,16 +26,17 @@
 
   const planText = $derived(toAsiairPlan(blocks, targets))
   const shots = $derived(shotsFor(blocks, { subSec, dropC, rig, setupMin: SWITCH_MINUTES, overhead: OVERHEAD }))
+  const waits = $derived(waitMinutes(blocks))
   const lines = $derived(
     blocks.map((block, i) => {
       const target = targets.find(({ id }) => id === block.targetId)
-      const before = blocks[i - 1]
       return {
         block,
         target,
         frames: shots[i]?.frames ?? 0,
         filter: FILTERS.find(({ id }) => id === block.filter)?.name ?? block.filter,
-        wait: before && block.start > before.end ? before.end : null,
+        wait: waits[i] ?? 0,
+        freeFrom: blocks[i - 1]?.end,
         first: blocks.findIndex(({ targetId }) => targetId === block.targetId) === i,
       }
     }),
@@ -139,13 +140,27 @@
     Pasting brings names and positions only, so set the rest for each line.
   </p>
   <ol>
-    {#each lines as { block, target, frames, filter, wait, first } (+block.start)}
+    {#each lines as { block, target, frames, filter, wait, freeFrom, first }, i (+block.start)}
       <li>
-        {#if wait}
-          <p class="wait">
-            Nothing is planned from {clock(wait)} to {clock(block.start)}. The frame counts don’t cover that wait, so
-            don’t let this one start before {clock(block.start)}.
-          </p>
+        {#if wait && freeFrom}
+          <div class="wait">
+            <p>
+              Nothing is planned from {clock(freeFrom)} to {clock(block.start)}, and the frame counts don’t cover that
+              wait. If your ASIAIR lets you delay a target, delay this one by {wait} minutes ({wait * 60} seconds).
+            </p>
+            <p>
+              If it doesn’t, end the plan before this line: leave out this line and those after it. When that plan ends,
+              start a new one for them at {clock(block.start)}.
+            </p>
+            <p>
+              {@render copier(
+                `from-${+block.start}`,
+                toAsiairPlan(blocks.slice(i), targets),
+                `Copy plan from ${clock(block.start)}`,
+                `Copy plan from ${clock(block.start)}`,
+              )}
+            </p>
+          </div>
         {/if}
         <strong>{target?.names[0] ?? block.targetId}</strong>
         <span class="muted">from {clock(block.start)}</span>

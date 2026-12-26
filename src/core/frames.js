@@ -72,3 +72,16 @@ export function shotsFor(blocks, { subSec, dropC, rig, setupMin, overhead }) {
     return { frames: frameCount(minutes, allowances), refocuses: count }
   })
 }
+
+/**
+ * The wait the ASIAIR needs before each block, since it goes straight on when a target's frames
+ * finish. The first block needs none: the plan's start time covers it.
+ * @param {{ start: Date, end: Date }[]} blocks  in time order
+ * @returns {number[]} whole minutes, one for each block
+ */
+export function waitMinutes(blocks) {
+  return blocks.map(({ start }, i) => {
+    const before = blocks[i - 1]
+    return before ? Math.round((+start - +before.end) / 60_000) : 0
+  })
+}
