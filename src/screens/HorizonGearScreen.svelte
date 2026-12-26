@@ -2,18 +2,47 @@
   import { exportSettings } from '../backup.svelte.js'
   import BackupSection from '../components/BackupSection.svelte'
   import HorizonChart from '../components/HorizonChart.svelte'
+  import MaskList from '../components/MaskList.svelte'
   import SiteForm from '../components/SiteForm.svelte'
   import { hasSettings } from '../core/backup.js'
   import { frameArcmin, pixelScale } from '../core/gear.js'
   import { horizonFromMask, parseHzn } from '../core/horizon.js'
+  import {
+    addMask,
+    findMask,
+    maskInUse,
+    removeMask,
+    renameMask,
+    replaceMask,
+    unusedName,
+  } from '../core/settings.js'
   import { FILTERS, RIGS } from '../data/gear.js'
   import { backup, restoreSettings, settings } from '../state.svelte.js'
 
   let error = $state('')
+  /** An imported mask whose name is taken, until the person says what to do. @type {{ name: string, points: import('../core/horizon.js').HorizonPoint[] } | null} */
+  let clash = $state(null)
 
-  const highest = $derived(
-    settings.horizon?.points.reduce((a, b) => (b.alt > a.alt ? b : a), { az: 0, alt: 0 }),
-  )
+  const mask = $derived(maskInUse(settings))
+  const highest = $derived(mask?.points.reduce((a, b) => (b.alt > a.alt ? b : a), { az: 0, alt: 0 }))
+
+  /** @param {import('../core/settings.js').Settings} next */
+  const change = (next) => Object.assign(settings, next)
+
+  function replaceExisting() {
+    if (!clash) return
+    const { name, points } = clash
+    // Looked up now, because the list may have changed since the file was read.
+    const existing = findMask(settings, name)
+    change(existing ? replaceMask(settings, existing.id, points) : addMask(settings, name, points))
+    clash = null
+  }
+
+  function keepBoth() {
+    if (!clash) return
+    change(addMask(settings, unusedName(settings, clash.name), clash.points))
+    clash = null
+  }
 
   /** @type {Record<import('../core/gear.js').Band, string>} */
   const bandNames = { broadband: 'Broadband', ha: 'Ha', hb: 'Hb', oiii: 'OIII', sii: 'SII' }
@@ -39,10 +68,13 @@
     const file = input.files?.[0]
     if (!file) return
     error = ''
+    clash = null
     try {
       const isImage = file.name.toLowerCase().endsWith('.png')
       const points = isImage ? horizonFromMask(await readPixels(file)) : parseHzn(await file.text())
-      settings.horizon = { name: file.name.replace(/\.[^.]+$/, ''), points }
+      const name = file.name.replace(/\.[^.]+$/, '').trim() || 'Tree line'
+      if (findMask(settings, name)) clash = { name, points }
+      else change(addMask(settings, name, points))
     } catch (cause) {
       error = `Couldn’t import ${file.name}. ${cause instanceof Error ? cause.message : ''}`
     }
@@ -56,9 +88,16 @@
 </section>
 
 <section>
-  <h2>{settings.horizon?.name ?? 'Tree line'}</h2>
-  {#if settings.horizon}
-    <HorizonChart points={settings.horizon.points} />
+  <h2>{settings.horizons.length > 1 ? 'Tree lines' : 'Tree line'}</h2>
+  {#if mask}
+    <MaskList
+      masks={settings.horizons}
+      chosenId={settings.horizonId}
+      onchoose={(id) => (settings.horizonId = id)}
+      onrename={(id, name) => change(renameMask(settings, id, name))}
+      onremove={(id) => change(removeMask(settings, id))}
+    />
+    <HorizonChart points={mask.points} />
     {#if highest}
       <p class="muted">Highest trees: {Math.round(highest.alt)}° at {Math.round(highest.az)}°</p>
     {/if}
@@ -66,9 +105,19 @@
     <p>Import the .hzn file or PNG mask you shared from Observer Pro.</p>
   {/if}
   <label class="button">
-    {settings.horizon ? 'Replace mask' : 'Import mask'}
+    Import mask
     <input type="file" accept=".hzn,.png,.txt" onchange={importMask} />
   </label>
+  {#if clash}
+    <div class="ask" role="group" aria-labelledby="clash-question">
+      <p id="clash-question">A mask named <strong>{clash.name}</strong> is already saved.</p>
+      <div class="actions">
+        <button type="button" class="button" onclick={replaceExisting}>Replace it</button>
+        <button type="button" class="button" onclick={keepBoth}>Keep both</button>
+        <button type="button" class="button" onclick={() => (clash = null)}>Cancel</button>
+      </div>
+    </div>
+  {/if}
   {#if error}<p role="alert" class="error">{error}</p>{/if}
 </section>
 

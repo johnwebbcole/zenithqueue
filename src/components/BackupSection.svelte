@@ -20,8 +20,8 @@
 
   const day = (/** @type {string} */ when) => new Date(when).toLocaleDateString('en-US', { dateStyle: 'medium' })
 
-  const highest = (/** @type {Settings} */ { horizon }) =>
-    Math.round(Math.max(...(horizon?.points.map((p) => p.alt) ?? [])))
+  const highest = (/** @type {import('../core/settings.js').Mask} */ { points }) =>
+    Math.round(Math.max(...points.map((p) => p.alt)))
 
   /** @param {Event} event */
   async function choose(event) {
@@ -49,7 +49,7 @@
 <section>
   <h2>Backup</h2>
   <p>
-    One file backs up your settings or moves them to another device. It holds your site location and tree line, so
+    One file backs up your settings or moves them to another device. It holds your site location and tree lines, so
     keep it somewhere private.
   </p>
   <p class="muted">
@@ -70,7 +70,7 @@
   </div>
 
   {#if waiting}
-    <div class="confirm" role="group" aria-labelledby="restore-question">
+    <div class="ask" role="group" aria-labelledby="restore-question">
       <p id="restore-question">
         <strong>Replace the settings on this device?</strong>
       </p>
@@ -79,12 +79,18 @@
         <li>
           {waiting.settings.site ? `Site: ${waiting.settings.site.name}` : 'No site'}
         </li>
-        <li>
-          {waiting.settings.horizon
-            ? `Tree line: ${waiting.settings.horizon.name}, highest trees ${highest(waiting.settings)}°`
-            : 'No tree line'}
-        </li>
+        {#each waiting.settings.horizons as mask (mask.id)}
+          <li>
+            Tree line: {mask.name}, highest trees {highest(mask)}°{waiting.settings.horizons.length > 1 &&
+            mask.id === waiting.settings.horizonId
+              ? ' (in use)'
+              : ''}
+          </li>
+        {:else}
+          <li>No tree line</li>
+        {/each}
       </ul>
+      <p>Any tree line saved on this device but not in the file is removed.</p>
       <div class="actions">
         <button type="button" class="button" onclick={replace}>Replace my settings</button>
         <button type="button" class="button" onclick={() => (waiting = null)}>Cancel</button>
@@ -95,13 +101,3 @@
   <p role="status">{status}</p>
   {#if error}<p class="error" role="alert">{error}</p>{/if}
 </section>
-
-<style>
-  .confirm {
-    margin-top: 12px;
-    padding: 0 12px 12px;
-    border: 1px solid var(--accent);
-    border-radius: 6px;
-    overflow-wrap: anywhere;
-  }
-</style>

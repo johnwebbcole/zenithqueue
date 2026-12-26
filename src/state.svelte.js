@@ -1,9 +1,9 @@
 import { loadBackupRecord, saveBackupRecord } from './core/backup.js'
 import { parseHzn } from './core/horizon.js'
-import { loadSettings, saveSettings } from './core/settings.js'
+import { addMask, loadSettings, saveSettings } from './core/settings.js'
 import { RIGS } from './data/gear.js'
 
-/** The site and tree line, saved on this device whenever they change. */
+/** The site and tree lines, saved on this device whenever they change. */
 export const settings = $state(loadSettings(localStorage))
 
 /**
@@ -57,13 +57,14 @@ export function restoreSettings(restored, exported) {
  * @returns {Promise<void>}
  */
 export async function loadDevDefaults() {
-  if (settings.site && settings.horizon) return
+  if (settings.site && settings.horizons.length) return
   try {
     /** @type {{ site: import('./core/sky.js').Site, horizonFile: string }} */
     const setup = await (await fetch('/private/setup.json')).json()
     settings.site ??= setup.site
     const hzn = await (await fetch(encodeURI(setup.horizonFile))).text()
-    settings.horizon ??= { name: setup.site.name, points: parseHzn(hzn) }
+    const points = parseHzn(hzn)
+    if (!settings.horizons.length) Object.assign(settings, addMask(settings, setup.site.name, points))
   } catch {
     // No private setup on this machine: the user imports a mask instead.
   }
