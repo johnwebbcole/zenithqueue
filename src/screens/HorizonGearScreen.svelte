@@ -1,5 +1,6 @@
 <script>
   import HorizonChart from '../components/HorizonChart.svelte'
+  import SiteForm from '../components/SiteForm.svelte'
   import { frameArcmin, pixelScale } from '../core/gear.js'
   import { horizonFromMask, parseHzn } from '../core/horizon.js'
   import { FILTERS, RIGS } from '../data/gear.js'
@@ -45,6 +46,11 @@
     input.value = ''
   }
 </script>
+
+<section>
+  <h2>Site</h2>
+  <SiteForm site={settings.site} onsave={(site) => (settings.site = site)} />
+</section>
 
 <section>
   <h2>{settings.horizon?.name ?? 'Tree line'}</h2>

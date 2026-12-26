@@ -2,7 +2,7 @@
 
 Plans a night of astrophotography around your trees: which scope to set up, and what to shoot, in what order, before each target drops out of view.
 
-Free, with no purchases or ads. Early development. The [design and build plan](zenithqueue-design.md) describes where it is going. So far it has the app shell, the Observer Pro horizon import, and the sky engine that finds when a target is clear of the trees.
+Free, with no purchases or ads. Early development. The [design and build plan](zenithqueue-design.md) describes where it is going. So far it has the app shell, setting your site, the Observer Pro horizon import, and the sky engine that finds when a target is clear of the trees.
 
 ## Using it
 
