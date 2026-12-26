@@ -5,9 +5,9 @@ description: Use when the user asks to do, fix, build, start or resume a ZenithQ
 
 # Fix one issue
 
-Take one GitHub issue from its plan to an open pull request. One issue, one branch, one pull request. The rules in `AGENTS.md` apply; this is the order to do them in.
+Take one GitHub issue from its plan to a merged pull request. One issue, one branch, one pull request. The rules in `AGENTS.md` apply; this is the order to do them in.
 
-**Finish the task.** Working on an issue includes permission to commit, push and open its pull request.
+**Finish the task.** Working on an issue includes permission to commit, push, open its pull request and merge it. Don't wait for the owner to review.
 
 - Check for yourself anything you can: run the app, click it, resize it, look something up.
 - When the issue leaves something open, take the smaller, more reversible reading and list it under "For the owner" in the pull request.
@@ -17,6 +17,8 @@ Take one GitHub issue from its plan to an open pull request. One issue, one bran
 
 ## 1. Pick and read
 
+First run `gh pr list --json number,title,isDraft`. If any other pull request that isn't a draft is open, ask whether to merge it before starting: **Merge, then start (Recommended)** · **Start without merging** · **Explain more** · **Pause**. Name each by number and title, and follow "Merging" below. A subagent skips this, since its caller has already asked.
+
 With no number given, run `node scripts/roadmap.mjs next`. Otherwise find the issue in `node scripts/roadmap.mjs` and check its state:
 
 | State | What to do |
@@ -24,7 +26,7 @@ With no number given, run `node scripts/roadmap.mjs next`. Otherwise find the is
 | ready | Carry on. |
 | needs detail | Don't build it. The script says what is missing. Bring the issue up to date from the design and code, following "New issues" below, and carry on if that needed no new decision. Otherwise stop and return the question. |
 | in progress | Look for a `<number>-*` branch, local or remote. If there is one, read its commits and any stash the issue's comments name, then resume there (see "Resuming" in step 2). If there isn't, start as if it were ready. |
-| in review | It already has a pull request. Read its reviews and comments, then address them on its branch (see "Resuming" in step 2). |
+| in review | It already has a pull request. Read its reviews and comments, then address them on its branch (see "Resuming" in step 2). If nothing is left to address and it isn't a draft, go to step 6. |
 | blocked | Stop. Name the open issues that block it, and whether any has a pull request waiting to merge. |
 | owner, deferred | Stop. Say which, and why. |
 | not listed | It is closed or doesn't exist. Say so. Don't reopen it. |
@@ -70,6 +72,8 @@ If something still fails after two honest attempts at the cause, stop. Failing c
 
 ## 5. Open the pull request
 
+Make it a draft (`--draft`) only if landing it before the owner answers or tests something would do harm. Say what it waits for at the top of "For the owner".
+
 1. Commit with `/commit`. Don't ask first.
 2. `git push -u origin HEAD`
 3. `gh pr create --base main --title "<what it does>" --body-file <file>`, with this body:
@@ -102,11 +106,26 @@ End the body with the attribution line from the session's instructions.
 4. If anything differed from the plan, comment the same on the issue. If it changes a name, file or data shape that open issues mention, update those issues: `gh issue list --search "<name>"`.
 5. Run `node scripts/roadmap.mjs` and confirm the issue shows `in review`. If it doesn't, the `Closes #<n>` line is missing or wrong.
 6. `gh pr checks --watch`. If the Decisions check fails because of this change, fix it. Never reword a decision to pass.
-7. `git switch main`. Don't merge.
 
-## 6. Report
+## 6. Merge it
 
-Give the pull request link, what was checked and how, any new issues filed, and what merging it unblocks. End with the next ready issue. Ask nothing.
+Follow "Merging" below, without asking. Two exceptions: leave a draft open, and if `/run-issues` started you, leave the merge to it, since it checks your work first. In both, finish with `git switch main`.
+
+## 7. Report
+
+Give the pull request link and whether it merged, what was checked and how, anything under "For the owner", any new issues filed, and what it unblocked. End with the next ready issue. Ask nothing.
+
+## Merging
+
+One pull request at a time, never a draft:
+
+1. `gh pr checks <pr> --watch` passes, and `gh pr view <pr> --json isDraft,mergeable,headRefOid` shows it is mergeable. `UNKNOWN` means GitHub is still working it out: look again in a few seconds.
+2. If it conflicts, or `main` has moved since its tests ran, merge `origin/main` into its branch, resolve, run `npm test` and `npm run build`, push, and go back to 1.
+3. `gh pr merge <pr> --squash --delete-branch --match-head-commit <headRefOid>`
+4. `git switch main && git pull --ff-only`, then `npm test`.
+5. `node scripts/roadmap.mjs` no longer lists the issue, and shows what it unblocked.
+
+Never merge on a failure, and never use `--admin` to get past one. If `main` fails after a merge, fix that in its own pull request before anything else merges.
 
 ## New issues
 

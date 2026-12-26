@@ -55,6 +55,6 @@ Only with `post`, or when asked. Write them after the commit, for something a us
 - **Bluesky:** 300 characters or fewer, including the disclosure.
 - **LinkedIn:** two or three short paragraphs.
 
-Say what it does for someone imaging from a yard with trees. End on a fact or a link, not a question. Add a short disclosure, such as "Built with Claude Code, reviewed by me." Check claims as in step 3, and follow the style rules in `/humanize`. Never name or show the owner's location or tree line.
+Say what it does for someone imaging from a yard with trees. End on a fact or a link, not a question. Add a short disclosure, such as "Built with Claude Code." Say "reviewed by me" only if the owner did review it. Check claims as in step 3, and follow the style rules in `/humanize`. Never name or show the owner's location or tree line.
 
 Append drafts to `private/posts.md`, which git ignores, with the date and commit. Show them in the reply too. Never publish them.

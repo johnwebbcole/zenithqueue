@@ -35,12 +35,14 @@ Work is tracked in GitHub issues, not files:
 
 ## Branches and pull requests
 
-Each issue gets its own branch and its own pull request. Never commit issue work directly to `main`.
+Each issue gets its own branch and its own pull request. Never commit issue work directly to `main`. Pull requests make changes land one at a time. They are not a wait for review.
 
+- **Open pull requests first:** before starting work, run `gh pr list`. If any that aren't drafts are open, ask the owner whether to merge them, naming each by number and title. Leave drafts alone.
 - **Start:** update `main`, then branch from it as `<number>-<short-slug>`, such as `12-moon-filter`.
 - **Scope:** keep the branch to that one issue. Anything else you find becomes a Finding issue, not an extra commit.
-- **Open:** when `npm test` passes, push the branch and open a pull request into `main`. Working on an issue includes permission to commit, push and open its pull request.
-- **Merge:** the owner reviews and merges. Don't merge your own pull request unless the owner asks.
+- **Open:** when `npm test` passes, push the branch and open a pull request into `main`. Working on an issue includes permission to commit, push, open its pull request and merge it.
+- **Merge:** merge your own pull request without asking once `npm test` and its checks pass, following "Merging" in `.claude/skills/fix-issue/SKILL.md`. Never merge on a failure.
+- **Draft:** open it as a draft, and don't merge it, only if it would do harm to land before the owner answers or tests something. Say what it waits for. Other assumptions go under "For the owner" and don't hold up the merge.
 - **Next issue:** start again from an updated `main`, not from the previous issue's branch.
 
 ## Skills
@@ -48,7 +50,7 @@ Each issue gets its own branch and its own pull request. Never commit issue work
 These live in `.claude/skills/` and follow the rules above:
 
 - `/whats-next`: where things stand, and the decisions waiting on the owner.
-- `/fix-issue 12`: one issue, from plan to open pull request.
+- `/fix-issue 12`: one issue, from plan to merged pull request.
 - `/run-issues`: a batch of ready issues, then a check-in. Also works as `/loop /run-issues`.
 - `/owner`: walk through the issues only the owner can do.
 - `/feature`: turn an idea into an issue.
