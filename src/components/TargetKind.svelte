@@ -1,20 +1,12 @@
 <script>
+  import { TYPE_NAMES } from '../core/gallery.js'
+
   /** @type {{ target: import('../core/target.js').Target, mosaic: boolean }} */
   const { target, mosaic } = $props()
-
-  /** @type {Record<import('../core/target.js').TargetType, string>} */
-  const typeNames = {
-    emission: 'Emission nebula',
-    planetary: 'Planetary nebula',
-    snr: 'Supernova remnant',
-    reflection: 'Reflection nebula',
-    galaxy: 'Galaxy',
-    cluster: 'Star cluster',
-  }
 </script>
 
 <p class="muted">
-  {typeNames[target.type]}
+  {TYPE_NAMES[target.type]}
   {#if mosaic}<span class="badge">Mosaic</span>{/if}
 </p>
 

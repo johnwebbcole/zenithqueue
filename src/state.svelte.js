@@ -9,6 +9,7 @@ import {
   saveSettings,
   withChoice,
 } from './core/settings.js'
+import { NO_FILTERS } from './core/gallery.js'
 import { RIGS } from './data/gear.js'
 
 /** The site and tree lines, saved on this device whenever they change. */
@@ -20,6 +21,12 @@ export const settings = $state(loadSettings(localStorage))
  * @type {{ rigId: string | null, date: string | null }}
  */
 export const plan = $state({ rigId: null, date: null })
+
+/**
+ * What the gallery of targets is narrowed by. Kept for the visit, like the date.
+ * @type {{ chosen: import('./core/gallery.js').GalleryFilters }}
+ */
+export const gallery = $state({ chosen: NO_FILTERS })
 
 /** The scope chosen and the seeing marked for each night lately, saved on this device. */
 export const nights = $state({ choices: loadChoices(localStorage) })

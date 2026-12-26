@@ -43,6 +43,12 @@ npm run previews -- fetch --only m76,ic1805
 
 After changing a brightness scale in `light.py`, run `measure`, `combine` and `write` again. After changing a target, scope or filter, run everything.
 
+## How the app gets it
+
+The app loads the pack from `previews/`, beside its own files. `scripts/preview-pack-plugin.mjs` serves `pack/` there in development, and copies `pack.json` and the images it lists into `dist/previews/` when you build. It adds `bytes` to each image, so the app can say how much it will download. The service worker doesn't save these files: **Save previews for offline** on **Targets** does, in IndexedDB.
+
+A host that serves the pack needs those `bytes` too, so copy it from `dist/previews/`. Share it under the licenses below.
+
 ## What is in pack.json
 
 - `targets.<id>.previews`: the image for each `scope:filter`, such as `f4:l-extreme`. Two filters used together are joined with `+`, such as `f4:l-extreme+askar-d2`. A filter that blocks all light has none.
