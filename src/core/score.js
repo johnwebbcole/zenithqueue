@@ -29,7 +29,7 @@ export const MARKS = {
 }
 
 /** Hb has no measurement of its own (D-27). Hydrogen gives off about this much Hb for its Ha. */
-const HB_PER_HA = 0.35
+export const HB_PER_HA = 0.35
 
 /** These shine at every color, so a dual-band filter would block most of their light. */
 const BROADBAND_TYPES = new Set(['galaxy', 'cluster', 'reflection'])
