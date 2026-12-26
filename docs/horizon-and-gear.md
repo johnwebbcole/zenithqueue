@@ -61,6 +61,6 @@ A message under the button says what went wrong, and any mask you already had st
 
 **Scopes** shows how much sky each scope captures. **Frame** is the width and height of one picture in arcminutes; the full moon is about 30 across. **Image scale** is how much sky each pixel covers, in arcseconds.
 
-**Filter wheel** lists the filters in slot order, with the light each one passes.
+**Filter wheel** lists the filters in slot order, with the light each one passes. The dark filter blocks all light.
 
 Both lists are fixed examples for now. You can't edit them in the app yet.

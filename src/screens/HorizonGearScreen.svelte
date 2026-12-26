@@ -100,7 +100,8 @@
   <ol>
     {#each FILTERS as filter (filter.id)}
       <li>
-        {filter.name} <span class="muted">{filter.passes.map((b) => bandNames[b]).join(' + ')}</span>
+        {filter.name}
+        <span class="muted">{filter.passes.map((b) => bandNames[b]).join(' + ') || 'blocks all light'}</span>
       </li>
     {/each}
   </ol>

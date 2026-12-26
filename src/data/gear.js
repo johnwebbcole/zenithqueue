@@ -3,12 +3,13 @@
 
 const ASI2600MC = { name: 'ASI2600MC Pro', wPx: 6248, hPx: 4176, pixelUm: 3.76 }
 
-/** @type {Filter[]} in filter wheel order */
+/** @type {Filter[]} in filter wheel order. An empty `passes` blocks all light. */
 export const FILTERS = [
+  { id: 'dark', name: 'Dark filter', passes: [] },
   { id: 'l-pro', name: 'Optolong L-Pro', passes: ['broadband'] },
-  { id: 'l-ultimate', name: 'Optolong L-Ultimate', passes: ['ha', 'oiii'] },
+  { id: 'l-extreme', name: 'Optolong L-eXtreme', passes: ['ha', 'oiii'] },
+  { id: 'antlia-hb-sii', name: 'Antlia ALP-T 5 nm SII & Hb', passes: ['hb', 'sii'] },
   { id: 'askar-d2', name: 'Askar ColourMagic D2', passes: ['sii', 'oiii'] },
-  { id: 'hb-sii', name: 'Hb/SII', passes: ['hb', 'sii'] },
 ]
 
 const wheel = FILTERS.map((filter) => filter.id)
