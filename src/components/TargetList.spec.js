@@ -1,5 +1,7 @@
 import { render } from 'svelte/server'
 import { expect, test } from 'vitest'
+import { examplePack } from '../core/fixtures/pack.js'
+import { toPack } from '../core/pack.js'
 import { RIGS } from '../data/gear.js'
 import TargetList from './TargetList.svelte'
 
@@ -7,9 +9,11 @@ const huntsville = { name: 'Huntsville', lat: 34.7304, lon: -86.5861, elevM: 190
 const rig = /** @type {import('../core/gear.js').Rig} */ (RIGS[0])
 
 /** The text on screen for a night, with runs of white space closed up. */
-const text = (/** @type {Partial<{ site: typeof huntsville, alt: number, date: string }>} */ options = {}) => {
-  const { site = huntsville, alt = 0, date = '2027-01-08' } = options
-  const props = { site, trees: [{ az: 0, alt }], rig, date }
+const text = (
+  /** @type {Partial<{ site: typeof huntsville, alt: number, date: string } & Record<string, unknown>>} */ options = {},
+) => {
+  const { site = huntsville, alt = 0, date = '2027-01-08', ...rest } = options
+  const props = { ...rest, site, trees: [{ az: 0, alt }], rig, date }
   return render(TargetList, { props }).body.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ')
 }
 
@@ -50,4 +54,58 @@ test('puts the score and filter on each row, highest score first', () => {
 
 test('says when the moon cuts a window short', () => {
   expect(text({ date: '2027-01-25' })).toContain('ends: moon')
+})
+
+const pack = /** @type {import('../core/pack.js').Pack} */ (
+  toPack({
+    ...examplePack,
+    // The made-up pictures, given to two real targets.
+    targets: {
+      m76: { previews: { [`${rig.id}:l-extreme`]: 'images/neb-hoo.webp' } },
+      m1: { previews: { [`${rig.id}:l-extreme`]: 'images/south-broad.webp' }, fallback: 'Made-up reason.' },
+    },
+  })
+)
+
+test('shows an empty frame for each target without a pack', () => {
+  const body = text()
+  expect(body).toContain('Preview not saved')
+  expect(body).not.toContain('Survey data')
+  expect(body).not.toContain('Picture credits')
+})
+
+test('labels saved pictures as survey data, says why one is broadband, and credits them', () => {
+  const sizes = new Map([
+    ['images/neb-hoo.webp', 3000],
+    ['images/south-broad.webp', 4000],
+  ])
+  const body = text({ pack, sizes })
+  expect(body).toContain('Survey data · Made-up narrowband survey · CC BY-NC-SA 4.0')
+  expect(body).toContain('Survey data, broadband image · Made-up broadband survey · ODbL 1.0 Made-up reason.')
+  expect(body).toContain('Picture credits')
+  expect(body).toContain('Maps by nobody.')
+  expect(body).toContain('Pictures by nobody.')
+})
+
+test('says when the saved pack has no picture for a target', () => {
+  expect(text({ pack })).toContain('No preview')
+})
+
+test('says when a picture isn’t on this device yet, and owes no credit for it', () => {
+  const body = text({ pack })
+  expect(body).toContain('Preview not saved')
+  expect(body).not.toContain('Maps by nobody.')
+})
+
+test('narrows the list and says how many are left', () => {
+  const body = text({ chosen: { filterId: '', minHours: 0, type: 'planetary' } })
+  expect(body).toContain('Little Dumbbell Nebula')
+  expect(body).not.toContain('Emission nebula Filter:')
+  expect(body).toMatch(/\d+ of \d+ targets/)
+})
+
+test('names the filters that match nothing and offers to clear them', () => {
+  const body = text({ chosen: { filterId: 'l-pro', minHours: 6, type: 'planetary' } })
+  expect(body).toContain('No target matches these filters: Optolong L-Pro, 6 hours or more, Planetary nebula.')
+  expect(body).toContain('Clear filters')
 })

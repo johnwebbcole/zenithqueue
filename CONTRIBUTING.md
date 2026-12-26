@@ -43,6 +43,7 @@ To add one, write a `record(page, '<name>', …)` test in `e2e/docs/<topic>.docs
 
 - One task per GIF, at most 20 seconds and 1.5 MB. The converter refuses anything larger.
 - Recordings use the production build and a made-up tree line, so they can't show anyone's real site.
+- A recording that visits **Targets** calls `examplePreviews`, so it shows made-up pictures, never survey images.
 - Recordings block the service worker, so nothing about offline use appears in them.
 - `npm test` fails if a link is broken, a GIF is unused, or a recording script changed since its GIF was made. It can't tell when the app itself changes, so record again after changing a screen that a GIF shows.
 

@@ -7,7 +7,7 @@
   import { tonightAt } from '../core/tonight.js'
   import { planForRig } from '../core/tonightPlan.js'
   import { FILTERS, RIGS } from '../data/gear.js'
-  import { TARGETS } from '../data/targets.js'
+  import { targets } from '../previews.svelte.js'
   import { keepAwake } from '../platform/wakeLock.js'
   import { nights, plan, settings } from '../state.svelte.js'
 
@@ -30,7 +30,7 @@
   const night = $derived(site && date ? nightOf(date, site) : null)
   const rigPlan = $derived(
     site && mask && rig && night
-      ? planForRig(TARGETS, { site, trees: mask.points, rig, filters: FILTERS, night })
+      ? planForRig(targets(), { site, trees: mask.points, rig, filters: FILTERS, night })
       : null,
   )
   const outing = $derived(rig ? { date, rigId: rig.id } : null)
@@ -79,7 +79,7 @@
   <NextUpView
     {view}
     {now}
-    targets={TARGETS}
+    targets={targets()}
     filters={FILTERS}
     tz={site.tz}
     minAltDeg={rig.minAltDeg}

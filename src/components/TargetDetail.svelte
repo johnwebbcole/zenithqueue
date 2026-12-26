@@ -3,7 +3,7 @@
   import { nightOf } from '../core/sky.js'
   import { MIN_WINDOW_MINUTES, clockTime, targetNight } from '../core/tonight.js'
   import { FILTERS } from '../data/gear.js'
-  import { TARGETS } from '../data/targets.js'
+  import { targets } from '../previews.svelte.js'
   import AltitudeChart from './AltitudeChart.svelte'
   import TargetKind from './TargetKind.svelte'
   import WindowList from './WindowList.svelte'
@@ -19,7 +19,7 @@
    */
   const { id, site, trees, rig, date } = $props()
 
-  const target = $derived(TARGETS.find((t) => t.id === id))
+  const target = $derived(targets().find((t) => t.id === id))
   const night = $derived(date ? nightOf(date, site) : null)
   const view = $derived(target && night ? targetNight(target, { site, trees, rig, filters: FILTERS, night }) : null)
   const curve = $derived(view ? altitudeCurve(view.track, trees, view.limits) : [])

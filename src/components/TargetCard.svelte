@@ -1,19 +1,41 @@
 <script>
+  import { frameArcmin } from '../core/gear.js'
+  import PreviewPicture from './PreviewPicture.svelte'
   import ScoreParts from './ScoreParts.svelte'
   import TargetKind from './TargetKind.svelte'
   import WindowBar from './WindowBar.svelte'
   import WindowList from './WindowList.svelte'
 
-  /** @type {{ row: import('../core/tonight.js').ClearTarget, night: import('../core/sky.js').Night, tz: string }} */
-  const { row, night, tz } = $props()
+  /**
+   * @type {{
+   *   row: import('../core/tonight.js').ClearTarget,
+   *   rig: import('../core/gear.js').Rig,
+   *   night: import('../core/sky.js').Night,
+   *   tz: string,
+   *   preview: ReturnType<typeof import('../core/pack.js').previewFor>,
+   *   saved: boolean,
+   *   lacking: boolean,
+   *   source: string,
+   * }}
+   */
+  const { row, rig, night, tz, preview, saved, lacking, source } = $props()
 
   const uid = $props.id()
   let open = $state(false)
+  const name = $derived(row.target.names[0])
 </script>
 
 <li>
+  <PreviewPicture
+    {preview}
+    {saved}
+    {lacking}
+    {source}
+    frame={frameArcmin(rig)}
+    alt="{name} as framed by the {rig.name}"
+  />
   <div class="head">
-    <h2><a href="#targets/{row.target.id}">{row.target.names[0]}</a></h2>
+    <h2><a href="#targets/{row.target.id}">{name}</a></h2>
     <button type="button" aria-expanded={open} aria-controls="{uid}-parts" onclick={() => (open = !open)}>
       <span class="label">Score</span>
       {Math.round(row.score.total)}
@@ -31,7 +53,8 @@
 <style>
   li {
     position: relative;
-    padding: 12px 0;
+    min-width: 0;
+    padding-bottom: 12px;
     border-bottom: 1px solid var(--line);
   }
   .head {
@@ -47,20 +70,23 @@
   p {
     margin: 0 0 8px;
   }
-  /* The whole row is the link's tap target, apart from the score and its parts. */
+  /* The whole card is the link's tap target, apart from the score and its parts. */
   a::after {
     content: '';
     position: absolute;
     inset: 0;
+    /* Over the picture too. */
+    z-index: 1;
   }
   button,
   .parts {
     position: relative;
-    z-index: 1;
+    z-index: 2;
   }
   button {
     flex: none;
     min-height: 44px;
+    margin-top: 4px;
     padding: 8px 12px;
     border: 1px solid var(--line);
     border-radius: 6px;
