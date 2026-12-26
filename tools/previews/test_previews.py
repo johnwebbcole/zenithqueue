@@ -1,0 +1,294 @@
+"""Tests on small made-up images. Nothing here goes online.
+
+    npm run test:previews
+"""
+
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import light  # noqa: E402
+import previews  # noqa: E402
+import sources  # noqa: E402
+from sky import Field, crop, ellipse  # noqa: E402
+
+GEAR = {
+    "hbPerHa": 0.35,
+    "rigs": [
+        {
+            "id": "f4",
+            "frameArcmin": [187.0, 125.0],
+            "filters": [
+                {"id": "dark", "name": "Dark", "passes": []},
+                {"id": "pro", "name": "Pro", "passes": ["broadband"]},
+                {"id": "duo", "name": "Duo", "passes": ["ha", "oiii"]},
+                {"id": "hb-sii", "name": "Hb/SII", "passes": ["hb", "sii"]},
+                {"id": "sii-oiii", "name": "SII/OIII", "passes": ["sii", "oiii"]},
+            ],
+        }
+    ],
+}
+FILTERS = GEAR["rigs"][0]["filters"]
+
+
+def target(**changes):
+    return {"id": "t", "type": "emission", "ra": 80.0, "dec": 30.0, "sizeArcmin": [20, 10], **changes}
+
+
+def with_stars(field, places, spread=2.0):
+    """A made-up sky: one round blob at each (ra, dec)."""
+    y, x = np.indices(field.shape)
+    sky = np.zeros(field.shape)
+    for ra, dec in places:
+        px, py = field.wcs().world_to_pixel_values(ra, dec)
+        sky += np.exp(-((x - px) ** 2 + (y - py) ** 2) / (2 * spread**2))
+    return sky
+
+
+def center_of_light(image):
+    y, x = np.indices(image.shape)
+    return (x * image).sum() / image.sum(), (y * image).sum() / image.sum()
+
+
+class Cropping(unittest.TestCase):
+    def test_matches_the_frame_within_a_pixel(self):
+        frame = Field.for_frame(80, 30, [187.0, 125.0], 500)
+        ra_w, dec_s = frame.wcs().pixel_to_world_values(-0.5, -0.5)
+        ra_e, dec_n = frame.wcs().pixel_to_world_values(frame.width - 0.5, frame.height - 0.5)
+        pixel = frame.arcsec / 60
+        self.assertAlmostEqual(frame.width * pixel, 187, delta=pixel)
+        self.assertAlmostEqual(frame.height * pixel, 125, delta=pixel)
+        self.assertAlmostEqual((dec_n - dec_s) * 60, 125, delta=2 * pixel)
+        self.assertGreater(ra_w, ra_e)  # east is on the left
+
+    def test_puts_a_star_where_the_frame_would(self):
+        wide = Field(80, 30, 400, 300, 30.0)
+        frame = Field.for_frame(80, 30, [60.0, 40.0], 200)
+        star = (80.2, 30.1)
+        got = center_of_light(crop(with_stars(wide, [star]), wide, frame))
+        want = frame.wcs().world_to_pixel_values(*star)
+        np.testing.assert_allclose(got, want, atol=1)
+
+    def test_crosses_0h_right_ascension(self):
+        wide = Field(359.95, 40, 400, 300, 30.0)
+        frame = Field.for_frame(359.95, 40, [60.0, 40.0], 200)
+        stars = [(359.7, 40.0), (0.2, 40.0)]
+        cut = crop(with_stars(wide, stars), wide, frame)
+        self.assertFalse(np.isnan(cut).any())
+        for star in stars:
+            px, py = (round(float(v)) for v in frame.wcs().world_to_pixel_values(*star))
+            self.assertGreater(cut[py, px], 0.8)
+
+    def test_marks_what_the_image_does_not_cover(self):
+        small = Field(80, 30, 50, 50, 30.0)
+        cut = crop(np.ones(small.shape), small, Field(80, 30, 100, 100, 30.0))
+        self.assertTrue(np.isnan(cut[0, 0]))
+        self.assertEqual(cut[50, 50], 1)
+
+    def test_keeps_color(self):
+        field = Field(80, 30, 20, 10, 30.0)
+        colors = np.dstack([np.full(field.shape, c) for c in (10, 20, 30)])
+        np.testing.assert_allclose(crop(colors, field, field)[5, 5], [10, 20, 30])
+
+
+class Measuring(unittest.TestCase):
+    field = Field(80, 30, 200, 160, 30.0)
+
+    def measure(self, glow, t=None):
+        lines = {line: glow for line in light.LINES}
+        return light.measure(t or target(), [(self.field, lines)])
+
+    def glow(self, brightness, angle=0.0, sky=0.0, size=(20, 10)):
+        return sky + brightness * ellipse(self.field, size, angle)
+
+    def test_twice_as_bright_is_twice_the_signal(self):
+        one, two = (light.signal(self.measure(self.glow(b)))["oiii"] for b in (3.0, 6.0))
+        self.assertGreater(one, 0)
+        self.assertAlmostEqual(two / one, 2, places=6)
+
+    def test_background_makes_no_difference(self):
+        self.assertAlmostEqual(self.measure(self.glow(5.0, sky=40.0))["ha"], 5.0, places=6)
+
+    def test_uses_the_known_angle(self):
+        across = self.measure(self.glow(5.0, angle=90), target(angleDeg=0))["ha"]
+        along = self.measure(self.glow(5.0, angle=90), target(angleDeg=90))["ha"]
+        self.assertAlmostEqual(along, 5.0, places=6)
+        self.assertLess(across, 4)
+
+    def test_finds_an_unknown_angle(self):
+        found = self.measure(self.glow(5.0, angle=60, size=(40, 6)), target(sizeArcmin=[40, 6]))
+        self.assertAlmostEqual(found["ha"], 5.0, places=6)
+
+    def test_angle_runs_from_north_through_east(self):
+        mask = ellipse(self.field, (40, 6), 45)
+        y, x = np.nonzero(mask)
+        ra, dec = self.field.wcs().pixel_to_world_values(x[np.argmax(y)], y.max())
+        self.assertGreater(dec, 30)
+        self.assertGreater(ra, 80)
+
+    def test_empty_sky_has_no_signal(self):
+        noise = np.random.default_rng(1).normal(0, 1, self.field.shape)
+        measured = light.signal(self.measure(noise))
+        for line in light.LINES:
+            self.assertGreaterEqual(measured[line], 0)
+            self.assertLess(measured[line], 0.02)
+
+    def test_signal_stays_within_0_and_1(self):
+        self.assertEqual(light.signal({"ha": 1e6, "oiii": -4.0, "sii": 0.0}), {"ha": 1, "oiii": 0, "sii": 0})
+
+    def test_no_data_gives_no_number(self):
+        self.assertEqual(self.measure(np.full(self.field.shape, np.nan)), {})
+
+
+class Combining(unittest.TestCase):
+    def lines(self, **values):
+        return {line: np.full((4, 6), float(values.get(line, 0))) for line in light.LINES}
+
+    def lit(self, key, **values):
+        """Which of red, green and blue have light."""
+        channels = {p["key"]: p["channels"] for p in light.plan(FILTERS)}[key]
+        pixel = light.combine(self.lines(**values), channels, 0.35)[0, 0]
+        return "".join(name for name, value in zip("rgb", pixel) if value > 0)
+
+    def test_channels_land_where_the_design_puts_them(self):
+        bright = 200
+        for key, want in {
+            "duo": {"ha": "r", "oiii": "gb", "sii": ""},
+            "sii-oiii": {"sii": "r", "oiii": "gb", "ha": ""},
+            "hb-sii": {"sii": "r", "ha": "gb", "oiii": ""},
+            "duo+hb-sii": {"sii": "r", "ha": "g", "oiii": "b"},
+            "duo+sii-oiii": {"sii": "r", "ha": "g", "oiii": "b"},
+        }.items():
+            for line, channels in want.items():
+                with self.subTest(key=key, line=line):
+                    self.assertEqual(self.lit(key, **{line: bright}), channels)
+
+    def test_makes_nothing_for_the_dark_filter(self):
+        self.assertNotIn("dark", [p["key"] for p in light.plan(FILTERS)])
+
+    def test_a_faint_target_stays_faint(self):
+        def ha(value):
+            return int(light.combine(self.lines(ha=value), ("ha", "oiii", "oiii"), 0.35)[0, 0, 0])
+
+        self.assertLess(ha(2), ha(20) / 2)
+        self.assertLess(ha(20), ha(200))
+
+    def test_the_scale_ignores_the_rest_of_the_image(self):
+        lines = self.lines(ha=10)
+        alone = light.combine(lines, ("ha", "ha", "ha"), 0.35)[0, 0, 0]
+        lines["ha"][3, 3] = 5000
+        self.assertEqual(light.combine(lines, ("ha", "ha", "ha"), 0.35)[0, 0, 0], alone)
+
+    def test_missing_pixels_are_black(self):
+        self.assertEqual(light.combine(self.lines(ha=np.nan), ("ha",) * 3, 0.35).max(), 0)
+
+
+class MadeUpSource(sources.Source):
+    """One spot of light in the middle of every image."""
+
+    def __init__(self, base, glow=50_000.0):
+        self.glow = glow
+        self.__dict__.update(vars(base))
+        self.covers = base.covers
+
+    def fetch(self, name, field, line=None):
+        shape = field.shape if line else (*field.shape, 3)
+        image = np.zeros(shape)
+        image[field.height // 2, field.width // 2] = self.glow
+        return image
+
+
+class WholeRun(unittest.TestCase):
+    def pack(self, *targets, glow=50_000.0):
+        with tempfile.TemporaryDirectory() as folder:
+            maker = previews.Maker(
+                GEAR,
+                Path(folder) / "work",
+                Path(folder) / "pack",
+                narrowband=MadeUpSource(sources.NARROWBAND, glow),
+                broadband=[MadeUpSource(s) for s in sources.BROADBAND],
+            )
+            for stage in previews.STAGES:
+                self.assertEqual(maker.run(stage, targets), [])
+            pack = json.loads((Path(folder) / "pack/pack.json").read_text())
+            for name, image in pack["images"].items():
+                with Image.open(Path(folder) / "pack" / name) as picture:
+                    self.assertEqual(picture.size, (image["width"], image["height"]))
+            return pack
+
+    KEYS = {"f4:pro", "f4:duo", "f4:hb-sii", "f4:sii-oiii", "f4:duo+hb-sii", "f4:duo+sii-oiii"}
+
+    def test_a_northern_target_gets_the_survey(self):
+        pack = self.pack(target())
+        entry = pack["targets"]["t"]
+        self.assertEqual(set(entry["previews"]), self.KEYS)
+        self.assertEqual(pack["images"][entry["previews"]["f4:duo"]]["source"], "nsns")
+        self.assertEqual(pack["images"][entry["previews"]["f4:pro"]]["kind"], "broadband")
+        self.assertEqual(set(entry["signal"]), {"ha", "oiii", "sii"})
+        self.assertNotIn("fallback", entry)
+
+    def test_a_target_at_minus_24_gets_the_broadband_image(self):
+        pack = self.pack(target(dec=-24.0))
+        entry = pack["targets"]["t"]
+        self.assertEqual(set(entry["previews"]), self.KEYS)
+        self.assertEqual({pack["images"][f]["kind"] for f in entry["previews"].values()}, {"broadband"})
+        self.assertIn("-16", entry["fallback"])
+        self.assertNotIn("signal", entry)
+
+    def test_a_nebula_the_survey_removed_gets_the_broadband_image(self):
+        entry = self.pack(target(type="planetary"), glow=0)["targets"]["t"]
+        self.assertIn("removed", entry["fallback"])
+        self.assertNotIn("signal", entry)
+
+    def test_a_galaxy_with_no_glow_keeps_the_survey(self):
+        entry = self.pack(target(type="galaxy"), glow=0)["targets"]["t"]
+        self.assertNotIn("fallback", entry)
+        self.assertEqual(entry["signal"], {"ha": 0, "oiii": 0, "sii": 0})
+
+    def test_every_image_has_its_source_credit_and_license(self):
+        pack = self.pack(target(), target(id="south", dec=-24.0))
+        for image in pack["images"].values():
+            self.assertIn(image["source"], pack["sources"])
+            self.assertTrue(image["credit"])
+            self.assertTrue(image["license"])
+
+    def test_one_failure_does_not_stop_the_rest(self):
+        with tempfile.TemporaryDirectory() as folder:
+            source = MadeUpSource(sources.NARROWBAND)
+            source.fetch = lambda name, *_: (_ for _ in ()).throw(sources.FetchError("offline"))
+            maker = previews.Maker(
+                GEAR, Path(folder), Path(folder) / "pack", source, [MadeUpSource(s) for s in sources.BROADBAND]
+            )
+            self.assertEqual(maker.run("fetch", [target(), target(id="south", dec=-24.0)]), ["t"])
+
+
+class Downloading(unittest.TestCase):
+    def test_refuses_a_download_that_is_not_the_image_asked_for(self):
+        field = Field(80, 30, 20, 10, 30.0)
+        for junk in (b"<html>Page unavailable</html>", b"\x80\x04\x95 pickle", b""):
+            for read in (sources.read_fits, sources.read_picture):
+                with self.subTest(junk=junk, read=read.__name__), self.assertRaises(sources.FetchError):
+                    read(junk, field)
+
+    def test_chooses_the_sharp_image_only_where_it_works(self):
+        def chosen(rig_width, **changes):
+            return sources.broadband_for(target(**changes), rig_width).id
+
+        self.assertEqual(chosen(40, type="planetary", sizeArcmin=[3, 2]), "panstarrs")
+        self.assertEqual(chosen(187, type="planetary", sizeArcmin=[3, 2]), "dss")
+        self.assertEqual(chosen(40, type="planetary", sizeArcmin=[25, 25]), "dss")
+        self.assertEqual(chosen(40, type="galaxy", sizeArcmin=[25, 25]), "panstarrs")
+        self.assertEqual(chosen(40, type="galaxy", sizeArcmin=[178, 70]), "dss")
+        self.assertEqual(chosen(40, sizeArcmin=[3, 2]), "dss")
+        self.assertEqual(chosen(40, type="planetary", sizeArcmin=[3, 2], dec=-40), "dss")
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -28,6 +28,8 @@ python3 -m venv /tmp/astropy && /tmp/astropy/bin/pip install astropy
 /tmp/astropy/bin/python scripts/reference-windows.py
 ```
 
+Pictures of each target through each filter are made by a Python script, described in [tools/previews](tools/previews/README.md). The app doesn't show them yet.
+
 ## Personal data
 
 Coordinates and tree lines never go in git. To load yours automatically in development, create `private/setup.json`; the folder and all `.hzn` files are ignored.
