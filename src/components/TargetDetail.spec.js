@@ -16,13 +16,17 @@ const text = (/** @type {Parameters<typeof html>[0]} */ options = {}) =>
 
 const times = /\d{1,2}:\d\d [AP]M to \d{1,2}:\d\d [AP]M/g
 
-test('names each thing drawn and gives the same times as the list', () => {
-  const list = render(TargetList, { props: { site: huntsville, trees: [{ az: 0, alt: 0 }], rig, date: '2027-01-08' } })
-  const row = list.body.split('href="#targets/m76"')[1]?.split('</h2>')[1]?.split('href="#targets/')[0] ?? ''
+// M81 is a galaxy, so on January 25 moonrise ends its night.
+test.each([
+  ['m76', '2027-01-08'],
+  ['m81', '2027-01-25'],
+])('names each thing drawn and gives the same times as the list: %s on %s', (id, date) => {
+  const list = render(TargetList, { props: { site: huntsville, trees: [{ az: 0, alt: 0 }], rig, date } })
+  const row = list.body.split(`href="#targets/${id}"`)[1]?.split('</h2>')[1]?.split('href="#targets/')[0] ?? ''
   const listed = row.replace(/<[^>]*>/g, '').match(times)
   expect(listed).toBeTruthy()
 
-  const body = text()
+  const body = text({ id, date })
   expect(body.match(times)).toEqual(listed)
   for (const label of ['Clear to shoot', 'Trees in its direction', '2° margin above the trees', 'Lowest altitude, 30°']) {
     expect(body).toContain(label)
@@ -43,4 +47,17 @@ test('says so for an unknown id, and links back', () => {
 
 test('asks for a date when there is none', () => {
   expect(text({ date: '' })).toContain('Choose a date')
+})
+
+test('names the filter, and says how much time the moon spoils for it', () => {
+  expect(text({ id: 'm81', date: '2027-01-25' })).toMatch(/Filter: Optolong L-Pro .*The moon takes \d+ minutes/)
+  expect(text({ id: 'm76' })).toContain('Filter: Optolong L-eXtreme')
+  expect(text({ id: 'm76' })).not.toContain('The moon takes')
+})
+
+test('blames the moon, not the trees, when it takes the whole night', () => {
+  // The night of the full moon.
+  const body = text({ id: 'm81', date: '2027-01-22' })
+  expect(body).toMatch(/The moon takes \d+ minutes/)
+  expect(body).not.toContain('never clear')
 })

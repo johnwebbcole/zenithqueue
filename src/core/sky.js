@@ -15,7 +15,7 @@ import { treeAltitude } from './horizon.js'
 /** @typedef {{ ra: number, dec: number }} SkyPosition degrees, J2000 */
 /** @typedef {{ start: Date, end: Date }} Night */
 /** @typedef {{ time: Date, alt: number, az: number }} TrackPoint */
-/** @typedef {'trees' | 'low' | 'dawn'} EndReason */
+/** @typedef {'trees' | 'low' | 'dawn' | 'moon'} EndReason */
 /**
  * @typedef {object} ClearWindow
  * @property {Date} start  the first clear step
@@ -129,12 +129,15 @@ export function limitAlt(trees, az, { minAltDeg, marginDeg }) {
 /**
  * The stretches when a target is above both the tree line and the altitude floor. A single clear
  * step between blocked ones lasts no time, so it is not a stretch.
+ *
+ * `moonAllows` can refuse more steps. It is asked only about steps that are otherwise clear.
  * @param {TrackPoint[]} track
  * @param {import('./horizon.js').HorizonPoint[]} trees
  * @param {{ minAltDeg: number, marginDeg: number }} limits
+ * @param {(time: Date) => boolean} [moonAllows]
  * @returns {ClearWindow[]}
  */
-export function clearWindows(track, trees, limits) {
+export function clearWindows(track, trees, limits, moonAllows = () => true) {
   /** @type {ClearWindow[]} */
   const windows = []
   /** @type {Date | null} */
@@ -151,11 +154,13 @@ export function clearWindows(track, trees, limits) {
   }
 
   for (const { time, alt, az } of track) {
-    if (alt >= limitAlt(trees, az, limits)) {
+    if (alt < limitAlt(trees, az, limits)) {
+      close(alt < treeAltitude(trees, az) + limits.marginDeg ? 'trees' : 'low')
+    } else if (!moonAllows(time)) {
+      close('moon')
+    } else {
       start ??= time
       last = time
-    } else {
-      close(alt < treeAltitude(trees, az) + limits.marginDeg ? 'trees' : 'low')
     }
   }
   close('dawn')

@@ -37,3 +37,17 @@ test('says when nothing is clear long enough', () => {
 test('asks for a date when the field is empty', () => {
   expect(text({ date: '' })).toContain('Choose a date')
 })
+
+test('puts the score and filter on each row, highest score first', () => {
+  const body = text()
+  const scores = [...body.matchAll(/Score (\d+)/g)].map(([, n]) => Number(n))
+  expect(scores.length).toBeGreaterThan(5)
+  expect(scores).toEqual(scores.toSorted((a, b) => b - a))
+  expect(body).toContain('Filter: Optolong L-eXtreme')
+  expect(body).toContain('Filter: Optolong L-Pro')
+  expect(body).not.toContain('Dark filter')
+})
+
+test('says when the moon cuts a window short', () => {
+  expect(text({ date: '2027-01-25' })).toContain('ends: moon')
+})

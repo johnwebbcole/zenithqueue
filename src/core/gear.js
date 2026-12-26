@@ -32,3 +32,22 @@ export function frameArcmin(rig) {
   const scale = pixelScale(rig) / 60
   return [rig.sensor.wPx * scale, rig.sensor.hPx * scale]
 }
+
+/**
+ * The filters in a rig's wheel, in wheel order.
+ * @param {Rig} rig
+ * @param {Filter[]} filters  every filter known
+ * @returns {Filter[]}
+ */
+export function wheelOf(rig, filters) {
+  return rig.filters.flatMap((id) => filters.find((filter) => filter.id === id) ?? [])
+}
+
+/**
+ * Whether a filter passes all colors, not only a few narrow lines.
+ * @param {Filter} filter
+ * @returns {boolean}
+ */
+export function isBroadband(filter) {
+  return filter.passes.includes('broadband')
+}

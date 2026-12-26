@@ -1,0 +1,173 @@
+import { describe, expect, test } from 'vitest'
+import { FILTERS, RIGS } from '../data/gear.js'
+import { TARGETS } from '../data/targets.js'
+import { frameArcmin, pixelScale } from './gear.js'
+import { MARKS, WEIGHTS, bestFilter, scoreTarget } from './score.js'
+
+/**
+ * @template T
+ * @param {T | null | undefined} value
+ * @returns {T}
+ */
+const must = (value) => {
+  if (value == null) throw new Error('expected a value')
+  return value
+}
+const f10 = must(RIGS[0])
+const f4 = must(RIGS[1])
+const filterNamed = (/** @type {string} */ id) => must(FILTERS.find((f) => f.id === id))
+const extreme = filterNamed('l-extreme')
+const targetNamed = (/** @type {string} */ id) => must(TARGETS.find((t) => t.id === id))
+
+/** @type {import('./target.js').Target} */
+const nebula = {
+  id: 'n',
+  names: ['n'],
+  type: 'emission',
+  ra: 0,
+  dec: 0,
+  sizeArcmin: [10, 5],
+  sizeSource: 'published',
+}
+const lasting = (/** @type {number} */ minutes, averageAlt = 60) => ({ minutes, averageAlt })
+const score = (
+  /** @type {Partial<import('./target.js').Target>} */ target = {},
+  windows = [lasting(240)],
+  rig = f10,
+  filter = extreme,
+  /** @type {import('./score.js').Progress | undefined} */ progress = undefined,
+) => scoreTarget({ ...nebula, ...target }, windows, rig, filter, progress)
+
+test('the weights are the design’s, and add up to 100', () => {
+  expect(WEIGHTS).toEqual({ clearTime: 30, frameFit: 25, signal: 25, altitude: 10, project: 10 })
+  expect(Object.values(WEIGHTS).reduce((a, b) => a + b)).toBe(100)
+})
+
+test('a perfect target scores 100, and the total is the sum of the parts', () => {
+  expect(score({ signal: { ha: 1, oiii: 1 } }).total).toBe(100)
+  const { total, parts } = score({ sizeArcmin: [3, 2] }, [lasting(100, 41)])
+  expect(total).toBeCloseTo(Object.values(parts).reduce((a, b) => a + b), 9)
+})
+
+describe('clear time', () => {
+  test.each([
+    [0, 0],
+    [120, 15],
+    [240, 30],
+    [600, 30],
+  ])('%s minutes earns %s', (minutes, points) => {
+    expect(score({}, [lasting(minutes)]).parts.clearTime).toBeCloseTo(points, 9)
+  })
+  test('adds the windows of one night together', () => {
+    expect(score({}, [lasting(90), lasting(90)]).parts.clearTime).toBeCloseTo(22.5, 9)
+  })
+})
+
+describe('frame fit', () => {
+  const short = Math.min(...frameArcmin(f10))
+  const fit = (/** @type {number} */ arcmin, rig = f10) => score({ sizeArcmin: [arcmin, arcmin] }, undefined, rig).parts.frameFit
+
+  test('is full from 25% to 80% of the short side', () => {
+    for (const share of [0.25, 0.5, 0.8]) expect(fit(share * short)).toBeCloseTo(25, 9)
+  })
+  test('falls in a straight line above that, to nothing', () => {
+    expect(fit(((0.8 + MARKS.frameFit.zeroAbove) / 2) * short)).toBeCloseTo(12.5, 9)
+    expect(fit(MARKS.frameFit.zeroAbove * short)).toBeCloseTo(0, 9)
+    expect(fit(20 * short)).toBe(0)
+  })
+  test('a target larger than the frame still scores', () => {
+    const { total, parts } = score({ sizeArcmin: [short * 1.6, short * 1.6] })
+    expect(parts.frameFit).toBeGreaterThan(0)
+    expect(total).toBeGreaterThan(0)
+  })
+  test('M97 at f/10 keeps most of its points, though it fills about 14% of the frame', () => {
+    const m97 = targetNamed('m97')
+    expect(m97.sizeArcmin[0] / short).toBeLessThan(0.15)
+    expect(score(m97).parts.frameFit).toBeGreaterThan(0.8 * 25)
+  })
+  test('small targets lose points quickly once they span under 250 pixels', () => {
+    const at250 = (250 * pixelScale(f10)) / 60
+    expect(fit(at250)).toBeCloseTo(25 * MARKS.frameFit.smallShare, 9)
+    expect(fit(at250 / 2)).toBeCloseTo((25 * MARKS.frameFit.smallShare) / 2, 9)
+    expect(fit(must(targetNamed('m97').sizeArcmin[0]), f4)).toBeLessThan(12.5)
+  })
+})
+
+describe('filter signal', () => {
+  const signal = (/** @type {import('./target.js').Target['signal']} */ s, filter = extreme) => {
+    const { parts, rated } = score({ signal: s }, undefined, undefined, filter)
+    return [parts.signal, rated]
+  }
+  test('is full when both lines are bright, half for one, and nothing for neither', () => {
+    expect(signal({ ha: 1, oiii: 1 })).toEqual([25, true])
+    expect(signal({ ha: 1, oiii: 0 })).toEqual([12.5, true])
+    expect(signal({ ha: 0, oiii: 0 })).toEqual([0, true])
+  })
+  test('with no data earns 12.5 points and is not rated', () => {
+    expect(signal(undefined)).toEqual([12.5, false])
+    expect(signal({})).toEqual([12.5, false])
+    expect(signal({ ha: 1 })).toEqual([12.5, false])
+  })
+  test('is not rated through a broadband filter', () => {
+    expect(signal({ ha: 1, oiii: 1, sii: 1 }, filterNamed('l-pro'))).toEqual([12.5, false])
+  })
+})
+
+test.each([
+  [20, 0],
+  [30, 0],
+  [45, 5],
+  [60, 10],
+  [80, 10],
+])('an average altitude of %s° earns %s', (alt, points) => {
+  expect(score({}, [lasting(240, alt)]).parts.altitude).toBeCloseTo(points, 9)
+})
+
+test('the average altitude counts a long window for more than a short one', () => {
+  expect(score({}, [lasting(180, 60), lasting(90, 30)]).parts.altitude).toBeCloseTo(20 / 3, 9)
+})
+
+test('a night with no windows earns nothing for time or altitude', () => {
+  expect(score({}, []).parts).toMatchObject({ clearTime: 0, altitude: 0 })
+})
+
+test.each([
+  ['nothing recorded', undefined, 10],
+  ['hours but no goal', { hours: 12 }, 10],
+  ['half way to the goal', { hours: 5, goalHours: 10 }, 10],
+  ['at the goal', { hours: 10, goalHours: 10 }, 0],
+])('project, %s', (_name, progress, points) => {
+  expect(score({}, undefined, undefined, undefined, progress).parts.project).toBe(points)
+})
+
+describe('bestFilter', () => {
+  const best = (/** @type {Partial<import('./target.js').Target>} */ target, filters = FILTERS) =>
+    bestFilter({ ...nebula, ...target }, filters)?.id
+
+  test.each(/** @type {const} */ (['galaxy', 'cluster', 'reflection']))('%s gets broadband', (type) => {
+    expect(best({ type })).toBe('l-pro')
+  })
+  test.each(/** @type {const} */ (['emission', 'planetary', 'snr']))('%s gets dual-band', (type) => {
+    expect(best({ type })).toBe('l-extreme')
+  })
+  test('takes the brightest pair of lines', () => {
+    expect(best({ signal: { ha: 0.2, oiii: 0.9, sii: 0.8 } })).toBe('askar-d2')
+    expect(best({ signal: { ha: 0.9, oiii: 0.2, sii: 0.1 } })).toBe('l-extreme')
+  })
+  test('counts Hb as fainter than the Ha it is estimated from', () => {
+    expect(best({ signal: { ha: 1, oiii: 0.4, sii: 0.5 } })).toBe('l-extreme')
+  })
+  test('prefers a faint rated filter to one nothing is known about', () => {
+    expect(best({ signal: { ha: 0.2, oiii: 0.1 } })).toBe('l-extreme')
+  })
+  test('never picks a filter that blocks all light', () => {
+    const dark = FILTERS.filter((f) => !f.passes.length)
+    expect(dark).toHaveLength(1)
+    expect(best({}, dark)).toBeUndefined()
+    expect(best({ type: 'galaxy' }, dark)).toBeUndefined()
+  })
+  test('a wheel without the right kind: nebulae can use broadband, galaxies cannot use dual-band', () => {
+    expect(best({}, [filterNamed('dark'), filterNamed('l-pro')])).toBe('l-pro')
+    expect(best({ type: 'galaxy' }, [extreme])).toBeUndefined()
+  })
+})

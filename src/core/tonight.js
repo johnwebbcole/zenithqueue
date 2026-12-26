@@ -1,14 +1,28 @@
-import { frameArcmin } from './gear.js'
+import { frameArcmin, wheelOf } from './gear.js'
+import { moonAllows, moonFrom, moonThrough } from './moon.js'
+import { bestFilter, scoreTarget } from './score.js'
 import { clearWindows, trackTarget } from './sky.js'
 
 /** @typedef {import('./sky.js').Site} Site */
 /** @typedef {import('./sky.js').Night} Night */
 /** @typedef {import('./target.js').Target} Target */
+/** @typedef {import('./sky.js').ClearWindow} ClearWindow */
+/** @typedef {import('./gear.js').Filter} Filter */
 /**
  * @typedef {object} ClearTarget
  * @property {Target} target
- * @property {import('./sky.js').ClearWindow[]} windows  every window of the night, short ones too
+ * @property {Filter} filter  the one in the wheel that suits it best
+ * @property {ClearWindow[]} windows  every window of the night with that filter, short ones too
  * @property {boolean} mosaic  larger than the rig's frame
+ * @property {import('./score.js').Score} score
+ */
+/**
+ * @typedef {object} NightOptions
+ * @property {Site} site
+ * @property {import('./horizon.js').HorizonPoint[]} trees
+ * @property {import('./gear.js').Rig} rig
+ * @property {Filter[]} filters  every filter known; the rig says which are in its wheel
+ * @property {Night} night
  */
 
 /** How far above the trees a target has to be. */
@@ -23,43 +37,60 @@ const needsMosaic = (/** @type {Target} */ target, /** @type {import('./gear.js'
   return long > Math.max(width, height) || short > Math.min(width, height)
 }
 
-const longest = (/** @type {ClearTarget} */ { windows }) => Math.max(...windows.map((w) => w.minutes))
+const minutesIn = (/** @type {ClearWindow[]} */ windows) => windows.reduce((sum, w) => sum + w.minutes, 0)
 
 /**
- * One target through one night: its track, the windows worked out from that track, and
- * whether it fits the frame.
+ * One target through one night: its track, the best filter, the windows that filter leaves once
+ * the moon is allowed for, and whether the target fits the frame.
  * @param {Target} target
- * @param {object} options
- * @param {Site} options.site
- * @param {import('./horizon.js').HorizonPoint[]} options.trees
- * @param {import('./gear.js').Rig} options.rig
- * @param {Night} options.night
- * @returns {ClearTarget & { track: import('./sky.js').TrackPoint[], limits: { minAltDeg: number, marginDeg: number } }}
+ * @param {NightOptions} options
+ * @param {(date: Date) => import('./moon.js').MoonPoint} [moon]  shared between targets, to work each step out once
+ * @returns {{
+ *   target: Target,
+ *   track: import('./sky.js').TrackPoint[],
+ *   limits: { minAltDeg: number, marginDeg: number },
+ *   filter: Filter | undefined,
+ *   windows: ClearWindow[],
+ *   moonMinutes: number,
+ *   mosaic: boolean,
+ * }} no windows without a filter. `moonMinutes` is the clear time the moon takes away.
  */
-export function targetNight(target, { site, trees, rig, night }) {
+export function targetNight(target, { site, trees, rig, filters, night }, moon = moonThrough(site)) {
   const limits = { minAltDeg: rig.minAltDeg, marginDeg: MARGIN_DEG }
   const track = trackTarget(target, site, night.start, night.end)
-  return { target, track, limits, windows: clearWindows(track, trees, limits), mosaic: needsMosaic(target, rig) }
+  const filter = bestFilter(target, wheelOf(rig, filters))
+  const windows = filter
+    ? clearWindows(track, trees, limits, (time) => moonAllows(filter, moonFrom(target, moon(time))))
+    : []
+  const moonMinutes = filter ? minutesIn(clearWindows(track, trees, limits)) - minutesIn(windows) : 0
+  return { target, track, limits, filter, windows, moonMinutes, mosaic: needsMosaic(target, rig) }
+}
+
+/** @returns {number} the mean altitude over a window, in degrees */
+function averageAlt(/** @type {import('./sky.js').TrackPoint[]} */ track, /** @type {ClearWindow} */ { start, end }) {
+  const inside = track.filter(({ time }) => time >= start && time <= end)
+  return inside.reduce((sum, { alt }) => sum + alt, 0) / inside.length
 }
 
 /**
- * The targets clear for long enough in one stretch of the night, longest stretch first.
+ * The targets clear for long enough in one stretch of the night, highest score first. Only the
+ * stretches that are long enough count towards the score.
  * @param {Target[]} targets
- * @param {object} options
- * @param {Site} options.site
- * @param {import('./horizon.js').HorizonPoint[]} options.trees
- * @param {import('./gear.js').Rig} options.rig
- * @param {Night} options.night
+ * @param {NightOptions} options
  * @returns {ClearTarget[]}
  */
 export function clearTargets(targets, options) {
+  const moon = moonThrough(options.site)
   return targets
-    .map((target) => {
-      const { windows, mosaic } = targetNight(target, options)
-      return { target, windows, mosaic }
+    .flatMap((target) => {
+      const { track, filter, windows, mosaic } = targetNight(target, options, moon)
+      const usable = windows
+        .filter((w) => w.minutes >= MIN_WINDOW_MINUTES)
+        .map((w) => ({ minutes: w.minutes, averageAlt: averageAlt(track, w) }))
+      if (!filter || !usable.length) return []
+      return [{ target, filter, windows, mosaic, score: scoreTarget(target, usable, options.rig, filter) }]
     })
-    .filter((row) => longest(row) >= MIN_WINDOW_MINUTES)
-    .sort((a, b) => longest(b) - longest(a))
+    .sort((a, b) => b.score.total - a.score.total)
 }
 
 /**

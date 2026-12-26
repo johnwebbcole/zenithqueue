@@ -1,0 +1,112 @@
+import { frameArcmin, isBroadband, pixelScale } from './gear.js'
+
+/** @typedef {import('./gear.js').Filter} Filter */
+/** @typedef {import('./target.js').Target} Target */
+/** @typedef {'clearTime' | 'frameFit' | 'signal' | 'altitude' | 'project'} ScorePart */
+/** @typedef {{ minutes: number, averageAlt: number }} ScoredWindow  averageAlt in degrees */
+/** @typedef {{ hours: number, goalHours?: number }} Progress  hours collected so far, and the goal if one is set */
+/**
+ * @typedef {object} Score
+ * @property {number} total  out of 100, not rounded
+ * @property {Record<ScorePart, number>} parts  points for each, adding up to the total
+ * @property {boolean} rated  false when the signal is unknown, so its points are a placeholder
+ */
+
+/** The most points each part can earn (D-16). Starting points, to tune after real nights. */
+export const WEIGHTS = { clearTime: 30, frameFit: 25, signal: 25, altitude: 10, project: 10 }
+
+/** Where each part reaches full marks and nothing. Points fall in straight lines between (Q-4). */
+export const MARKS = {
+  clearTime: { zeroMinutes: 0, fullMinutes: 240 },
+  /**
+   * The target's long side as a share of the frame's short side. A target of `smallPixels` still
+   * earns `smallShare` of the points, however little of the frame it fills (D-17).
+   */
+  frameFit: { fullFrom: 0.25, fullTo: 0.8, zeroAbove: 2, smallPixels: 250, smallShare: 0.8 },
+  /** Unknown signal earns this share (Q-1). */
+  signal: { unknownShare: 0.5 },
+  altitude: { zeroDeg: 30, fullDeg: 60 },
+}
+
+/** Hb has no measurement of its own (D-27). Hydrogen gives off about this much Hb for its Ha. */
+const HB_PER_HA = 0.35
+
+/** These shine at every color, so a dual-band filter would block most of their light. */
+const BROADBAND_TYPES = new Set(['galaxy', 'cluster', 'reflection'])
+
+/** How far a value is from `zero` to `full`, held between 0 and 1. */
+const ramp = (/** @type {number} */ value, /** @type {number} */ zero, /** @type {number} */ full) =>
+  Math.min(1, Math.max(0, (value - zero) / (full - zero)))
+
+/** @returns {number} 0 to 1 */
+function frameShare(/** @type {Target} */ target, /** @type {import('./gear.js').Rig} */ rig) {
+  const { fullFrom, fullTo, zeroAbove, smallPixels, smallShare } = MARKS.frameFit
+  const [long] = target.sizeArcmin
+  const share = long / Math.min(...frameArcmin(rig))
+  if (share >= fullFrom) return ramp(share, zeroAbove, fullTo)
+  const pixels = (long * 60) / pixelScale(rig)
+  if (pixels < smallPixels) return smallShare * ramp(pixels, 0, smallPixels)
+  const fullPixels = (pixels * fullFrom) / share
+  return smallShare + (1 - smallShare) * ramp(pixels, smallPixels, fullPixels)
+}
+
+/**
+ * How bright a target is in the lines a filter passes, averaged over them.
+ * @returns {number | undefined} 0 to 1, or undefined when a line isn't known
+ */
+function signalShare(/** @type {Target} */ { signal = {} }, /** @type {Filter} */ filter) {
+  let sum = 0
+  for (const band of filter.passes) {
+    if (band === 'broadband') return undefined
+    const bright = band === 'hb' ? signal.ha && signal.ha * HB_PER_HA : signal[band]
+    if (bright === undefined) return undefined
+    sum += bright
+  }
+  return filter.passes.length ? sum / filter.passes.length : undefined
+}
+
+/**
+ * Score a target out of 100 for one night, scope and filter (D-16).
+ * @param {Target} target
+ * @param {ScoredWindow[]} windows  the stretches that can be used, with the moon already taken out
+ * @param {import('./gear.js').Rig} rig
+ * @param {Filter} filter
+ * @param {Progress} [progress]  left out, or with no goal, the project counts as unfinished (Q-2)
+ * @returns {Score}
+ */
+export function scoreTarget(target, windows, rig, filter, progress) {
+  const minutes = windows.reduce((sum, w) => sum + w.minutes, 0)
+  const averageAlt = minutes ? windows.reduce((sum, w) => sum + w.averageAlt * w.minutes, 0) / minutes : 0
+  const signal = signalShare(target, filter)
+  const finished = progress?.goalHours !== undefined && progress.hours >= progress.goalHours
+
+  const parts = {
+    clearTime: WEIGHTS.clearTime * ramp(minutes, MARKS.clearTime.zeroMinutes, MARKS.clearTime.fullMinutes),
+    frameFit: WEIGHTS.frameFit * frameShare(target, rig),
+    signal: WEIGHTS.signal * (signal ?? MARKS.signal.unknownShare),
+    altitude: WEIGHTS.altitude * ramp(averageAlt, MARKS.altitude.zeroDeg, MARKS.altitude.fullDeg),
+    project: finished ? 0 : WEIGHTS.project,
+  }
+  const total = Object.values(parts).reduce((sum, points) => sum + points, 0)
+  return { total, parts, rated: signal !== undefined }
+}
+
+/**
+ * The filter that suits a target best (D-19). Galaxies, clusters and reflection nebulae need a
+ * broadband one. The rest take the dual-band filter whose lines are brightest, or the first in
+ * the wheel when no brightness is known, or broadband when the wheel has nothing narrower.
+ * @param {Target} target
+ * @param {Filter[]} filters  in wheel order
+ * @returns {Filter | undefined} undefined when nothing in the wheel suits it
+ */
+export function bestFilter(target, filters) {
+  const broadband = filters.find(isBroadband)
+  if (BROADBAND_TYPES.has(target.type)) return broadband
+
+  // A filter that passes nothing is a cover, not a choice.
+  const narrow = filters.filter((filter) => filter.passes.length && !isBroadband(filter))
+  // A rated filter beats an unrated one, however faint.
+  const brightness = (/** @type {Filter} */ filter) => signalShare(target, filter) ?? -1
+  // The sort keeps wheel order between equals.
+  return narrow.sort((a, b) => brightness(b) - brightness(a))[0] ?? broadband
+}
