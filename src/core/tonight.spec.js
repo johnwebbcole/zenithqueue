@@ -1,8 +1,9 @@
 import { describe, expect, test } from 'vitest'
-import { RIGS } from '../data/gear.js'
+import { FILTERS, RIGS } from '../data/gear.js'
 import { TARGETS } from '../data/targets.js'
+import { moonAllows, moonAt, moonFrom } from './moon.js'
 import { altAz, clearWindows, nightOf, trackTarget } from './sky.js'
-import { MARGIN_DEG, MIN_WINDOW_MINUTES, clearTargets, clockTime, tonightAt } from './tonight.js'
+import { MARGIN_DEG, MIN_WINDOW_MINUTES, clearTargets, clockTime, targetNight, tonightAt } from './tonight.js'
 
 // City-center coordinates, as published.
 const huntsville = { name: 'Huntsville', lat: 34.7304, lon: -86.5861, elevM: 190, tz: 'America/Chicago' }
@@ -26,7 +27,7 @@ const start = new Date('2027-01-09T02:00:00Z')
 const nightLasting = (/** @type {number} */ minutes) => ({ start, end: new Date(+start + minutes * MINUTE) })
 const flat = (/** @type {number} */ alt) => [{ az: 0, alt }]
 const list = (/** @type {Partial<Parameters<typeof clearTargets>[1]>} */ options, targets = [polar]) =>
-  clearTargets(targets, { site: huntsville, trees: [], rig, night: nightLasting(300), ...options })
+  clearTargets(targets, { site: huntsville, trees: [], rig, filters: FILTERS, night: nightLasting(300), ...options })
 
 test('shares the margin and the shortest window', () => {
   expect(MARGIN_DEG).toBe(2)
@@ -81,9 +82,19 @@ describe('clearTargets', () => {
     expect(list({ trees: tree, night }, [south])).toEqual([])
   })
 
-  test('lists the longest window first', () => {
-    const rows = list({ trees: tree, night: around(150) }, [south, polar])
-    expect(rows.map((r) => r.target.id)).toEqual(['polar', 'south'])
+  test('lists the highest score first', () => {
+    // The polar target is clear for longer, but low, and too small to fit the frame well.
+    const rows = list({ trees: tree, night: around(150) }, [{ ...polar, sizeArcmin: [0.5, 0.5] }, south])
+    expect(rows.map((r) => r.target.id)).toEqual(['south', 'polar'])
+    expect(rows[0]?.score.total).toBeGreaterThan(rows[1]?.score.total ?? 100)
+  })
+
+  test('scores only the stretches long enough to use', () => {
+    const night = { start: new Date(+middle - 60 * MINUTE), end: new Date(+middle + 200 * MINUTE) }
+    const [row] = list({ trees: tree, night }, [south])
+    const [short, long] = row?.windows ?? []
+    expect(short?.minutes).toBeLessThan(90)
+    expect(row?.score.parts.clearTime).toBeCloseTo((30 * (long?.minutes ?? 0)) / 240, 9)
   })
 
   test('marks a target larger than the frame as a mosaic, without hiding it', () => {
@@ -95,20 +106,52 @@ describe('clearTargets', () => {
     expect(sized(30, 28)).toBe(true)
   })
 
-  test('reports exactly the windows the sky engine does', () => {
+  test('reports exactly the windows the sky engine does, less the moon', () => {
     const trees = flat(25)
-    const night = /** @type {import('./sky.js').Night} */ (nightOf('2027-01-08', huntsville))
-    const expected = TARGETS.map((target) => ({
-      id: target.id,
-      windows: clearWindows(trackTarget(target, huntsville, night.start, night.end), trees, {
-        minAltDeg: 30,
-        marginDeg: 2,
-      }),
-    })).filter((r) => r.windows.some((w) => w.minutes >= 90))
+    // The moon is up for part of this night.
+    const night = /** @type {import('./sky.js').Night} */ (nightOf('2027-01-15', huntsville))
+    const limits = { minAltDeg: 30, marginDeg: 2 }
     const rows = list({ trees, night }, TARGETS)
-    const byId = (/** @type {{ id: string }} */ a, /** @type {{ id: string }} */ b) => a.id.localeCompare(b.id)
-    expect(rows.map((r) => ({ id: r.target.id, windows: r.windows })).sort(byId)).toEqual(expected.sort(byId))
     expect(rows.length).toBeGreaterThan(0)
+    for (const target of TARGETS) {
+      const row = rows.find((r) => r.target.id === target.id)
+      const windows = clearWindows(trackTarget(target, huntsville, night.start, night.end), trees, limits, (time) => {
+        const broadband = ['galaxy', 'cluster', 'reflection'].includes(target.type)
+        const filter = FILTERS[broadband ? 1 : 2]
+        return !!filter && moonAllows(filter, moonFrom(target, moonAt(huntsville, time)))
+      })
+      expect(row?.windows ?? 'hidden').toEqual(windows.some((w) => w.minutes >= 90) ? windows : 'hidden')
+    }
+  })
+})
+
+describe('the moon', () => {
+  // High in the sky all evening. On January 25, 2027 the moon rises at about 9 PM.
+  const galaxy = { ...at('high', 60, 45) }
+  const nebula = { ...galaxy, type: /** @type {const} */ ('emission') }
+  const night = { start: new Date('2027-01-26T00:30:00Z'), end: new Date('2027-01-26T06:00:00Z') }
+  const options = { site: huntsville, trees: [], rig, filters: FILTERS, night }
+
+  test('ends a broadband window, and leaves a distant dual-band one alone', () => {
+    const [broadband] = clearTargets([galaxy], options)
+    expect(broadband?.filter.id).toBe('l-pro')
+    expect(broadband?.windows.map((w) => w.endsBecause)).toEqual(['moon'])
+    const [dualBand] = clearTargets([nebula], options)
+    expect(dualBand?.filter.id).toBe('l-extreme')
+    expect(dualBand?.windows.map((w) => w.endsBecause)).toEqual(['dawn'])
+  })
+
+  test('hides a target it leaves under 90 minutes, and says it was the moon', () => {
+    const late = { ...options, night: { start: new Date('2027-01-26T03:40:00Z'), end: night.end } }
+    expect(clearTargets([galaxy], late)).toEqual([])
+    expect(targetNight(galaxy, late)).toMatchObject({ windows: [], moonMinutes: 140 })
+    expect(targetNight(nebula, late).moonMinutes).toBe(0)
+  })
+
+  test('a wheel with nothing for the target lists no windows', () => {
+    const empty = { ...options, rig: { ...rig, filters: ['dark'] } }
+    expect(clearTargets([galaxy, nebula], empty)).toEqual([])
+    expect(targetNight(galaxy, empty)).toMatchObject({ filter: undefined, windows: [] })
   })
 })
 

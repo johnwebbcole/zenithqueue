@@ -31,14 +31,14 @@
   },
   "target-detail.gif": {
     "spec": "e2e/docs/targets.docs.js",
-    "specHash": "055ad210f1dfe1b1e20d8600d530df35900db150dbd55e5b5c3c804ce74598ea",
-    "bytes": 1476834,
-    "seconds": 13.41
+    "specHash": "773ab3d6ec55b104b7a10f5c877b2831600f873c190b39deff58f07d7811640d",
+    "bytes": 1511877,
+    "seconds": 12.91
   },
   "targets.gif": {
     "spec": "e2e/docs/targets.docs.js",
-    "specHash": "055ad210f1dfe1b1e20d8600d530df35900db150dbd55e5b5c3c804ce74598ea",
-    "bytes": 1401713,
-    "seconds": 16.58
+    "specHash": "773ab3d6ec55b104b7a10f5c877b2831600f873c190b39deff58f07d7811640d",
+    "bytes": 1496175,
+    "seconds": 16.75
   }
 }

@@ -16,12 +16,18 @@ const settings = {
   },
 }
 
+/** Already backed up, so the reminder doesn't take up the small screen. */
+const setUp = (/** @type {string} */ saved) => {
+  localStorage.setItem('zenithqueue.settings', saved)
+  localStorage.setItem('zenithqueue.backup', JSON.stringify({ exported: '2027-01-01T18:00:00Z', settings: saved }))
+}
+
 test.use({ viewport: { width: 390, height: 640 } })
 
 test('targets', async ({ page }) => {
   // The same "tonight" whenever this is recorded.
   await page.clock.setFixedTime(new Date('2027-01-08T16:00:00-06:00'))
-  await page.addInitScript((saved) => localStorage.setItem('zenithqueue.settings', saved), JSON.stringify(settings))
+  await page.addInitScript(setUp, JSON.stringify(settings))
   await page.goto('/#tonight')
   const link = page.getByRole('link', { name: 'Targets' })
   await expect(link).toBeVisible()
@@ -29,15 +35,16 @@ test('targets', async ({ page }) => {
 
   await record(page, 'targets', async () => {
     await click(page, link)
-    await caption(page, 'What is clear of your trees tonight')
-    await caption(page, 'Each bar runs from dusk to dawn')
-    await page.mouse.wheel(0, 420)
-    await caption(page, 'Mosaic: too big for one picture with this scope')
-    await page.mouse.wheel(0, -420)
+    await caption(page, 'Clear of your trees and the moon, best first')
+    // Far enough that the caption covers none of the parts.
+    await page.mouse.wheel(0, 200)
+    await click(page, page.getByRole('button', { name: /^Score/ }).first())
+    await caption(page, 'Tap a score to see its five parts')
+    await click(page, page.getByRole('button', { name: /^Score/ }).first())
+    await page.mouse.wheel(0, -200)
     await caption(page, 'Choose the other scope')
     await click(page, page.getByText('FLT 91 + 0.8x'))
-    await page.mouse.wheel(0, 420)
-    await caption(page, 'It fits in this wider frame')
+    await caption(page, 'Each scope has its own order')
     await page.waitForTimeout(800)
   })
 
@@ -47,20 +54,20 @@ test('targets', async ({ page }) => {
 
 test('target-detail', async ({ page }) => {
   // Taller, so the captions sit below the chart without any scrolling.
-  await page.setViewportSize({ width: 390, height: 740 })
+  await page.setViewportSize({ width: 390, height: 720 })
   await page.clock.setFixedTime(new Date('2027-01-08T16:00:00-06:00'))
-  await page.addInitScript((saved) => localStorage.setItem('zenithqueue.settings', saved), JSON.stringify(settings))
+  await page.addInitScript(setUp, JSON.stringify(settings))
   await page.goto('/#targets')
   const name = page.getByRole('link', { name: 'Jellyfish Nebula' })
   await name.evaluate((link) => link.scrollIntoView({ block: 'center' }))
   const chart = page.getByRole('img', { name: /Altitude of/ })
 
   await record(page, 'target-detail', async () => {
-    await caption(page, 'Tap a target to see why its window ends')
+    await caption(page, 'Tap a target to see its night')
     await click(page, name)
     await expect(chart).toBeVisible()
     // Clear of the chart, and high enough that the caption covers none of it.
-    await page.mouse.move(370, 90, { steps: 10 })
+    await page.mouse.move(370, 90, { steps: 4 })
     await caption(page, 'Green is the trees in its direction')
     await caption(page, 'Thick orange is clear, until it meets the trees')
   })
