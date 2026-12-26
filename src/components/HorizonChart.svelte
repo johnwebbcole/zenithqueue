@@ -1,25 +1,38 @@
 <script>
   import { treeAltitude } from '../core/horizon.js'
+  import { horizonLayout } from '../core/horizonChart.js'
 
   /** @type {{ points: import('../core/horizon.js').HorizonPoint[] }} */
   let { points } = $props()
 
-  const compass = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW', 'N']
+  // Drawn at the size it is shown, so the labels stay readable on a phone.
+  let width = $state(770)
+
+  const layout = $derived(horizonLayout(width))
+  const y = (/** @type {number} */ alt) => layout.plotHeight - (alt * layout.plotHeight) / 90
+
   const trees = $derived.by(() => {
-    const line = Array.from({ length: 361 }, (_, az) => `${az * 2},${180 - treeAltitude(points, az) * 2}`)
-    return `0,180 ${line.join(' ')} 720,180`
+    const { plotWidth, plotHeight } = layout
+    const line = Array.from({ length: 361 }, (_, az) => `${(az * plotWidth) / 360},${y(treeAltitude(points, az))}`)
+    return `0,${plotHeight} ${line.join(' ')} ${plotWidth},${plotHeight}`
   })
 </script>
 
-<svg viewBox="-34 -8 770 214" role="img" aria-label="Height of the trees in each compass direction">
-  {#each [0, 30, 60, 90] as alt (alt)}
-    <g>
-      <line x1="0" x2="720" y1={180 - alt * 2} y2={180 - alt * 2} class="grid" />
-      <text x="-6" y={184 - alt * 2} text-anchor="end">{alt}°</text>
-    </g>
-  {/each}
-  <polygon points={trees} class="trees" />
-  {#each compass as name, i (i)}
-    <text x={i * 90} y="200" text-anchor="middle">{name}</text>
-  {/each}
-</svg>
+<div bind:clientWidth={width}>
+  <svg
+    viewBox="-34 -8 {layout.viewWidth} {layout.plotHeight + 34}"
+    role="img"
+    aria-label="Height of the trees in each compass direction"
+  >
+    {#each [0, 30, 60, 90] as alt (alt)}
+      <g>
+        <line x1="0" x2={layout.plotWidth} y1={y(alt)} y2={y(alt)} class="grid" />
+        <text x="-6" y={y(alt) + 4} text-anchor="end">{alt}°</text>
+      </g>
+    {/each}
+    <polygon points={trees} class="trees" />
+    {#each layout.compass as { name, x } (x)}
+      <text {x} y={layout.plotHeight + 20} text-anchor="middle">{name}</text>
+    {/each}
+  </svg>
+</div>
