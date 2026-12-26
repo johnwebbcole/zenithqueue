@@ -32,7 +32,7 @@ Keep only what needs the owner:
 4. **Work cut short:** an issue `in progress` with no pull request. Check for a `<number>-*` branch and say what is on it.
 5. **A finished phase:** an open milestone with no open issues. Its description says "Done when"; ask whether that is true in real use.
 6. **Open questions in the design** (`Q-nn`) that a ready issue cites.
-7. **Problems** the script printed.
+7. **Problems** the script printed, and any **finished work to check** after a decision changed.
 
 Issues labeled `owner` are not questions. List them, and leave asking to `/owner`.
 
@@ -59,6 +59,7 @@ Ask the questions in order with `AskUserQuestion`: your recommendation, the best
 | A decision | Comment on the issue that owns it: `**Decided YYYY-MM-DD:** <answer>. <reason, if given>`. If it settles or changes something in the design, update the Decisions table too, following "Design decisions" in `AGENTS.md`, then every issue the script reports. If it changes scope, edit the issue body to match. If it changes order, change the labels, milestone or blocked-by links that set the order. |
 | A phase is done | Close the milestone: `gh api -X PATCH repos/{owner}/{repo}/milestones/<number> -f state=closed` |
 | Phase not done | File what is missing as an issue in that milestone (steps under "New issues" in `/fix-issue`). |
+| Check finished work | Compare its code with the new decision. File a finding if it is wrong. Then cite the new ID in the closed issue. |
 | Fix the problems | Correct the labels, links, project rows, sections or citations named. |
 | Defer | Change nothing. It comes up again next time. |
 

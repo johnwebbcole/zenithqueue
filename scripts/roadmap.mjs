@@ -5,6 +5,7 @@
  *   node scripts/roadmap.mjs                       the whole list, in run order
  *   node scripts/roadmap.mjs --json                the same, as JSON
  *   node scripts/roadmap.mjs next [--skip=8,26]    the next ready issue (exit 5 when there is none)
+ *   node scripts/roadmap.mjs check [--base=origin/main]   what GitHub runs on a pull request (exit 1 on failure)
  *   node scripts/roadmap.mjs status 8 "In Progress"
  *   node scripts/roadmap.mjs add 27 [--after=9]    add to the project, by default last in its phase
  */
@@ -38,9 +39,12 @@ const NOTHING_READY = 5
  */
 /** @typedef {Issue & { state: State, status: string | null }} Task */
 
+/** @typedef {Pick<Issue, 'number' | 'body'>} ClosedIssue */
 /** @typedef {Map<string, boolean>} Decisions  every D- and Q- id in the design, and whether it is in force */
 
-const DESIGN = new URL('../zenithqueue-design.md', import.meta.url)
+const DESIGN_FILE = 'zenithqueue-design.md'
+const ROOT = new URL('../', import.meta.url)
+const RETIRED = /^(?:Replaced|Answered) by (D-\d+)?/
 /** The sections an issue needs before a model can build it, by `kind:` label. */
 const SECTIONS = {
   feature: ['Goal', 'Design', 'Interaction model', 'Builds on', 'Proposed approach', 'Out of scope', 'Testing', 'Effort'],
@@ -60,13 +64,52 @@ export function labelValue(issue, name) {
 }
 
 /**
+ * Each row of the design's decision tables: its id, and the text that must not change.
+ * That is a decision without its Section column, or a whole question.
+ * @param {string} design  the design document's text
+ * @returns {[id: string, text: string][]}
+ */
+function decisionRows(design) {
+  return [...design.matchAll(/^\| ([DQ]-\d+) \|(.*)$/gm)].map(([, id = '', rest = '']) => {
+    const cells = rest.split('|').map((cell) => cell.trim().replace(/\s+/g, ' '))
+    return [id, (id.startsWith('D') ? cells.slice(0, 1) : cells).join(' | ')]
+  })
+}
+
+/**
  * The decisions and open questions listed in the design's tables.
  * @param {string} design  the design document's text
  * @returns {Decisions}
  */
 export function readDecisions(design) {
-  const rows = design.matchAll(/^\| ([DQ]-\d+) \| (.*)$/gm)
-  return new Map([...rows].map(([, id = '', text = '']) => [id, !/^(Replaced|Answered) by /.test(text)]))
+  return new Map(decisionRows(design).map(([id, text]) => [id, !RETIRED.test(text)]))
+}
+
+/**
+ * Rows changed in a way that issues citing them would not notice.
+ * @param {string} before  the design as it was
+ * @param {string} after  the design now
+ * @returns {string[]}
+ */
+export function rewordedDecisions(before, after) {
+  const found = []
+  const rows = decisionRows(after)
+  const now = new Map(rows)
+  const inForce = readDecisions(after)
+  for (const id of now.keys())
+    if (rows.filter((row) => row[0] === id).length > 1) found.push(`${id} is used by more than one row`)
+  // Where an id is repeated, the first row is the original.
+  const first = new Map([...rows].reverse())
+  for (const [id, old] of decisionRows(before)) {
+    const text = first.get(id)
+    if (text === undefined) found.push(`${id} was removed. Mark it replaced instead`)
+    else if (text !== old) {
+      const by = RETIRED.test(old) ? undefined : RETIRED.exec(text)?.[1]
+      if (!by) found.push(`${id} was reworded. Restore it, and add a new ID for the change`)
+      else if (!inForce.get(by)) found.push(`${id} is replaced by ${by}, which is not in force`)
+    }
+  }
+  return found
 }
 
 /**
@@ -85,6 +128,55 @@ function sectionsOf(body) {
 }
 
 /**
+ * Decisions a text cites that are unknown or no longer in force.
+ * @param {string} body
+ * @param {Decisions} decisions
+ * @returns {string[]}
+ */
+function staleCitations(body, decisions) {
+  const found = []
+  for (const id of new Set(body.match(/\b[DQ]-\d+\b/g))) {
+    if (!decisions.has(id)) found.push(`cites ${id}, which is not in the design`)
+    else if (!decisions.get(id)) found.push(`cites ${id}, which has been replaced or answered`)
+  }
+  return found
+}
+
+/**
+ * Closed issues whose code may follow a decision that has since changed.
+ * @param {ClosedIssue[]} closed
+ * @param {Decisions} decisions
+ * @returns {string[]}
+ */
+export function finishedWork(closed, decisions) {
+  return closed.flatMap(({ number, body }) => staleCitations(body, decisions).map((s) => `#${number} ${s}`))
+}
+
+/**
+ * What a change to the design does to its decisions and the issues citing them. It fails only for
+ * what the change caused, so one stale issue can't block every pull request.
+ * @param {string} before  the design without the change
+ * @param {string} after  the design with it
+ * @param {Issue[]} issues  open issues
+ * @param {ClosedIssue[]} closed
+ * @returns {{ failures: string[], warnings: string[] }}
+ */
+export function checkDecisions(before, after, issues, closed) {
+  const [was, now] = [readDecisions(before), readDecisions(after)]
+  const failures = rewordedDecisions(before, after)
+  /** @type {string[]} */
+  const warnings = []
+  for (const issue of issues) {
+    const already = missingDetail(issue, was)
+    for (const lack of missingDetail(issue, now))
+      (already.includes(lack) ? warnings : failures).push(`#${issue.number} ${lack}`)
+  }
+  for (const line of finishedWork(closed, now))
+    warnings.push(`${line.replace(' cites', ' is finished, but cites')}. Check the code`)
+  return { failures, warnings }
+}
+
+/**
  * What an issue lacks before it can be built without contradicting the design.
  * Owner and deferred issues aren't built, so they only need their citations to be current.
  * @param {Issue} issue
@@ -100,10 +192,7 @@ export function missingDetail(issue, decisions) {
     if (sections.get('Design') && !/\bD-\d+\b/.test(sections.get('Design') ?? ''))
       found.push('cites no decision in its "Design" section')
   }
-  for (const id of new Set(issue.body.match(/\b[DQ]-\d+\b/g))) {
-    if (!decisions.has(id)) found.push(`cites ${id}, which is not in the design`)
-    else if (!decisions.get(id)) found.push(`cites ${id}, which has been replaced or answered`)
-  }
+  found.push(...staleCitations(issue.body, decisions))
   return found
 }
 
@@ -242,6 +331,41 @@ function readIssues() {
     }))
 }
 
+/** @returns {ClosedIssue[]} every issue that was finished, not dropped */
+function readClosed() {
+  const query = `query($endCursor: String) { repository(owner: "${OWNER}", name: "${REPO}") {
+    issues(first: 100, after: $endCursor, states: CLOSED) { pageInfo { hasNextPage endCursor }
+      nodes { number body stateReason } } } }`
+  return pages(query)
+    .flatMap((data) => data.repository.issues.nodes)
+    .filter((/** @type {any} */ n) => n.stateReason === 'COMPLETED')
+}
+
+/** @returns {string} the design in the working copy */
+const readDesign = () => readFileSync(new URL(DESIGN_FILE, ROOT), 'utf8')
+
+/**
+ * The design where this branch left the base, so a branch that is only behind isn't blamed.
+ * @param {string} base
+ * @returns {string}
+ */
+function readBaseDesign(base) {
+  /** @param {string[]} args */
+  const git = (args) => execFileSync('git', args, { cwd: ROOT, encoding: 'utf8' })
+  return git(['show', `${git(['merge-base', 'HEAD', base]).trim()}:${DESIGN_FILE}`])
+}
+
+/** @param {string} base */
+function check(base) {
+  const { failures, warnings } = checkDecisions(readBaseDesign(base), readDesign(), readIssues(), readClosed())
+  // GitHub shows lines that start this way on the pull request.
+  const mark = (/** @type {string} */ level) => (process.env.GITHUB_ACTIONS ? `::${level}::` : `${level}: `)
+  for (const line of warnings) console.log(mark('warning') + line)
+  for (const line of failures) console.log(mark('error') + line)
+  console.log(failures.length ? 'See "To change a decision" in the design' : 'The decisions and issues agree')
+  if (failures.length) process.exitCode = 1
+}
+
 /** @returns {Item[]} every issue in the project, in board order */
 function readItems() {
   const query = `query($endCursor: String) { user(login: "${OWNER}") { projectV2(number: ${PROJECT}) {
@@ -331,11 +455,14 @@ function main(argv) {
     const after = flag('after')
     return addToProject(Number(target), after ? Number(after) : undefined)
   }
-  if (command && command !== 'next') throw new Error('Usage: roadmap.mjs [next | status <n> <status> | add <n>]')
+  const base = flag('base') ?? 'origin/main'
+  if (command === 'check') return check(base)
+  if (command && command !== 'next') throw new Error('Usage: roadmap.mjs [next | check | status <n> <status> | add <n>]')
 
   const issues = readIssues()
   const items = readItems()
-  const decisions = readDecisions(readFileSync(DESIGN, 'utf8'))
+  const design = readDesign()
+  const decisions = readDecisions(design)
   const tasks = runOrder(issues, items, decisions)
   if (command === 'next') {
     const skip = (flag('skip') ?? '').split(',').map(Number)
@@ -344,12 +471,14 @@ function main(argv) {
     if (!next) process.exitCode = NOTHING_READY
     return
   }
-  const wrong = problems(issues, items, decisions)
-  if (argv.includes('--json')) return console.log(JSON.stringify({ tasks, problems: wrong }, null, 2))
+  const wrong = [...rewordedDecisions(readBaseDesign(base), design), ...problems(issues, items, decisions)]
+  const finished = finishedWork(readClosed(), decisions)
+  if (argv.includes('--json')) return console.log(JSON.stringify({ tasks, problems: wrong, finished }, null, 2))
   for (const title of new Set(tasks.map((t) => t.milestone?.title ?? 'No milestone'))) {
     console.log(title)
     for (const t of tasks) if ((t.milestone?.title ?? 'No milestone') === title) console.log(describe(t))
   }
+  if (finished.length) console.log(`Finished work to check\n  ${finished.join('\n  ')}`)
   console.log(wrong.length ? `Problems\n  ${wrong.join('\n  ')}` : 'No problems found')
 }
 

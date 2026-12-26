@@ -329,7 +329,7 @@ That last check could save work. The planner is open source under the MIT licens
 
 This register is the authority on what is settled. The sections above explain the reasons. Issues cite these IDs, and `node scripts/roadmap.mjs` reports an issue that cites an ID that is missing or no longer in force.
 
-**To change a decision:** never edit what a row means. Add a row with the next ID, change the old row's text to `Replaced by D-nn`, and correct the section above. Then update every issue the script reports. Only the owner changes a decision.
+**To change a decision:** never edit what a row means. Add a row with the next ID, change the old row's text to `Replaced by D-nn`, and correct the section above. Then update every issue the script reports, and check the finished work it lists. Only the owner changes a decision. Every pull request is checked for reworded rows.
 
 | ID | Decision | Section |
 | --- | --- | --- |

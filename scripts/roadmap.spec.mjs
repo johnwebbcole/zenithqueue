@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import { missingDetail, placeAfter, problems, readDecisions, runOrder, stateOf } from './roadmap.mjs'
+import {
+  checkDecisions,
+  finishedWork,
+  missingDetail,
+  placeAfter,
+  problems,
+  readDecisions,
+  rewordedDecisions,
+  runOrder,
+  stateOf,
+} from './roadmap.mjs'
 
 /** @typedef {import('./roadmap.mjs').Issue} Issue */
 /** @typedef {import('./roadmap.mjs').Item} Item */
@@ -152,5 +162,78 @@ describe('placeAfter', () => {
   it('puts an issue with no phase at the end, and never after itself', () => {
     expect(placeAfter(items, 9, null)?.number).toBe(3)
     expect(placeAfter(items, 2, 1)?.number).toBe(1)
+  })
+})
+
+const BEFORE = `
+| D-1 | At least 90 minutes. | Targets |
+| D-2 | Replaced by D-1. | Targets |
+| D-3 | Free. | Release |
+| Q-1 | Which store? | Keep localStorage. |
+`
+/**
+ * The design after replacing one piece of text.
+ * @param {string} from
+ * @param {string} to
+ */
+const changed = (from, to) => {
+  if (!BEFORE.includes(from)) throw new Error(`no "${from}"`)
+  return BEFORE.replace(from, to)
+}
+const REPLACED = changed('At least 90 minutes. | Targets |', 'Replaced by D-4. | Targets |\n| D-4 | At least 60 minutes. | Targets |')
+
+describe('rewordedDecisions', () => {
+  it.each([
+    ['nothing changed', BEFORE],
+    ['a row was added', `${BEFORE}| D-4 | Works offline. | Architecture |\n`],
+    ['a decision was properly replaced', REPLACED],
+    ['a question was answered', changed('Which store? | Keep localStorage.', 'Answered by D-3. |')],
+    ['only the section or the spacing changed', changed('90 minutes. | Targets', '90  minutes.  | How targets are chosen')],
+  ])('accepts it when %s', (_, after) => {
+    expect(rewordedDecisions(BEFORE, after)).toEqual([])
+  })
+
+  it.each([
+    ['reworded', changed('90', '60'), 'D-1 was reworded. Restore it, and add a new ID for the change'],
+    ['removed', changed('| D-3 | Free. | Release |\n', ''), 'D-3 was removed. Mark it replaced instead'],
+    ['used twice', `${BEFORE}| D-3 | Paid. | Release |\n`, 'D-3 is used by more than one row'],
+    ['replaced by a missing one', changed('At least 90 minutes.', 'Replaced by D-9.'), 'D-1 is replaced by D-9, which is not in force'],
+    ['replaced by an old one', changed('At least 90 minutes.', 'Replaced by D-2.'), 'D-1 is replaced by D-2, which is not in force'],
+    ['replaced by itself', changed('At least 90 minutes.', 'Replaced by D-1.'), 'D-1 is replaced by D-1, which is not in force'],
+    ['brought back', changed('Replaced by D-1.', 'At least 45 minutes.'), 'D-2 was reworded. Restore it, and add a new ID for the change'],
+    ['given a new "until answered"', changed('Keep localStorage.', 'Use IndexedDB.'), 'Q-1 was reworded. Restore it, and add a new ID for the change'],
+  ])('reports a row that was %s', (_, after, message) => {
+    expect(rewordedDecisions(BEFORE, after)).toEqual([message])
+  })
+})
+
+describe('finishedWork', () => {
+  it('lists closed issues built on a decision no longer in force', () => {
+    const closed = [
+      { number: 1, body: 'Follows D-1 and D-3.' },
+      { number: 2, body: 'Follows D-2, and D-2 again.' },
+      { number: 3, body: 'Cites nothing.' },
+    ]
+    expect(finishedWork(closed, decisions)).toEqual(['#2 cites D-2, which has been replaced or answered'])
+  })
+})
+
+describe('checkDecisions', () => {
+  it('fails for what the change caused, and only warns about the rest', () => {
+    const issues = [issue(7), issue(8, { body: BODY.replace('D-1', 'D-2') })]
+    expect(checkDecisions(BEFORE, REPLACED, issues, [{ number: 6, body: 'Follows D-1.' }])).toEqual({
+      failures: [
+        '#7 cites D-1, which has been replaced or answered',
+        '#8 cites D-1, which has been replaced or answered',
+      ],
+      warnings: [
+        '#8 cites D-2, which has been replaced or answered',
+        '#6 is finished, but cites D-1, which has been replaced or answered. Check the code',
+      ],
+    })
+  })
+
+  it('passes a change that leaves the decisions alone', () => {
+    expect(checkDecisions(BEFORE, BEFORE, [issue(7)], [])).toEqual({ failures: [], warnings: [] })
   })
 })
