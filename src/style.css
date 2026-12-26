@@ -163,6 +163,13 @@ button.button:disabled {
   flex-wrap: wrap;
   gap: 8px;
 }
+.ask {
+  margin-top: 12px;
+  padding: 0 12px 12px;
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  overflow-wrap: anywhere;
+}
 .button input {
   position: absolute;
   opacity: 0;

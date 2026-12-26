@@ -13,16 +13,22 @@ const now = new Date('2027-01-08T12:00:00Z')
 
 const settings = {
   site: { name: 'Chicago', lat: 41.88, lon: -87.63, elevM: 182, tz: 'America/Chicago' },
-  horizon: {
-    name: 'Made-up trees',
-    points: [
-      { az: 0, alt: 10 },
-      { az: 180, alt: 25.5 },
-    ],
-  },
+  horizons: [
+    {
+      id: 'mask-1',
+      name: 'Made-up trees',
+      points: [
+        { az: 0, alt: 10 },
+        { az: 180, alt: 25.5 },
+      ],
+    },
+    { id: 'mask-2', name: 'Bare trees', points: [{ az: 0, alt: 5 }] },
+  ],
+  horizonId: 'mask-2',
 }
+const mask = /** @type {import('./settings.js').Mask} */ (settings.horizons[0])
 
-const empty = { site: null, horizon: null }
+const empty = { site: null, horizons: [], horizonId: null }
 
 /** @param {Record<string, string>} [items] */
 const memoryStore = (items = {}) => ({
@@ -47,12 +53,29 @@ test('empty settings survive a round trip', () => {
 })
 
 test('keeps a field this version does not know', () => {
-  const later = { ...settings, horizons: [{ name: 'Winter' }] }
+  const later = { ...settings, gear: [{ name: 'New scope' }] }
   expect(fromBackup(toBackup(later, now)).settings).toEqual(later)
 })
 
+test('writes format 2, which an app that knows one tree line refuses', () => {
+  expect(JSON.parse(toBackup(settings, now)).format).toBe(2)
+})
+
+test('restores a format 1 file, with its tree line as the only mask', () => {
+  const old = { site: settings.site, horizon: { name: mask.name, points: mask.points } }
+  expect(fromBackup(file({ format: 1, settings: old })).settings).toEqual({
+    site: settings.site,
+    horizons: [mask],
+    horizonId: 'mask-1',
+  })
+})
+
+test('restores a format 1 file with nothing set', () => {
+  expect(fromBackup(file({ format: 1, settings: { site: null, horizon: null } })).settings).toEqual(empty)
+})
+
 test('rejects a file from a newer version, and says to update', () => {
-  const result = fromBackup(file({ format: 2 }))
+  const result = fromBackup(file({ format: 3 }))
   expect(result.settings).toBeNull()
   expect(result.error).toMatch(/newer version/)
 })
@@ -75,12 +98,15 @@ test.each([
   ['a latitude out of range', { settings: { ...settings, site: { ...settings.site, lat: 91 } } }],
   ['a site with text for a number', { settings: { ...settings, site: { ...settings.site, lon: '1' } } }],
   ['an unknown time zone', { settings: { ...settings, site: { ...settings.site, tz: 'Moon/Base' } } }],
-  ['a tree line with no points', { settings: { ...settings, horizon: { name: 'x', points: [] } } }],
-  ['a tree line with a bad point', { settings: { ...settings, horizon: { name: 'x', points: [{ az: 0 }] } } }],
-  [
-    'a tree line out of order',
-    { settings: { ...settings, horizon: { name: 'x', points: [{ az: 90, alt: 1 }, { az: 0, alt: 1 }] } } },
-  ],
+  ['a tree line with no points', { settings: { horizon: { name: 'x', points: [] } } }],
+  ['a tree line with a bad point', { settings: { horizon: { name: 'x', points: [{ az: 0 }] } } }],
+  ['a tree line out of order', { settings: { horizon: { name: 'x', points: [{ az: 90, alt: 1 }, { az: 0, alt: 1 }] } } }],
+  ['masks that are not a list', { settings: { ...settings, horizons: {} } }],
+  ['a mask with no points', { settings: { ...settings, horizons: [{ ...mask, points: [] }] } }],
+  ['a mask with no name', { settings: { ...settings, horizons: [{ ...mask, name: ' ' }] } }],
+  ['a mask with no id', { settings: { ...settings, horizons: [{ name: 'x', points: mask.points }] } }],
+  ['two masks with one id', { settings: { ...settings, horizons: [mask, mask] } }],
+  ['a choice of a mask it lacks', { settings: { ...settings, horizonId: 'mask-9' } }],
 ])('rejects a damaged backup with %s', (_, changes) => {
   const result = fromBackup(file(changes))
   expect(result.settings).toBeNull()
@@ -94,7 +120,7 @@ test('names the file for the day on this device, with an ending git ignores', ()
 test('there is something to export once anything is saved', () => {
   expect(hasSettings(empty)).toBe(false)
   expect(hasSettings({ ...empty, site: settings.site })).toBe(true)
-  expect(hasSettings({ ...empty, horizon: settings.horizon })).toBe(true)
+  expect(hasSettings({ ...empty, horizons: settings.horizons })).toBe(true)
 })
 
 test('is backed up until the settings change', () => {
@@ -104,7 +130,15 @@ test('is backed up until the settings change', () => {
   const record = loadBackupRecord(store)
   expect(record?.exported).toBe(now.toISOString())
   expect(isBackedUp(record, settings)).toBe(true)
-  expect(isBackedUp(record, { ...settings, horizon: null })).toBe(false)
+  expect(isBackedUp(record, { ...settings, horizonId: 'mask-1' })).toBe(false)
+})
+
+test('a backup recorded before masks had a list still counts after the upgrade', () => {
+  const old = { site: settings.site, horizon: { name: mask.name, points: mask.points } }
+  const record = { exported: now.toISOString(), settings: JSON.stringify(old) }
+  expect(isBackedUp(record, { site: settings.site, horizons: [mask], horizonId: 'mask-1' })).toBe(true)
+  expect(isBackedUp(record, settings)).toBe(false)
+  expect(isBackedUp({ ...record, settings: '{oops' }, settings)).toBe(false)
 })
 
 test('a damaged backup record counts as never backed up', () => {

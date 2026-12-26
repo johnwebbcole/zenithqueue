@@ -37,7 +37,7 @@ test('import-mask', async ({ page }) => {
     await click(page, link)
     await caption(page, 'Choose the file you shared from Observer Pro')
     await chooseFile(page, page.getByText('Import mask'), mask)
-    await expect(page.getByRole('heading', { name: 'Example yard' })).toBeVisible()
+    await expect(page.getByRole('radio', { name: 'Example yard' })).toBeChecked()
     await caption(page, 'Green is trees: north at both ends, south in the middle')
     await page.waitForTimeout(800)
   })
@@ -64,11 +64,42 @@ test.describe('on a phone', () => {
       await page.waitForTimeout(800)
       await caption(page, 'Choose the .hzn file instead')
       await chooseFile(page, page.getByText('Import mask'), mask)
-      await expect(page.getByRole('heading', { name: 'Example yard' })).toBeVisible()
+      await expect(page.getByRole('radio', { name: 'Example yard' })).toBeChecked()
       await caption(page, 'Imported')
     })
 
     await expect(page.getByRole('alert')).toHaveCount(0)
+  })
+
+  test('switch-masks', async ({ page }) => {
+    await page.goto('/#setup')
+    await chooseFile(page, page.getByText('Import mask'), mask)
+    // The same made-up trees at under half the height, as if the leaves were down.
+    const bare = exampleHzn()
+      .toString()
+      .split('\n')
+      .map((line) => line.split(',').map(Number))
+      .map(([az = 0, alt = 0]) => `${az},${(alt * 0.4).toFixed(2)}`)
+      .join('\n')
+    // Start at the tree line section, with room below it for the captions.
+    await page.addStyleTag({ content: 'main { padding-bottom: 640px }' })
+    await page.getByRole('heading', { name: 'Tree line' }).evaluate((heading) => heading.scrollIntoView())
+
+    await record(page, 'switch-masks', async () => {
+      await caption(page, 'Import a second mask')
+      await chooseFile(page, page.getByText('Import mask'), {
+        name: 'Bare branches.hzn',
+        mimeType: 'text/plain',
+        buffer: Buffer.from(bare),
+      })
+      await expect(page.getByRole('radio', { name: 'Bare branches' })).toBeChecked()
+      await caption(page, 'Both are kept, and the new one is in use')
+      await click(page, page.getByRole('radio', { name: 'Example yard' }))
+      await caption(page, 'Choose the one for tonight')
+      await click(page, page.getByRole('link', { name: 'Tonight' }))
+      await expect(page.getByRole('link', { name: 'Example yard' })).toBeVisible()
+      await caption(page, 'Tonight names the tree line in use')
+    })
   })
 
   test('backup', async ({ page }) => {
@@ -79,7 +110,8 @@ test.describe('on a phone', () => {
       .split('\n')
       .map((line) => line.split(',').map(Number))
       .map(([az, alt]) => ({ az, alt }))
-    const saved = JSON.stringify({ site, horizon: { name: 'Example yard', points } })
+    const horizons = [{ id: 'mask-1', name: 'Example yard', points }]
+    const saved = JSON.stringify({ site, horizons, horizonId: 'mask-1' })
     await page.addInitScript((text) => localStorage.setItem('zenithqueue.settings', text), saved)
     await page.goto('/#setup')
     const exportButton = page.locator('section').getByRole('button', { name: 'Export settings' })

@@ -11,7 +11,9 @@ import { parseSite, siteFields } from './site.js'
 /** @typedef {{ settings: Settings, exported: string, error: null } | { settings: null, exported: null, error: string }} ReadBackup */
 
 const APP = 'zenithqueue'
-const FORMAT = 1
+// 2 keeps a list of tree lines. An app that reads only 1 would restore such a file without them,
+// so it is told to update instead. Format 1 files are upgraded by `toSettings`.
+const FORMAT = 2
 const RECORD_KEY = 'zenithqueue.backup'
 
 const NOT_A_BACKUP = 'This isn’t a ZenithQueue backup.'
@@ -52,6 +54,23 @@ function isHorizon(horizon) {
 }
 
 /**
+ * @param {unknown} horizons
+ * @param {unknown} chosen
+ */
+function isMaskList(horizons, chosen) {
+  if (!Array.isArray(horizons)) return false
+  const ids = new Set()
+  for (const mask of horizons) {
+    if (!isObject(mask) || !isHorizon(mask)) return false
+    const { id, name } = mask
+    if (typeof id !== 'string' || !id || ids.has(id)) return false
+    if (typeof name !== 'string' || !name.trim()) return false
+    ids.add(id)
+  }
+  return chosen === null || ids.has(chosen)
+}
+
+/**
  * @param {Settings} settings
  * @param {Date} now
  * @returns {string} the text of the backup file
@@ -79,8 +98,8 @@ export function fromBackup(text) {
   if (format > FORMAT) return reject(NEWER)
   if (typeof exported !== 'string' || Number.isNaN(Date.parse(exported))) return reject(DAMAGED)
   if (!isObject(settings)) return reject(DAMAGED)
-  const { site = null, horizon = null } = settings
-  if (!isSite(site) || !isHorizon(horizon)) return reject(DAMAGED)
+  const { site = null, horizon = null, horizons = [], horizonId = null } = settings
+  if (!isSite(site) || !isHorizon(horizon) || !isMaskList(horizons, horizonId)) return reject(DAMAGED)
   return { settings: toSettings(settings), exported, error: null }
 }
 
@@ -99,7 +118,7 @@ export function backupFileName(now) {
  * @returns {boolean} whether anything has been saved that a backup would keep
  */
 export function hasSettings(settings) {
-  return Object.values(settings).some((value) => value !== null)
+  return Object.values(settings).some((value) => (Array.isArray(value) ? value.length > 0 : value !== null))
 }
 
 /**
@@ -137,5 +156,12 @@ export function saveBackupRecord(store, settings, exported) {
  * @returns {boolean} whether the last backup holds these settings
  */
 export function isBackedUp(record, settings) {
-  return record?.settings === JSON.stringify(settings)
+  if (!record) return false
+  try {
+    // Both sides are upgraded, so a change of shape alone doesn't ask for a new backup.
+    const shape = (/** @type {unknown} */ value) => JSON.stringify(toSettings(value))
+    return shape(JSON.parse(record.settings)) === shape(settings)
+  } catch {
+    return false
+  }
 }
