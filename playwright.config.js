@@ -21,6 +21,8 @@ export default defineConfig({
     colorScheme: 'dark',
     locale: 'en-US',
     timezoneId: 'America/Chicago',
+    // The saved-for-offline line appears when saving finishes, so a recording would differ run to run.
+    serviceWorkers: 'block',
   },
   webServer: {
     command: `npx vite build && npx vite preview --port ${PORT} --strictPort`,

@@ -17,6 +17,8 @@ To check the production build, or what a new user sees with nothing set up:
 npm run build && npx vite preview     # no private data
 ```
 
+The production build installs a service worker that keeps serving the version it saved. After another build, choose **Reload** when the app offers it, or clear the site's data.
+
 ## Using it
 
 - Screens are hash routes: `#tonight`, `#targets`, `#next`, `#setup`.
