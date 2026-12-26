@@ -15,3 +15,9 @@ Backyard*
 # Exported settings hold the site and tree line. The second line catches renamed copies.
 *.zenithqueue.json
 zenithqueue-*.json
+
+# Preview maker: its Python environment, survey downloads and finished pack
+tools/previews/.venv/
+tools/previews/cache/
+tools/previews/pack/
+__pycache__/

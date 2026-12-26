@@ -23,6 +23,8 @@ npm test        # strict type check, then unit tests
 
 Both must pass before a commit. Some specs need a personal horizon file and skip themselves when it is absent.
 
+After changing `tools/previews/`, also run `npm run test:previews`. [Its README](tools/previews/README.md) says how to set up Python.
+
 ## Offline use
 
 `npm run build` writes `dist/sw.js`, a service worker made from `src/sw/worker.js` and the list of built files. It serves only those files. The dev server has none, so try it with `npm run build && npx vite preview`. After another build, the open app offers **Reload** instead of changing by itself.

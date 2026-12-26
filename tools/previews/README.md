@@ -1,0 +1,81 @@
+# Preview maker
+
+Draws each target as each filter on each scope would record it, and measures how bright the target is in each line. The result is a pack: a folder of WebP images and a `pack.json`.
+
+## Set up
+
+Needs Node 24 and Python 3.12 or later. From the repository's root:
+
+```sh
+python3 -m venv tools/previews/.venv
+tools/previews/.venv/bin/pip install -r tools/previews/requirements.txt
+```
+
+## Make the pack
+
+```sh
+npm run previews
+```
+
+The first run downloads about 400 images, one at a time with a pause between, and takes about 25 minutes. Later runs use the saved downloads and take about a minute. It prints its progress, and what it skipped and why.
+
+| Folder in `tools/previews/` | Holds |
+| --- | --- |
+| `pack/` | The finished pack |
+| `cache/downloads/` | One folder for each survey image, with the address it came from |
+| `cache/work/` | What each stage leaves for the next |
+
+Git ignores all three. Delete `cache/` to start afresh.
+
+### One stage, or a few targets
+
+```sh
+npm run previews -- fetch --only m76,ic1805
+```
+
+| Stage | What it does |
+| --- | --- |
+| `fetch` | Downloads each line, and a broadband image, for each scope |
+| `crop` | Cuts them to the scope's true frame, north up |
+| `measure` | Finds each line's brightness inside the target, above the sky |
+| `combine` | Turns lines into colors for each filter |
+| `write` | Replaces the pack with the targets named, so finish with a run for all of them |
+
+After changing a brightness scale in `light.py`, run `measure`, `combine` and `write` again. After changing a target, scope or filter, run everything.
+
+## What is in pack.json
+
+- `targets.<id>.previews`: the image for each `scope:filter`, such as `f4:l-extreme`. Two filters used together are joined with `+`, such as `f4:l-extreme+askar-d2`. A filter that blocks all light has none.
+- `targets.<id>.signal`: brightness from 0 to 1 for `ha`, `oiii` and `sii`. `rayleighs` holds the same before scaling.
+- `targets.<id>.fallback`: why a target has only broadband images. It then has no `signal`.
+- `images.<file>`: `narrowband` or `broadband`, with its size, source, credit and license.
+- `sources`, `notes` and `scale`: links for each source, how to read the pack, and the brightness scales.
+
+## How the images are made
+
+- **Colors:** each pair of lines goes to red, green and blue as the design's filter table says. Hb is estimated as a fixed share of Ha, because the survey has no Hb map.
+- **Brightness:** each line has one fixed curve for every target, so a faint target looks faint. Never adjust it to suit one image.
+- **Signal:** the mean inside the target's ellipse, less the sky around it. When a target has no angle on record, the brightest angle is used.
+- **Broadband:** L-Pro shows this. So does every filter for a target below −16° declination, where the narrowband survey stops, and for a small nebula that the survey removed as if it were a star, such as M57.
+
+The survey removes stars, along with nebulae smaller than about 30 arcseconds and some a little larger, resolves about 10 arcseconds, and can lose glows wider than about 3 degrees. Spots remain where bright stars were.
+
+## Sources
+
+| Source | Used for | License |
+| --- | --- | --- |
+| [Northern Sky Narrowband Survey](https://www.simg.de/nebulae3/dr0_2/) by Stefan Ziegenbalg | Ha, OIII and SII | [CC BY-NC-SA 4.0](https://www.simg.de/licensing.html) |
+| [Digitized Sky Survey](https://archive.stsci.edu/dss/copyright.html), colored by CDS | Broadband, except as below | CC BY-NC-SA 4.0. CDS marks its coloring [ODbL 1.0](https://alasky.cds.unistra.fr/MocServer/query?ID=CDS%2FP%2FDSS2%2Fcolor&get=record&fmt=ascii) |
+| [Pan-STARRS DR1](https://alasky.cds.unistra.fr/MocServer/query?ID=CDS%2FP%2FPanSTARRS%2FDR1%2Fcolor-i-r-g&get=record&fmt=ascii), colored by CDS | Broadband close-ups of small galaxies, clusters, planetary nebulae and supernova remnants | ODbL 1.0 |
+
+License pages were read on December 26, 2026. Images are cut out by the [CDS hips2fits service](https://alasky.cds.unistra.fr/hips-image-services/hips2fits). The pack isn't covered by this repository's MIT license: share each image under the license beside it in `pack.json`, with its credit. Two of the three allow only non-commercial use.
+
+To use another source, add a `Source` in `sources.py`. It must be one the design's table allows.
+
+## Tests
+
+```sh
+npm run test:previews
+```
+
+They use made-up images and go nowhere online. `npm test` doesn't run them, so it needs no Python.
