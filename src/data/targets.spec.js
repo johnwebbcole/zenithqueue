@@ -26,6 +26,10 @@ test('every target has a name, a sky position and a size with the long side firs
   expect(bad).toEqual([])
 })
 
+test('no target’s size is a guess', () => {
+  expect(TARGETS.filter((t) => t.sizeSource === 'estimated').map((t) => t.id)).toEqual([])
+})
+
 test.each([
   ['m1', 83.633, 22.014],
   ['ngc2237', 97.98, 4.94],

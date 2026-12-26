@@ -171,7 +171,7 @@
     70,
     6
    ],
-   "sizeSource": "estimated"
+   "sizeSource": "published"
   },
   {
    "id": "ngc6992",
@@ -307,10 +307,10 @@
    "ra": 324.74008,
    "dec": 57.48906,
    "sizeArcmin": [
-    170,
-    140
+    150,
+    130
    ],
-   "sizeSource": "estimated"
+   "sizeSource": "published"
   },
   {
    "id": "ic2177",
@@ -322,10 +322,10 @@
    "ra": 106.15379,
    "dec": -10.47106,
    "sizeArcmin": [
-    120,
-    40
+    150,
+    20
    ],
-   "sizeSource": "estimated"
+   "sizeSource": "published"
   },
   {
    "id": "ic405",
@@ -533,10 +533,10 @@
    "ra": 317.95,
    "dec": 59.95,
    "sizeArcmin": [
-    140,
-    100
+    150,
+    110
    ],
-   "sizeSource": "estimated"
+   "sizeSource": "published"
   },
   {
    "id": "sh2-155",
@@ -682,9 +682,9 @@
    "dec": 13.3,
    "sizeArcmin": [
     43,
-    31
+    26
    ],
-   "sizeSource": "estimated"
+   "sizeSource": "published"
   },
   {
    "id": "ngc891",
