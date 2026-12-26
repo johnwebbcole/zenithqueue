@@ -1,0 +1,62 @@
+import { render } from 'svelte/server'
+import { expect, test } from 'vitest'
+import { RIGS } from '../data/gear.js'
+import { TARGETS } from '../data/targets.js'
+import CopyPlan from './CopyPlan.svelte'
+
+const rig = /** @type {import('../core/gear.js').Rig} */ (RIGS[0])
+const at = (/** @type {string} */ time) => new Date(`2027-01-09T${time}:00Z`)
+const block = (/** @type {string} */ targetId, /** @type {string} */ start, /** @type {string} */ end) => ({
+  targetId,
+  filter: 'l-extreme',
+  start: at(start),
+  end: at(end),
+  endsBecause: /** @type {const} */ ('trees'),
+})
+
+/** A listed target, by whether it has an angle of its own. */
+const listed = (/** @type {boolean} */ angled) =>
+  /** @type {import('../core/target.js').Target} */ (TARGETS.find((t) => (t.angleDeg !== undefined) === angled))
+
+const first = listed(false)
+const galaxy = listed(true)
+
+/** The text on screen, with runs of white space closed up. */
+const text = (/** @type {import('../core/planner.js').Block[]} */ blocks, dropC = 0) => {
+  const props = { blocks, targets: TARGETS, rig, tz: 'America/Chicago', subSec: 300, dropC }
+  const body = render(CopyPlan, { props: { ...props, onsubsec: () => {}, ondrop: () => {} } }).body
+  return body.replace(/<!--.*?-->/g, '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ')
+}
+
+test('has a line for each block, with what paste can’t carry', () => {
+  const body = text([block(first.id, '01:00', '05:05'), block(galaxy.id, '05:05', '07:00')])
+  expect(body).toContain('Start the ASIAIR plan at 7:00 PM')
+  expect(body).toContain(first.names[0])
+  expect(body).toContain('Filter: Optolong L-eXtreme')
+  expect(body).toContain('300 s × 43 frames')
+  expect(body).toContain('Camera angle: not listed')
+  expect(body).toContain(`long side at ${galaxy.angleDeg}°`)
+  expect(body).not.toContain('Nothing is planned from')
+})
+
+test('offers each target’s coordinates once, however many turns it has', () => {
+  const body = text([
+    block(first.id, '01:00', '03:00'),
+    block(galaxy.id, '03:00', '05:00'),
+    block(first.id, '05:00', '07:00'),
+  ])
+  expect(body.match(/Copy coordinates/g)).toHaveLength(2)
+})
+
+test('warns of a wait, which frame counts don’t cover', () => {
+  const body = text([block(first.id, '01:00', '03:00'), block(galaxy.id, '03:40', '06:00')])
+  expect(body).toContain('Nothing is planned from 9:00 PM to 9:40 PM')
+})
+
+test('takes refocuses out of the counts when a drop is expected', () => {
+  expect(text([block(first.id, '01:00', '05:05')], 4)).toContain('300 s × 42 frames')
+})
+
+test('says ZWO has no part in it', () => {
+  expect(text([block(first.id, '01:00', '05:00')])).toContain('ZWO didn’t make or endorse')
+})

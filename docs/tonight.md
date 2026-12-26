@@ -58,6 +58,28 @@ The screen shows that scope only, with the hours of full dark, when the moon is 
 
 Tap a target's name for its [larger chart](targets.md#see-why-a-window-starts-and-ends). **Targets** also starts on the scope you chose.
 
+## Copy the plan to the ASIAIR
+
+![On a phone, a temperature drop of 8 is entered under the chosen scope's plan, "Copy plan" is tapped, and the checklist of filters and frame counts follows.](media/copy-plan.gif)
+
+After you choose a scope, **Copy to the ASIAIR** is under its plan. Run ZenithQueue and the ASIAIR app on the same phone or tablet, so they share the clipboard.
+
+1. Enter **Exposure length, seconds**. It starts at 300, is kept with your settings, and goes into a [backup](horizon-and-gear.md#back-up-and-restore).
+2. Enter **Temperature drop overnight, °C**: how far you expect it to cool while you image. It is kept for that date only, and 0 means none.
+3. Tap **Copy plan**. In the ASIAIR app, open a plan and use its import to paste.
+4. Start the ASIAIR plan at the time the **Checklist** gives, on your site's clock.
+5. For each line of the checklist, set the filter, exposure, number of frames and camera angle in the ASIAIR. Pasting brings only names and positions.
+
+For example, for downtown Chicago, choose January 8, 2027 and the FLT 91, then enter a drop of 8. The frame counts go down, to leave time for four refocus runs.
+
+The ASIAIR has no stop time for each target, so the number of frames is what moves it to the next one. A count allows 10 minutes of setup, 8% for dithering and downloads, and a 3-minute refocus for each full 2 °C of the drop. These are estimates, so watch the first nights. If the checklist says nothing is planned between two lines, the frame counts don't cover that wait: don't let the later target start early.
+
+The camera angle is listed only for targets that have one, which so far are galaxies. It is the direction of the target's long side, in degrees from north through east. Check it against what the ASIAIR reports after a plate solve.
+
+**Copy coordinates** copies one target's right ascension and declination (J2000) in plain words, to type by hand. If a button says **Couldn't copy**, the text appears selected below it: copy it from there. A browser refuses the clipboard on a page that isn't served over `https` or from `localhost`.
+
+ZenithQueue works with the ASIAIR app. ZWO didn't make or endorse it.
+
 ## If there is no plan
 
 | The screen says | What to do |
