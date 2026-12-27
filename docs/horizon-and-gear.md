@@ -150,6 +150,7 @@ How it counts:
 - A frame that appears in two places counts once.
 - A target is matched by any of its names, ignoring capitals, spaces and punctuation: `M 76`, `m76` and `NGC650` are one. A mosaic panel such as `M 42_1-1` isn't matched.
 - A file needs a `.fit`, `.fits` or `.fts` ending.
+- Hours are listed by the filter named in the FITS header. For a filter of your own, give it the same name in **Horizon** as in the camera's controller, with or without the maker's (the first word). Capitals, spaces and punctuation don't matter. The script knows only the example filters, so it prints your name as written, and the app lists those hours under your filter.
 
 | It says | What to do |
 | --- | --- |
