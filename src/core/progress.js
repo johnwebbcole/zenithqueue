@@ -379,6 +379,15 @@ export function progressByTarget(imported, goals = {}) {
 }
 
 /**
+ * @param {number} hours  collected so far
+ * @param {number} goalHours  more than `hours`
+ * @returns {number} what is left, to a tenth, rounded up
+ */
+export function hoursToGo(hours, goalHours) {
+  return Math.ceil((goalHours - hours) * 10 - 1e-6) / 10
+}
+
+/**
  * @param {number} hours
  * @returns {string} to a tenth, rounded down, such as 4.5
  */

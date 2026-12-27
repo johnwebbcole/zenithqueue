@@ -4,7 +4,7 @@ import { TARGETS } from '../data/targets.js'
 import { planNight } from './planner.js'
 import { nightOf, trackTarget } from './sky.js'
 import { clearTargets } from './tonight.js'
-import { moonUp, planForRig, planForRigs, planRows, planValue } from './tonightPlan.js'
+import { finishingWork, moonUp, planForRig, planForRigs, planRows, planValue } from './tonightPlan.js'
 
 // The real one, counted.
 vi.mock('./sky.js', async (importOriginal) => {
@@ -34,6 +34,49 @@ test('a plan is worth each score times its minutes after setup', () => {
   // 80 × (100 - 10) + 50 × (90 - 10)
   expect(planValue([block('a', 0, 100), block('b', 100, 190)], [candidate('a', 80), candidate('b', 50)])).toBe(11_200)
   expect(planValue([], [])).toBe(0)
+})
+
+describe('what nearly finished targets add to a plan', () => {
+  const near = (/** @type {string} */ id, /** @type {number} */ total, /** @type {number} */ hours, goalHours = 20) => ({
+    ...candidate(id, total),
+    target: /** @type {import('./target.js').Target} */ (/** @type {unknown} */ ({ id, names: [`Name ${id}`] })),
+    progress: { hours, goalHours },
+  })
+  // Each turn is 90 minutes after setup.
+  const blocks = [block('a', 0, 100), block('b', 100, 200)]
+
+  test('a quarter again of what shooting it is worth, naming the one that adds most', () => {
+    expect(finishingWork(blocks, [near('a', 80, 16), near('b', 50, 17)])).toEqual({
+      extra: 0.25 * (80 * 90 + 50 * 90),
+      nearlyDone: { name: 'Name a', hoursLeft: 4 },
+    })
+  })
+
+  test('counts no more time than it still needs, over all its turns', () => {
+    const twice = [block('a', 0, 100), block('a', 100, 200)]
+    expect(finishingWork(twice, [near('a', 80, 18)]).extra).toBe(0.25 * 80 * 120)
+  })
+
+  test('nothing far from its goal, finished, without a goal, or not planned', () => {
+    const none = { extra: 0 }
+    expect(finishingWork(blocks, [near('a', 80, 14.9), near('b', 50, 20)])).toEqual(none)
+    expect(finishingWork(blocks, [{ ...near('a', 80, 16), progress: { hours: 16 } }, candidate('b', 50)])).toEqual(none)
+    expect(finishingWork(blocks, [candidate('a', 80), near('unplanned', 90, 19)])).toEqual(none)
+    expect(finishingWork(blocks, [near('a', 80, 15)]).extra).toBeGreaterThan(0)
+  })
+
+  test('is worked out for a scope’s night, and changes neither its plan nor its value', () => {
+    const night = options('2027-01-08')
+    const without = planForRig(TARGETS, night)
+    const id = /** @type {Block} */ (without.blocks[0]).targetId
+    const plan = planForRig(TARGETS, { ...night, progress: { [id]: { hours: 8, goalHours: 10 } } })
+    expect(plan.blocks).toEqual(without.blocks)
+    expect(plan.value).toBe(without.value)
+    expect(plan.extra).toBeGreaterThan(0)
+    expect(plan.moonlessExtra).toBeGreaterThan(0)
+    expect(plan.nearlyDone?.hoursLeft).toBe(2)
+    expect(without).toMatchObject({ extra: 0, moonlessExtra: 0 })
+  })
 })
 
 test('one row for each target in the plan, in the order first shot', () => {

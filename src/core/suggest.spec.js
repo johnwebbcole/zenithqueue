@@ -123,3 +123,50 @@ describe('the sentence', () => {
     expect(line([plan(long, 7, { targets: 12 })])).toBe(`${long.name} tonight: 12 targets.`)
   })
 })
+
+describe('a nearly finished target (D-23)', () => {
+  const heart = { name: 'Heart Nebula', hoursLeft: 4 }
+  const equal = [plan(long, 1000, { extra: 200, moonlessExtra: 200, nearlyDone: heart }), plan(short, 1000)]
+  const line = (/** @type {PlanSummary[]} */ plans, /** @type {import('./suggest.js').Seeing} */ seeing = 'steady') => {
+    const suggestion = suggestRig(plans, seeing)
+    return suggestion && suggestionLine(suggestion, plans)
+  }
+
+  test('wins between otherwise equal nights, and the line gives its remaining hours', () => {
+    // Without it the tie would go to the coarser scope.
+    expect(suggestRig(equal, 'steady')).toEqual({ rigId: 'f10', reason: { kind: 'finishing', otherRigId: 'f4' } })
+    expect(line(equal)).toBe(`${long.name} tonight: three targets, because the Heart Nebula needs 4 more hours.`)
+  })
+
+  test('adds its hours to any other reason', () => {
+    const ahead = [plan(long, 2000, { extra: 200, nearlyDone: heart }), plan(short, 800)]
+    expect(line(ahead)).toBe(
+      `${long.name} tonight: three targets, a stronger night than with ${short.name}, ` +
+        'and the Heart Nebula needs 4 more hours.',
+    )
+    expect(line([ahead[0] ?? plan(long, 1)])).toBe(
+      `${long.name} tonight: three targets, and the Heart Nebula needs 4 more hours.`,
+    )
+  })
+
+  test('says nothing about one the suggested scope does not shoot', () => {
+    const other = [plan(long, 2000), plan(short, 800, { extra: 100, nearlyDone: heart })]
+    expect(line(other)).not.toContain('Heart')
+  })
+
+  test('counts toward the night without the moon too', () => {
+    const plans = [
+      plan(long, 500, { moonlessValue: 800, moonlessExtra: 200 }),
+      plan(short, 900, { moonlessValue: 900 }),
+    ]
+    expect(suggestRig(plans, 'steady')?.reason).toEqual({ kind: 'moon', otherRigId: 'f10' })
+  })
+
+  test('words one hour, part hours and names that take no article', () => {
+    const needs = (/** @type {string} */ name, /** @type {number} */ hoursLeft) =>
+      line([plan(long, 1, { extra: 1, nearlyDone: { name, hoursLeft } })])
+    expect(needs('M106', 1)).toContain('and M106 needs 1 more hour.')
+    expect(needs('Bode’s Galaxy', 0.5)).toContain('and Bode’s Galaxy needs 0.5 more hours.')
+    expect(needs('Leo Triplet', 2)).toContain('and the Leo Triplet needs 2 more hours.')
+  })
+})

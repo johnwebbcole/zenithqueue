@@ -1,5 +1,5 @@
 <script>
-  import { filterName, hoursText } from '../core/progress.js'
+  import { filterName, hoursText, hoursToGo } from '../core/progress.js'
   import { isGoal } from '../core/settings.js'
   import { FILTERS } from '../data/gear.js'
 
@@ -66,7 +66,7 @@
     {:else if total >= goal}
       Goal reached, so it no longer scores as unfinished.
     {:else}
-      {Math.ceil((goal - total) * 10 - 1e-6) / 10} h to go.
+      {hoursToGo(total, goal)} h to go.
     {/if}
   </p>
 </section>
