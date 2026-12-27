@@ -5,7 +5,7 @@
  *   node scripts/roadmap.mjs                       the whole list, in run order
  *   node scripts/roadmap.mjs --json                the same, as JSON
  *   node scripts/roadmap.mjs next [--skip=8,26]    the next ready issue (exit 5 when there is none)
- *   node scripts/roadmap.mjs check [--base=origin/main]   what GitHub runs on a pull request (exit 1 on failure)
+ *   node scripts/roadmap.mjs check [--base=origin/main]   what the pre-push hook runs (exit 1 on failure)
  *   node scripts/roadmap.mjs status 8 "In Progress"
  *   node scripts/roadmap.mjs add 27 [--after=9]    add to the project, by default last in its phase
  */
@@ -394,10 +394,8 @@ function readBaseDesign(base) {
 /** @param {string} base */
 function check(base) {
   const { failures, warnings } = checkDecisions(readBaseDesign(base), readDesign(), readIssues(), readClosed())
-  // GitHub shows lines that start this way on the pull request.
-  const mark = (/** @type {string} */ level) => (process.env.GITHUB_ACTIONS ? `::${level}::` : `${level}: `)
-  for (const line of warnings) console.log(mark('warning') + line)
-  for (const line of failures) console.log(mark('error') + line)
+  for (const line of warnings) console.log(`warning: ${line}`)
+  for (const line of failures) console.log(`error: ${line}`)
   console.log(failures.length ? 'See "To change a decision" in the design' : 'The decisions and issues agree')
   if (failures.length) process.exitCode = 1
 }
