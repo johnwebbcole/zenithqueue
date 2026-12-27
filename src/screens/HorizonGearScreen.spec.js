@@ -14,6 +14,10 @@ test('says Observer Pro has no part in it, where its files are imported (D-35)',
   expect(text()).toContain(disclaimer)
 })
 
+test('offers to draw a tree line when there is none', () => {
+  expect(text()).toContain('Start with an open horizon')
+})
+
 test('still says so once a tree line is imported', () => {
   settings.horizons = [{ id: 'a', name: 'Made up', points: [{ az: 0, alt: 10 }, { az: 180, alt: 20 }] }]
   settings.horizonId = 'a'
@@ -22,4 +26,9 @@ test('still says so once a tree line is imported', () => {
 
 test('links to the credits page at the bottom (D-35)', () => {
   expect(text().trim()).toMatch(/href="#credits">Credits and licenses<\/a><\/p>(<!--.*?-->|\s)*$/)
+})
+
+test('offers to edit the tree line in use, and not to draw another', () => {
+  expect(text()).toContain('aria-label="Edit Made up"')
+  expect(text()).not.toContain('Start with an open horizon')
 })

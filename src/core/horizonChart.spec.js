@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest'
-import { horizonLayout } from './horizonChart.js'
+import { describe, expect, it, test } from 'vitest'
+import { editorLayout, editorTicks, horizonLayout, outline, viewShowing } from './horizonChart.js'
 
 const names = (/** @type {number} */ width) => horizonLayout(width).compass.map(({ name }) => name)
 const eight = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW', 'N']
@@ -37,5 +37,59 @@ describe('horizonLayout', () => {
 
   it('still has a plot before the screen has a width', () => {
     expect(horizonLayout(0).plotWidth).toBeGreaterThan(0)
+  })
+})
+
+describe('editorLayout', () => {
+  test('shows about 90° at a time on a phone, and the whole circle on a laptop', () => {
+    expect(editorLayout(358)).toMatchObject({ span: 90, width: 358 })
+    expect(editorLayout(868).span).toBe(360)
+  })
+})
+
+describe('editorTicks', () => {
+  test('marks every 30° with compass names at the 45s, across north', () => {
+    expect(editorTicks(315, 90)).toEqual([
+      { offset: 0, label: 'NW' },
+      { offset: 15, label: '330°' },
+      { offset: 45, label: 'N' },
+      { offset: 75, label: '30°' },
+      { offset: 90, label: 'NE' },
+    ])
+  })
+  test('still marks them when a swipe leaves the view between whole degrees', () => {
+    const ticks = editorTicks(187.4, 90)
+    expect(ticks.map((t) => t.label)).toEqual(['210°', 'SW', '240°', 'W'])
+    expect(ticks[0]?.offset).toBeCloseTo(22.6, 9)
+  })
+  test('marks only the eight directions on the whole circle', () => {
+    expect(editorTicks(0, 360).map((t) => t.label)).toEqual(['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW', 'N'])
+  })
+})
+
+describe('outline', () => {
+  const points = [{ az: 0, alt: 10 }, { az: 90, alt: 20 }, { az: 90, alt: 40 }, { az: 180, alt: 30 }]
+
+  test('runs from one edge of the view to the other through every point in it, steps and all', () => {
+    expect(outline(points, 45, 90).map((p) => ({ ...p, alt: Math.round(p.alt * 100) / 100 }))).toEqual([
+      { offset: 0, alt: 15 },
+      { offset: 45, alt: 20 },
+      { offset: 45, alt: 40 },
+      { offset: 90, alt: 35 },
+    ])
+  })
+  test('joins the ends across north', () => {
+    const line = outline(points, 315, 90)
+    expect(line.map((p) => p.offset)).toEqual([0, 45, 90])
+    expect(line[1]?.alt).toBe(10)
+  })
+})
+
+describe('viewShowing', () => {
+  test('leaves the view alone while the direction is in it, and otherwise centers on it', () => {
+    expect(viewShowing(135, 90, 200)).toBe(135)
+    expect(viewShowing(315, 90, 10)).toBe(315)
+    expect(viewShowing(135, 90, 10)).toBe(325)
+    expect(viewShowing(0, 360, 200)).toBe(0)
   })
 })

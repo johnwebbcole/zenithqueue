@@ -3,6 +3,7 @@
   import BackupSection from '../components/BackupSection.svelte'
   import FilterList from '../components/FilterList.svelte'
   import HorizonChart from '../components/HorizonChart.svelte'
+  import HorizonEditor from '../components/HorizonEditor.svelte'
   import ImportHours from '../components/ImportHours.svelte'
   import MeasuredTimes from '../components/MeasuredTimes.svelte'
   import MaskList from '../components/MaskList.svelte'
@@ -10,7 +11,7 @@
   import SiteForm from '../components/SiteForm.svelte'
   import { hasSettings } from '../core/backup.js'
   import { filterUses, rigUses } from '../core/gearUses.js'
-  import { chooseHorizonFiles, horizonFromMask, parseHorizon } from '../core/horizon.js'
+  import { chooseHorizonFiles, horizonFromMask, openHorizon, parseHorizon } from '../core/horizon.js'
   import {
     addMask,
     findMask,
@@ -53,6 +54,34 @@
 
   /** @param {import('../core/settings.js').Settings} next */
   const change = (next) => Object.assign(settings, next)
+
+  /**
+   * The tree line being edited, as it was when editing began. A null id is one not saved yet.
+   * @type {{ id: string | null, name: string, points: import('../core/horizon.js').HorizonPoint[] } | null}
+   */
+  let editing = $state.raw(null)
+
+  /** @param {{ id: string | null, name: string, points: import('../core/horizon.js').HorizonPoint[] }} line */
+  function edit(line) {
+    editing = line
+    read = ''
+    error = ''
+    clash = null
+  }
+
+  /** @param {import('../core/horizon.js').HorizonPoint[] | null} points  null when nothing was changed */
+  function saveEdit(points) {
+    if (editing && points) {
+      const { id, name } = editing
+      // The mask can have gone, if a backup was restored meanwhile.
+      change(
+        settings.horizons.some((each) => each.id === id)
+          ? replaceMask(settings, /** @type {string} */ (id), points)
+          : addMask(settings, unusedName(settings, name), points),
+      )
+    }
+    editing = null
+  }
 
   function replaceExisting() {
     if (!clash) return
@@ -144,54 +173,77 @@
 
 <section>
   <h2>{settings.horizons.length > 1 ? 'Tree lines' : 'Tree line'}</h2>
-  {#if mask}
-    <MaskList
-      masks={settings.horizons}
-      chosenId={settings.horizonId}
-      onchoose={(id) => {
-        settings.horizonId = id
-        read = ''
-      }}
-      onrename={(id, name) => change(renameMask(settings, id, name))}
-      onremove={(id) => {
-        change(removeMask(settings, id))
-        read = ''
-      }}
+  {#if editing}
+    <p>Editing <strong>{editing.name}</strong>. Nothing changes until you save.</p>
+    <HorizonEditor
+      points={editing.points}
+      isNew={editing.id === null}
+      onsave={saveEdit}
+      oncancel={() => (editing = null)}
     />
-    <HorizonChart points={mask.points} />
-    {#if highest}
-      <p class="muted">Highest trees: {Math.round(highest.alt)}° at {Math.round(highest.az)}°</p>
-    {/if}
   {:else}
-    <p>Import your horizon from Observer Pro, Stellarium, N.I.N.A. or Telescopius.</p>
-  {/if}
-  <label class="button">
-    Import mask
-    <input type="file" accept=".hzn,.png,.txt,.hrz,.ini,.zip" multiple onchange={importMask} />
-  </label>
-  {#if read}<p role="status">{read}</p>{/if}
-  <p class="muted">
-    Reads Observer Pro, Stellarium, N.I.N.A. and Telescopius horizons. Observer Pro’s maker didn’t make or endorse
-    ZenithQueue.
-  </p>
-  {#if clash}
-    <div class="ask" role="group" aria-labelledby="clash-question">
-      <p id="clash-question">A mask named <strong>{clash.name}</strong> is already saved.</p>
-      <div class="actions">
-        <button type="button" class="button" onclick={replaceExisting}>Replace it</button>
-        <button type="button" class="button" onclick={keepBoth}>Keep both</button>
-        <button
-          type="button"
-          class="button"
-          onclick={() => {
-            clash = null
-            read = ''
-          }}>Cancel</button
-        >
+    {#if mask}
+      <MaskList
+        masks={settings.horizons}
+        chosenId={settings.horizonId}
+        onchoose={(id) => {
+          settings.horizonId = id
+          read = ''
+        }}
+        onrename={(id, name) => change(renameMask(settings, id, name))}
+        onremove={(id) => {
+          change(removeMask(settings, id))
+          read = ''
+        }}
+      />
+      <HorizonChart points={mask.points} />
+      <button
+        type="button"
+        class="button"
+        aria-label="Edit {mask.name}"
+        onclick={() => edit($state.snapshot(mask))}>Edit</button
+      >
+      {#if highest}
+        <p class="muted">Highest trees: {Math.round(highest.alt)}° at {Math.round(highest.az)}°</p>
+      {/if}
+    {:else}
+      <p>Import your horizon from Observer Pro, Stellarium, N.I.N.A. or Telescopius, or draw one here.</p>
+    {/if}
+    <label class="button">
+      Import mask
+      <input type="file" accept=".hzn,.png,.txt,.hrz,.ini,.zip" multiple onchange={importMask} />
+    </label>
+    {#if !mask}
+      <button
+        type="button"
+        class="button"
+        onclick={() => edit({ id: null, name: 'Tree line', points: openHorizon() })}>Start with an open horizon</button
+      >
+    {/if}
+    {#if read}<p role="status">{read}</p>{/if}
+    <p class="muted">
+      Reads Observer Pro, Stellarium, N.I.N.A. and Telescopius horizons. Observer Pro’s maker didn’t make or endorse
+      ZenithQueue.
+    </p>
+    {#if clash}
+      <div class="ask" role="group" aria-labelledby="clash-question">
+        <p id="clash-question">A mask named <strong>{clash.name}</strong> is already saved.</p>
+        <div class="actions">
+          <button type="button" class="button" onclick={replaceExisting}>Replace it</button>
+          <button type="button" class="button" onclick={keepBoth}>Keep both</button>
+          <button
+            type="button"
+            class="button"
+            onclick={() => {
+              clash = null
+              read = ''
+            }}>Cancel</button
+          >
+        </div>
       </div>
-    </div>
+    {/if}
+    {#if error}<p role="alert" class="error">{error}</p>{/if}
   {/if}
-  {#if error}<p role="alert" class="error">{error}</p>{/if}
 </section>
 
 <section>

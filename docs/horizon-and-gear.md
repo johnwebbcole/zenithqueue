@@ -1,6 +1,6 @@
 # Horizon and gear
 
-The **Horizon** screen holds your site, which is where you observe from, and your tree lines, also called masks: how high the trees reach in every direction from your imaging spot. It is also where you describe your [scopes, cameras and filters](#scopes-and-filters), imports the hours you have collected, and backs up your settings.
+The **Horizon** screen holds your site, which is where you observe from, and your tree lines, also called masks: how high the trees reach in every direction from your imaging spot. You can import one or [draw it yourself](#edit-or-draw-a-tree-line). It is also where you describe your [scopes, cameras and filters](#scopes-and-filters), imports the hours you have collected, and backs up your settings.
 
 ## Set your site
 
@@ -86,6 +86,23 @@ The chart draws the mask in use.
 - **Green** is trees. A target is hidden while it is inside the green.
 
 **Highest trees** gives the tallest point. In the example, "43° at 238°" means trees reach 43° above the horizon in the southwest. The second number is degrees clockwise from north, so east is 90°, south is 180° and west is 270°.
+
+## Edit or draw a tree line
+
+![On a phone, "Start with an open horizon" shows a flat chart. A point is dragged up to the trees, a tap on the line adds another, and Save puts the new tree line in the list.](media/edit-mask.gif)
+
+To correct a mask, choose **Edit** under its chart. With no mask yet, choose **Start with an open horizon** instead: it begins with no trees and a point every 45°. Set each height to the true top of the trees. Plans already keep targets 2° above it, so don't add a margin yourself.
+
+- **Move a point:** drag it. The line above the chart shows its direction, in degrees clockwise from north, and its height in degrees above the horizon. A point stops 1° short of the ones beside it.
+- **Add a point:** tap the line.
+- **Type it in:** enter **Direction** (0 to 360) and **Altitude** (0 to 90), then choose **Add point**, or **Set point** to change the selected one. For example, direction 135 and altitude 32 puts trees 32° high in the southeast.
+- **Remove a point:** select it, then choose **Remove point**. A mask keeps at least one.
+- **On a phone:** the chart shows 90° at a time. Swipe across it, or use the arrow buttons beside the degrees, to turn.
+- **With a keyboard:** press Tab to reach a point. Arrow keys move it by 1°, or 5° with Shift, and Delete removes it.
+
+**Undo** takes back the last change. **Save** keeps the tree line, and **Cancel** drops every change. Leaving the screen drops them too. A new mask is named "Tree line", and you can [rename](#keep-several-masks) it.
+
+A mask with more than 72 points, such as one with a point at every degree, has too many to drag. The editor shows fewer, within 0.5° of the original, and says how many. If you save a change, the mask keeps only those. If you change nothing, **Save** leaves the mask as it was.
 
 ## If the file won't import
 
