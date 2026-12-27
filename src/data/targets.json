@@ -1364,20 +1364,6 @@
    "sizeSource": "catalog"
   },
   {
-   "id": "ic2872",
-   "names": [
-    "IC 2872"
-   ],
-   "type": "emission",
-   "ra": 172.03346,
-   "dec": -62.98894,
-   "sizeArcmin": [
-    50,
-    50
-   ],
-   "sizeSource": "published"
-  },
-  {
    "id": "ic2944",
    "names": [
     "Running Chicken Nebula",
@@ -1470,7 +1456,7 @@
    "id": "ngc3576",
    "names": [
     "Statue of Liberty Nebula",
-    "NGC 3576"
+    "NGC 3576 and NGC 3603"
    ],
    "type": "emission",
    "ra": 168.6643,
@@ -1503,8 +1489,8 @@
     "NGC 6334"
    ],
    "type": "emission",
-   "ra": 260.0885,
-   "dec": -35.8499,
+   "ra": 260.20708,
+   "dec": -36.10272,
    "sizeArcmin": [
     50,
     25
@@ -2093,8 +2079,8 @@
     "Sh2-71"
    ],
    "type": "planetary",
-   "ra": 285.25042,
-   "dec": 2.15647,
+   "ra": 285.51137,
+   "dec": 2.15965,
    "sizeArcmin": [
     1.67,
     1.67

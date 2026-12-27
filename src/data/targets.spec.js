@@ -37,6 +37,8 @@ test.each([
   ['sh2-274', 112.261, 13.247],
   // Lynds 1965, LBN 1033: the wings, whose 150' also reaches the head (#57).
   ['ic2177', 106.589, -11.079],
+  // Sharpless and Frew agree. Acker’s catalog puts it 15' to the west.
+  ['sh2-71', 285.5, 2.16],
 ])('%s sits at its published position', (id, ra, dec) => {
   expect(target(id).ra).toBeCloseTo(ra, 1)
   expect(target(id).dec).toBeCloseTo(dec, 1)
