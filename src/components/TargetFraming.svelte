@@ -2,7 +2,7 @@
   import { astrobinSearch } from '../core/astrobin.js'
   import { frameCorners, normalizeAngle, suggestedAngle } from '../core/framing.js'
   import { frameArcmin, wheelOf } from '../core/gear.js'
-  import { creditsFor, previewFor } from '../core/pack.js'
+  import { coversTurns, creditsFor, previewFor } from '../core/pack.js'
   import { bestFilter } from '../core/score.js'
   import { FILTERS } from '../data/gear.js'
   import ImageCredits from './ImageCredits.svelte'
@@ -38,7 +38,7 @@
   let filterId = $derived(best?.id ?? wheel[0]?.id ?? '')
   const filter = $derived(wheel.find(({ id }) => id === filterId))
 
-  const preview = $derived(previewFor(pack, target.id, rig.id, filterId))
+  const preview = $derived(previewFor(pack, target.id, rig.id, filterId, sizes))
   const saved = $derived(!!preview && sizes.has(preview.file))
   const source = $derived(preview ? (pack?.sources[preview.image.source]?.name ?? preview.image.source) : '')
 
@@ -101,7 +101,7 @@
     />
     <p class="muted">
       North is up and east is left. The mark is the top of the frame.
-      {#if saved}The picture covers only the frame at 0°.{/if}
+      {#if saved && !coversTurns(preview?.image.covers, frame)}The picture covers only the frame at 0°.{/if}
     </p>
 
     <label class="field">

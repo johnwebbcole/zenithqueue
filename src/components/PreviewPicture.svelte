@@ -1,9 +1,11 @@
 <script>
+  import { pictureSize } from '../core/pack.js'
   import { readImage } from '../packStore.js'
 
   /**
    * One target in a scope's frame, or an empty box of that shape. The picture is read from this
-   * device once it comes near the screen, and is never cropped or brightened (D-28).
+   * device once it comes near the screen, and is never brightened (D-28). A picture that reaches
+   * past the frame shows only the frame, unless there is an overlay.
    * @type {{
    *   preview: ReturnType<typeof import('../core/pack.js').previewFor>,
    *   saved: boolean,
@@ -15,7 +17,7 @@
    * }}
    *
    * `saved` says the picture is on this device, `lacking` that the saved pack holds none for it,
-   * `source` names where it came from, and `frame` is the scope's width and height in any unit.
+   * `source` names where it came from, and `frame` is the scope's width and height in arcminutes.
    * With an `overlay`, the box is a square as wide as the frame's diagonal, so that the frame can be
    * turned over the picture. The overlay covers that square.
    */
@@ -25,9 +27,10 @@
 
   const file = $derived(saved ? preview?.file : undefined)
   const image = $derived(saved ? preview?.image : undefined)
-  const shape = $derived(
-    overlay ? '1' : image ? `${image.width} / ${image.height}` : `${frame[0]} / ${frame[1]}`,
-  )
+  const box = $derived(overlay ? /** @type {[number, number]} */ ([diagonal, diagonal]) : frame)
+  const size = $derived(pictureSize(image?.covers, frame, box))
+  // A saved picture that gets replaced by a wider one is read again.
+  const wide = $derived(!!image?.covers)
 
   let near = $state(false)
   let url = $state('')
@@ -45,6 +48,7 @@
   }
 
   $effect(() => {
+    void wide
     if (!near || !file) return
     let made = ''
     let wanted = true
@@ -63,14 +67,9 @@
 </script>
 
 <figure>
-  <div class="frame" style:aspect-ratio={shape} {@attach watch}>
+  <div class="frame" style:aspect-ratio="{box[0]} / {box[1]}" {@attach watch}>
     {#if url}
-      <img
-        src={url}
-        {alt}
-        style:width={overlay ? `${(100 * frame[0]) / diagonal}%` : undefined}
-        style:height={overlay ? `${(100 * frame[1]) / diagonal}%` : undefined}
-      />
+      <img src={url} {alt} style:width="{size.width}%" style:height="{size.height}%" />
     {:else if !image}
       <span class="muted">{lacking ? 'No preview' : 'Preview not saved'}</span>
     {/if}
@@ -96,10 +95,14 @@
     border: 1px solid var(--line);
     background: #000;
   }
+  /* Centered, and cut off by the box where it is larger. */
   img {
-    width: 100%;
-    height: 100%;
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    max-width: none;
     object-fit: contain;
+    transform: translate(-50%, -50%);
   }
   figcaption {
     font-size: 0.8rem;

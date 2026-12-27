@@ -11,6 +11,8 @@
  * @property {string} license
  * @property {number} width
  * @property {number} height
+ * @property {[number, number]} [covers]  the sky it spans, width and height in arcminutes. Without
+ *   it, the image is the scope's frame.
  * @property {number} [bytes]  added by whatever serves the pack
  */
 /**
@@ -54,15 +56,54 @@ export function toPack(value) {
  * @param {string} targetId
  * @param {string} rigId
  * @param {string} filterId
+ * @param {ReadonlyMap<string, number>} [sizes]  the size of each image saved
  * @returns {{ file: string, image: PackImage, fallback?: string } | null} null when the pack has no
  *   picture of that target through that scope and filter
  */
-export function previewFor(pack, targetId, rigId, filterId) {
+export function previewFor(pack, targetId, rigId, filterId, sizes) {
   const target = pack?.targets[targetId]
   const file = target?.previews[`${rigId}:${filterId}`]
-  const image = file === undefined ? undefined : pack?.images[file]
-  if (!file || !image) return null
+  const listed = file === undefined ? undefined : pack?.images[file]
+  if (!file || !listed) return null
+  const image = believed(listed, sizes?.get(file))
   return target?.fallback ? { file, image, fallback: target.fallback } : { file, image }
+}
+
+const isSpan = (/** @type {unknown} */ n) => typeof n === 'number' && Number.isFinite(n) && n > 0
+
+/**
+ * What the pack says of an image, less a coverage that can't be right: one that isn't a width and a
+ * height, or one said of a saved file of another size. That file is from an earlier pack, whose
+ * pictures were only the frame, and is still to be replaced.
+ */
+function believed(/** @type {PackImage} */ image, /** @type {number | undefined} */ saved) {
+  const { covers, ...rest } = image
+  if (covers === undefined) return image
+  const stale = saved !== undefined && image.bytes !== undefined && saved !== image.bytes
+  const spans = Array.isArray(covers) && covers.length === 2 && covers.every(isSpan)
+  return stale || !spans ? rest : image
+}
+
+/**
+ * @param {[number, number] | undefined} covers  the sky a picture spans, or undefined for the frame
+ * @param {[number, number]} frame  the scope's width and height, in the same unit
+ * @param {[number, number]} box  what the picture is shown in, in the same unit
+ * @returns {{ width: number, height: number }} the picture's size as percentages of the box's, to be
+ *   centered in it
+ */
+export function pictureSize(covers, frame, box) {
+  const [width, height] = covers ?? frame
+  return { width: (100 * width) / box[0], height: (100 * height) / box[1] }
+}
+
+/**
+ * @param {[number, number] | undefined} covers
+ * @param {[number, number]} frame
+ * @returns {boolean} whether the picture holds the frame at every angle
+ */
+export function coversTurns(covers, frame) {
+  // The pack rounds to a hundredth of an arcminute.
+  return !!covers && Math.min(...covers) >= Math.hypot(...frame) - 0.01
 }
 
 /**

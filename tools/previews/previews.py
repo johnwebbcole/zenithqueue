@@ -8,9 +8,11 @@ See README.md beside this file.
 
 import argparse
 import json
+import math
 import shutil
 import subprocess
 import sys
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
@@ -32,10 +34,12 @@ SPARE_PIXELS = 4  # fetched around each frame
 GLOWING = {"emission", "planetary", "snr"}  # types that always shine in at least one line
 LEAST_RAYLEIGHS = 1  # less than this in every line is nothing
 SKY_ROOM = 1.3  # the widest view spans at least this many target lengths, to show empty sky
-QUALITY = 80
+QUALITY = 60  # a square picture has twice the frame's pixels, and this holds the pack's size down
 
 NOTES = [
     "Previews are survey data, not photos through these filters.",
+    "Each image covers a square as wide as the frame's diagonal, centered on the target, north up. "
+    "covers is its width and height in arcminutes.",
     "Every image of a line uses the same brightness scale, so faint targets look faint.",
     "Hb is estimated as a fixed share of Ha, because the survey has no Hb map.",
     "signal is each line's mean brightness inside the target, above the sky, from 0 to 1. "
@@ -80,26 +84,44 @@ class Maker:
         return self.narrowband.covers(target["dec"])
 
     def frame(self, target, rig, line):
-        """The grid an image is drawn on."""
+        """The scope's own frame, north up, which sets how fine an image's pixels are."""
         wide = rig["frameArcmin"][0]
         width = min(BROADBAND_WIDTH, round(wide * 60 / NARROWBAND_ARCSEC)) if line else BROADBAND_WIDTH
         return Field.for_frame(target["ra"], target["dec"], rig["frameArcmin"], width)
 
+    def picture(self, target, rig, line):
+        """The grid an image is drawn on: a square as wide as the frame's diagonal, so that the frame
+        can be turned over it to any angle (D-11).
+        """
+        frame = self.frame(target, rig, line)
+        side = math.ceil(math.hypot(*rig["frameArcmin"]) * 60 / frame.arcsec)
+        return replace(frame, width=side, height=side)
+
     def view(self, target, rig, line):
-        """The grid that is fetched: the frame and a little more, or a lot more to find the sky."""
+        """The grid a line is measured on: the frame and a little more, or a lot more to find the sky.
+
+        Apart from the picture's, so that drawing a different picture changes no measurement.
+        """
         room = SKY_ROOM * target["sizeArcmin"][0] if line and rig is self.rigs[-1] else 0
         return self.frame(target, rig, line).grown(SPARE_PIXELS, room)
 
     def wanted(self, target):
-        """(rig, line, source) for each image to fetch. A line of None is broadband."""
+        """(rig, line, source) for each image to draw. A line of None is broadband."""
         for rig in self.rigs:
             yield rig, None, sources.broadband_for(target, rig["frameArcmin"][0], self.broadband)
             if self.has_lines(target):
                 for line in light.LINES:
                     yield rig, line, self.narrowband
 
-    def pixels(self, target, rig, line, source):
-        return source.fetch(f"{target['id']}-{rig['id']}", self.view(target, rig, line), line)
+    def to_measure(self, target, rig, line):
+        return self.narrowband.fetch(f"{target['id']}-{rig['id']}", self.view(target, rig, line), line)
+
+    def fetched_for_drawing(self, target, rig, line):
+        return self.picture(target, rig, line).grown(SPARE_PIXELS)
+
+    def to_draw(self, target, rig, line, source):
+        # Named apart from what is measured, so neither download replaces the other.
+        return source.fetch(f"{target['id']}-{rig['id']}-wide", self.fetched_for_drawing(target, rig, line), line)
 
     def saved(self, target, name):
         path = self.work / target["id"] / name
@@ -110,7 +132,13 @@ class Maker:
     # The stages
 
     def fetch(self, target):
-        used = [self.pixels(target, *w) is not None and w[2].id for w in self.wanted(target)]
+        used = []
+        for rig, line, source in self.wanted(target):
+            self.to_draw(target, rig, line, source)
+            used.append(source.id)
+            if line:
+                self.to_measure(target, rig, line)
+                used.append(source.id)
         reason = "" if self.has_lines(target) else ", too far south for narrowband"
         return ", ".join(f"{used.count(s)} from {s}" for s in dict.fromkeys(used)) + reason
 
@@ -119,8 +147,8 @@ class Maker:
         folder.mkdir(parents=True, exist_ok=True)
         gaps = []
         for rig, line, source in self.wanted(target):
-            frame = self.frame(target, rig, line)
-            cut = crop(self.pixels(target, rig, line, source), self.view(target, rig, line), frame)
+            fetched = self.to_draw(target, rig, line, source)
+            cut = crop(fetched, self.fetched_for_drawing(target, rig, line), self.picture(target, rig, line))
             np.save(folder / f"{rig['id']}-{line or 'broadband'}.npy", cut.astype(np.float32))
             missing = np.isnan(cut).mean()
             if missing > 0.001:
@@ -137,7 +165,7 @@ class Maker:
         views = [
             (
                 self.view(target, rig, "ha"),
-                {line: self.pixels(target, rig, line, self.narrowband) for line in light.LINES},
+                {line: self.to_measure(target, rig, line) for line in light.LINES},
             )
             for rig in self.rigs
         ]
@@ -212,6 +240,8 @@ class Maker:
                     if name in images:
                         continue
                     source = self.narrowband if channels else plain
+                    grid = self.picture(target, rig, "ha" if channels else None)
+                    covers = [round(n * grid.arcsec / 60, 2) for n in (grid.width, grid.height)]
                     shutil.copyfile(self.saved(target, file), self.pack / name)
                     with Image.open(self.pack / name) as picture:
                         width, height = picture.size
@@ -222,6 +252,7 @@ class Maker:
                         "license": source.license,
                         "width": width,
                         "height": height,
+                        "covers": covers,
                     }
         used = {image["source"] for image in images.values()}
         pack = {

@@ -39,7 +39,7 @@
   const rows = $derived(night ? clearTargets(targets(), { site, trees, rig, filters: FILTERS, night }) : [])
   const cards = $derived(
     filterTargets(rows, chosen).map((row) => {
-      const preview = previewFor(pack, row.target.id, rig.id, row.filter.id)
+      const preview = previewFor(pack, row.target.id, rig.id, row.filter.id, sizes)
       const source = preview ? (pack?.sources[preview.image.source]?.name ?? preview.image.source) : ''
       return { row, preview, source }
     }),
