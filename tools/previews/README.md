@@ -72,10 +72,15 @@ The survey removes stars, along with nebulae smaller than about 30 arcseconds an
 | Source | Used for | License |
 | --- | --- | --- |
 | [Northern Sky Narrowband Survey](https://www.simg.de/nebulae3/dr0_2/) by Stefan Ziegenbalg | Ha, OIII and SII | [CC BY-NC-SA 4.0](https://www.simg.de/licensing.html) |
-| [Digitized Sky Survey](https://archive.stsci.edu/dss/copyright.html), colored by CDS | Broadband, except as below | CC BY-NC-SA 4.0. CDS marks its coloring [ODbL 1.0](https://alasky.cds.unistra.fr/MocServer/query?ID=CDS%2FP%2FDSS2%2Fcolor&get=record&fmt=ascii) |
+| [Digitized Sky Survey](https://archive.stsci.edu/publishing/data-use), colored by CDS | Broadband, except as below | [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) from STScI, and [ODbL 1.0](https://alasky.cds.unistra.fr/MocServer/query?ID=CDS%2FP%2FDSS2%2Fcolor&get=record&fmt=ascii) on the CDS color survey |
 | [Pan-STARRS DR1](https://alasky.cds.unistra.fr/MocServer/query?ID=CDS%2FP%2FPanSTARRS%2FDR1%2Fcolor-i-r-g&get=record&fmt=ascii), colored by CDS | Broadband close-ups of small galaxies, clusters, planetary nebulae and supernova remnants | ODbL 1.0 |
 
-License pages were read on December 26, 2026. Images are cut out by the [CDS hips2fits service](https://alasky.cds.unistra.fr/hips-image-services/hips2fits). The pack isn't covered by this repository's MIT license: share each image under the license beside it in `pack.json`, with its credit. Two of the three allow only non-commercial use.
+What the two pages for the Digitized Sky Survey say, read on December 27, 2026:
+
+- STScI's [data use policy](https://archive.stsci.edu/publishing/data-use): "these data and derived products may be used freely for all scientific, educational, and non-profit purposes including publication of scientific articles, textbooks, software applications, and websites", under CC BY-NC-SA 4.0, which "forbids the for-profit use of this data". Color DSS images "retain the data rights of all the original plates used to create them". Its [copyright page](https://archive.stsci.edu/dss/copyright.html) names who owns each survey's plates. STScI's site was answering with errors that day, so both were read as Internet Archive copies, of [November 24](https://web.archive.org/web/20261124153835/https://archive.stsci.edu/publishing/data-use) and [October 11, 2026](https://web.archive.org/web/20261011132524/https://archive.stsci.edu/dss/copyright.html).
+- The CDS [record for the color survey](https://alasky.cds.unistra.fr/MocServer/query?ID=CDS%2FP%2FDSS2%2Fcolor&get=record&fmt=ascii): `hips_license = ODbL-1.0`, `hips_copyright = CNRS/Unistra`.
+
+The other license pages were read on December 26, 2026. Images are cut out by the [CDS hips2fits service](https://alasky.cds.unistra.fr/hips-image-services/hips2fits). The pack isn't covered by this repository's MIT license: share each image under the license beside it in `pack.json`, with its credit. Two of the three allow only non-commercial use.
 
 To use another source, add a `Source` in `sources.py`. It must be one the design's table allows.
 

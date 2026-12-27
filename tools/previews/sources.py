@@ -145,6 +145,8 @@ NARROWBAND = HipsSource(
     covers=lambda dec: dec >= -16,  # D-29
 )
 
+# Two sets of terms apply. STScI's data use policy covers the plates and what is derived from them,
+# for non-profit use only, and the CDS record marks its color survey ODbL-1.0.
 DSS = HipsSource(
     "CDS/P/DSS2/color",
     id="dss",
@@ -153,11 +155,13 @@ DSS = HipsSource(
         "The Digitized Sky Surveys were produced at the Space Telescope Science Institute under U.S. "
         "Government grant NAG W-2166, from photographic data obtained using the Oschin Schmidt Telescope "
         "on Palomar Mountain and the UK Schmidt Telescope. Digitized Sky Survey - STScI/NASA, Colored & "
-        "Healpixed by CDS. Cropped."
+        "Healpixed by CDS. Cropped. Plates copyright UK SERC/PPARC, the Anglo-Australian Observatory Board, "
+        "the California Institute of Technology and AURA. CDS marks its color survey ODbL 1.0, "
+        "https://opendatacommons.org/licenses/odbl/1-0/"
     ),
-    license="CC BY-NC-SA 4.0",
+    license="CC BY-NC-SA 4.0 (STScI), ODbL 1.0 (CDS)",
     license_url="https://creativecommons.org/licenses/by-nc-sa/4.0/",
-    url="https://archive.stsci.edu/dss/copyright.html",
+    url="https://archive.stsci.edu/publishing/data-use",
     covers=lambda dec: True,
 )
 
