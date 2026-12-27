@@ -17,7 +17,7 @@ tools/previews/.venv/bin/pip install -r tools/previews/requirements.txt
 npm run previews
 ```
 
-The first run downloads about 400 images, one at a time with a pause between, and takes about 25 minutes. Later runs use the saved downloads and take about a minute. It prints its progress, and what it skipped and why.
+The first run downloads about 3,100 images, 6.5 GB, one at a time with a pause between, and takes several hours. A run that stops carries on from the saved downloads. Later runs take about 10 minutes. It prints its progress, and what it skipped and why. The finished pack is about 117 MB, and `cache/` about 21 GB.
 
 | Folder in `tools/previews/` | Holds |
 | --- | --- |

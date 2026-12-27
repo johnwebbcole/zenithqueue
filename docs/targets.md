@@ -17,7 +17,7 @@ For example, for downtown Chicago, pick January 8, 2027: the line above the list
 ## Save the pictures
 
 1. With a connection, open **Targets**.
-2. Tap **Save previews for offline**. The button says how much it will download, about 17 MB.
+2. Tap **Save previews for offline**. The button says how much it will download, about 116 MB.
 3. Wait for **Saved: the previews work offline.** You can use other screens meanwhile, but keep the app open.
 
 If it says **The download stopped**, tap **Try again**: it fetches only what is missing. Until a picture is saved, an empty frame of the right shape says **Preview not saved**. If there is no **Save** button and no picture, this copy of the app was built without pictures, which [the preview maker](../tools/previews/README.md) makes.
