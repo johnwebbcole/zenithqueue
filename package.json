@@ -9,6 +9,7 @@
     "build": "vite build",
     "test": "npm run typecheck && npm run test:unit",
     "targets": "node scripts/build-targets.mjs",
+    "progress": "node scripts/progress.mjs",
     "previews": "tools/previews/.venv/bin/python -I tools/previews/previews.py",
     "test:previews": "tools/previews/.venv/bin/python -I tools/previews/test_previews.py",
     "typecheck": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",

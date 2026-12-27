@@ -7,11 +7,12 @@
   import { RIGS } from '../data/gear.js'
   import { maskInUse } from '../core/settings.js'
   import { checkOffered, previews, savePreviews } from '../previews.svelte.js'
-  import { gallery, plan, rigFor, settings } from '../state.svelte.js'
+  import { gallery, plan, progress, rigFor, settings } from '../state.svelte.js'
 
   const mask = $derived(maskInUse(settings))
   const date = $derived(plan.date ?? (settings.site ? tonightAt(new Date(), settings.site) : ''))
   const rig = $derived(rigFor(date))
+  const hours = $derived(progress())
 
   // The app may have started with no connection, so look again on each visit.
   $effect(() => {
@@ -45,6 +46,7 @@
     {date}
     pack={previews.saved}
     sizes={previews.sizes}
+    progress={hours}
     chosen={gallery.chosen}
     onfilters={(chosen) => (gallery.chosen = chosen)}
   />

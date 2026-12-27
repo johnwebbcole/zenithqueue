@@ -17,6 +17,8 @@ import {
   withChoice,
   angleOf,
   withAngle,
+  isGoal,
+  withGoal,
 } from './settings.js'
 
 /** @param {Record<string, string>} [items] */
@@ -243,4 +245,23 @@ test('forgets a chosen angle, leaving no empty list behind', () => {
 test('ignores a saved angle that is not a number', () => {
   const damaged = /** @type {import('./settings.js').Settings} */ (/** @type {unknown} */ ({ ...settings, angles: { 'f4:m76': 'north' } }))
   expect(angleOf(damaged, 'f4', 'm76')).toBeUndefined()
+})
+
+test('keeps a goal for a target, and drops the field with the last one', () => {
+  const base = toSettings(null)
+  const one = withGoal(base, 'm76', 10)
+  expect(one.goals).toEqual({ m76: 10 })
+  expect(withGoal(one, 'm31', 4.5).goals).toEqual({ m76: 10, m31: 4.5 })
+  expect(withGoal(one, 'm76', null)).toEqual(base)
+  expect(withGoal(one, 'm76', 0)).toEqual(base)
+})
+
+test('a goal is a number of hours above nothing', () => {
+  expect([1, 0.5, 1000].every(isGoal)).toBe(true)
+  expect([0, -1, NaN, Infinity, 1001, '4'].some(isGoal)).toBe(false)
+})
+
+test('loads saved goals', () => {
+  const saved = JSON.stringify({ goals: { m76: 12 } })
+  expect(loadSettings({ getItem: () => saved, setItem: () => {} }).goals).toEqual({ m76: 12 })
 })

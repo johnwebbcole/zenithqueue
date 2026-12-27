@@ -10,6 +10,10 @@ Free, with no purchases or ads. Early development. The [design and build plan](z
 
 The [user guide](docs/README.md) shows each finished screen, step by step.
 
+## Collected hours
+
+On a Mac, `npm run progress -- <folder of images>` totals your hours on each target and filter into one small file, which the app imports. It reads only the FITS headers and writes no coordinates. See [Import collected hours](docs/horizon-and-gear.md#import-collected-hours).
+
 ## Develop
 
 ```sh

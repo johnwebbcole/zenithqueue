@@ -9,8 +9,10 @@ import {
   saveSettings,
   withAngle,
   withChoice,
+  withGoal,
 } from './core/settings.js'
 import { NO_FILTERS } from './core/gallery.js'
+import { loadProgress, progressByTarget, saveProgress } from './core/progress.js'
 import { RIGS } from './data/gear.js'
 
 /** The site and tree lines, saved on this device whenever they change. */
@@ -75,6 +77,35 @@ export function setAngle(rigId, targetId, angle) {
   const { angles } = withAngle($state.snapshot(settings), rigId, targetId, angle)
   if (angles) settings.angles = angles
   else delete settings.angles
+}
+
+/**
+ * @param {string} targetId
+ * @param {number | null} hours  the hours wanted on it, or null for no goal
+ * @returns {void}
+ */
+export function setGoal(targetId, hours) {
+  const { goals } = withGoal($state.snapshot(settings), targetId, hours)
+  if (goals) settings.goals = goals
+  else delete settings.goals
+}
+
+/** The hours last imported on this device, or null. */
+export const collected = $state({ imported: loadProgress(localStorage) })
+
+/**
+ * Replace the hours with those from a newly imported file.
+ * @param {import('./core/progress.js').Imported} imported
+ * @returns {void}
+ */
+export function importProgress(imported) {
+  saveProgress(localStorage, imported)
+  collected.imported = imported
+}
+
+/** @returns {Record<string, import('./core/score.js').Progress>} hours and goals, by target id */
+export function progress() {
+  return progressByTarget(collected.imported, settings.goals)
 }
 
 /** The last backup made or restored on this device, or null. */

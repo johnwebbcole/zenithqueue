@@ -6,6 +6,7 @@
   import { FILTERS } from '../data/gear.js'
   import { targets } from '../previews.svelte.js'
   import AltitudeChart from './AltitudeChart.svelte'
+  import CollectedHours from './CollectedHours.svelte'
   import MonthStrip from './MonthStrip.svelte'
   import TargetFraming from './TargetFraming.svelte'
   import TargetKind from './TargetKind.svelte'
@@ -22,11 +23,16 @@
    *   sizes?: ReadonlyMap<string, number>,
    *   chosen?: number,
    *   onangle?: (angle: number | null) => void,
+   *   byFilter?: Record<string, number>,
+   *   imported?: boolean,
+   *   goal?: number,
+   *   ongoal?: (hours: number | null) => void,
    * }}
    *
-   * The last four are passed to `TargetFraming`.
+   * `pack` to `onangle` are passed to `TargetFraming`, and the rest to `CollectedHours`.
    */
-  const { id, site, trees, rig, date, pack = null, sizes, chosen, onangle } = $props()
+  const { id, site, trees, rig, date, pack = null, sizes, chosen, onangle, byFilter, imported, goal, ongoal } =
+    $props()
 
   const target = $derived(targets().find((t) => t.id === id))
   const night = $derived(date ? nightOf(date, site) : null)
@@ -95,5 +101,8 @@
     <TargetFraming {target} {rig} {pack} {sizes} {chosen} {onangle}>
       {#if months}<MonthStrip {months} current={month} />{/if}
     </TargetFraming>
+  {/key}
+  {#key target.id}
+    <CollectedHours {byFilter} {imported} {goal} {ongoal} />
   {/key}
 {/if}
