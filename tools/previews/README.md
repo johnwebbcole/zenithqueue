@@ -36,7 +36,7 @@ npm run previews -- fetch --only m76,ic1805
 | Stage | What it does |
 | --- | --- |
 | `fetch` | Downloads each line, and a broadband image, for each scope |
-| `crop` | Cuts them to the scope's true frame, north up |
+| `crop` | Cuts them to a square as wide as the diagonal of the scope's frame, north up |
 | `measure` | Finds each line's brightness inside the target, above the sky |
 | `combine` | Turns lines into colors for each filter |
 | `write` | Replaces the pack with the targets named, so finish with a run for all of them |
@@ -54,14 +54,15 @@ A host that serves the pack needs those `bytes` too, so copy it from `dist/previ
 - `targets.<id>.previews`: the image for each `scope:filter`, such as `f4:l-extreme`. Two filters used together are joined with `+`, such as `f4:l-extreme+askar-d2`. A filter that blocks all light has none.
 - `targets.<id>.signal`: brightness from 0 to 1 for `ha`, `oiii` and `sii`. `rayleighs` holds the same before scaling.
 - `targets.<id>.fallback`: why a target has only broadband images. It then has no `signal`.
-- `images.<file>`: `narrowband` or `broadband`, with its size, source, credit and license.
+- `images.<file>`: `narrowband` or `broadband`, with its size in pixels, source, credit and license. `covers` is the width and height of sky it spans, in arcminutes, centered on the target, north up. The app takes an image with no `covers` to be the scope's frame.
 - `sources`, `notes` and `scale`: links for each source, how to read the pack, and the brightness scales.
 
 ## How the images are made
 
+- **Coverage:** each image is a square as wide as the diagonal of the scope's frame, so the frame can be turned over it to any angle. The pixels are as fine as when the frame is 1000 across (the narrowband close-ups, 477), and the WebP quality is 60.
 - **Colors:** each pair of lines goes to red, green and blue as the design's filter table says. Hb is estimated as a fixed share of Ha, because the survey has no Hb map.
 - **Brightness:** each line has one fixed curve for every target, so a faint target looks faint. Never adjust it to suit one image.
-- **Signal:** the mean inside the target's ellipse, less the sky around it. When a target has no angle on record, the brightest angle is used.
+- **Signal:** measured on the frame and a little more, or on the widest view on a wider patch, and not on the picture, so changing what is drawn changes no score. The mean inside the target's ellipse, less the sky around it. When a target has no angle on record, the brightest angle is used.
 - **Broadband:** L-Pro shows this. So does every filter for a target below −16° declination, where the narrowband survey stops, and for a small nebula that the survey removed as if it were a star, such as M57.
 
 The survey removes stars, along with nebulae smaller than about 30 arcseconds and some a little larger, resolves about 10 arcseconds, and can lose glows wider than about 3 degrees. Spots remain where bright stars were.
