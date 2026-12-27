@@ -31,6 +31,14 @@ export const plan = $state({ rigId: null, date: null })
  */
 export const gallery = $state({ chosen: NO_FILTERS })
 
+/**
+ * The last Hit the trees: where it was, and the tree line before and after, for undo. Kept for the
+ * visit, so it is still there after a look at another screen.
+ * @type {{ last: { maskId: string, az: number, alt: number, raised: boolean,
+ *   before: import('./core/horizon.js').HorizonPoint[], after: import('./core/horizon.js').HorizonPoint[] } | null }}
+ */
+export const correction = $state({ last: null })
+
 /** The scope chosen and the seeing marked for each night lately, saved on this device. */
 export const nights = $state({ choices: loadChoices(localStorage) })
 
