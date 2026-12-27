@@ -171,8 +171,159 @@ export function treeAltitude(points, az) {
   const hi = points[after] ?? points[0]
   const lo = points[after - 1] ?? points.at(-1)
   if (!hi || !lo) return 0
-  const span = wrap360(hi.az - lo.az)
-  return span ? lo.alt + (hi.alt - lo.alt) * (wrap360(a - lo.az) / span) : lo.alt
+  // No span means one direction is all there is, so the line runs a whole turn back to it.
+  const span = wrap360(hi.az - lo.az) || 360
+  return lo.alt + (hi.alt - lo.alt) * (wrap360(a - lo.az) / span)
+}
+
+/**
+ * The fewest points that keep a line within `toleranceDeg` of the original at every direction, for
+ * editing by hand. An imported mask can have one at every degree. The highest point is always kept,
+ * and is where the circle is cut.
+ * @param {HorizonPoint[]} points sorted by direction
+ * @param {number} toleranceDeg
+ * @returns {HorizonPoint[]} some of the same points, in the same order
+ */
+export function simplify(points, toleranceDeg) {
+  const top = points.reduce((best, point, i) => (point.alt > (points[best]?.alt ?? -Infinity) ? i : best), 0)
+  const first = points[top]
+  if (!first) return []
+  // The line from the highest point round to itself again, as degrees from that point.
+  const path = [...points.slice(top), ...points.slice(0, top)].map(({ az, alt }, i) => {
+    const x = wrap360(az - first.az)
+    // A point just before the first in the same direction is a whole turn along, not at the start.
+    return { x: !x && i >= points.length - top ? 360 : x, alt }
+  })
+  path.push({ x: 360, alt: first.alt })
+  const allowed = toleranceDeg + 1e-9
+
+  // Shortest path from one end to the other, over the straight lines that stay close enough.
+  const steps = path.map((_, i) => (i ? Infinity : 0))
+  const from = path.map(() => 0)
+  path.forEach((start, i) => {
+    // The slopes from here that pass close enough to every point gone by.
+    let low = -Infinity
+    let high = Infinity
+    for (let j = i + 1; j < path.length && low <= high; j++) {
+      const end = /** @type {{ x: number, alt: number }} */ (path[j])
+      const run = end.x - start.x
+      const slope = (end.alt - start.alt) / run
+      const next = (steps[i] ?? 0) + 1
+      if ((!run || (slope >= low - 1e-12 && slope <= high + 1e-12)) && next < (steps[j] ?? 0)) {
+        steps[j] = next
+        from[j] = i
+      }
+      if (run) {
+        low = Math.max(low, (end.alt - allowed - start.alt) / run)
+        high = Math.min(high, (end.alt + allowed - start.alt) / run)
+      } else if (path[j + 1]?.x !== start.x && Math.abs(end.alt - start.alt) > allowed) {
+        // Past a step, the line leaves from the last point in that direction, so a straight line
+        // from another height there can't carry on.
+        low = Infinity
+        high = -Infinity
+      }
+    }
+  })
+
+  const kept = new Set()
+  for (let j = path.length - 1; j > 0; ) {
+    j = from[j] ?? 0
+    kept.add((j + top) % points.length)
+  }
+  return points.filter((_, i) => kept.has(i))
+}
+
+/** How close two points edited by hand may come, in degrees. */
+const MIN_GAP_DEG = 1
+
+/** From the ground to straight up, which is what can be edited. */
+const clampAlt = (/** @type {number} */ alt) => Math.min(90, Math.max(0, alt))
+
+/** The shorter way round from one direction to another, from -180 up to 180. */
+const turn = (/** @type {number} */ from, /** @type {number} */ to) => wrap360(to - from + 180) - 180
+
+/** A new line in order of direction. The sort keeps two points that share a direction as they were. */
+const inOrder = (/** @type {HorizonPoint[]} */ points) => points.sort((a, b) => a.az - b.az)
+
+/**
+ * Move one point. It stops a degree short of the points on either side, so it never passes them.
+ * @param {HorizonPoint[]} points sorted by direction
+ * @param {number} index
+ * @param {HorizonPoint} to  where to put it, in any number of turns. The altitude is kept from 0 to 90.
+ * @returns {{ points: HorizonPoint[], index: number }} a new line, and where the point now is in it,
+ *   which changes when it crosses north
+ */
+export function movePoint(points, index, to) {
+  const current = points[index]
+  if (!current) return { points, index }
+  let az = wrap360(to.az)
+  if (points.length > 1) {
+    const gaps = points.map((point, i) => wrap360((points[(i + 1) % points.length] ?? point).az - point.az))
+    // Every point in one direction still leaves a whole turn after the last.
+    if (!gaps.some(Boolean)) gaps[gaps.length - 1] = 360
+    const before = gaps.at(index - 1) ?? 0
+    const after = gaps[index] ?? 0
+    const previous = points.at(index - 1) ?? current
+    const least = Math.min(MIN_GAP_DEG, before)
+    const most = before + after - Math.min(MIN_GAP_DEG, after)
+    let along = wrap360(az - previous.az)
+    if (along < least || along > most) {
+      along = Math.abs(turn(along, least)) < Math.abs(turn(along, most)) ? least : most
+    }
+    az = wrap360(previous.az + along)
+  }
+  // Adding and taking away directions leaves crumbs, and an unmoved point should not change.
+  if (Math.abs(turn(current.az, az)) < 1e-9) az = current.az
+  const moved = { az, alt: clampAlt(to.alt) }
+  const next = inOrder(points.with(index, moved))
+  return { points: next, index: next.indexOf(moved) }
+}
+
+/**
+ * Add a point, or change the one within a degree of that direction.
+ * @param {HorizonPoint[]} points sorted by direction
+ * @param {number} az
+ * @param {number} [alt]  left out, the point goes on the line, and one already there stays as it is
+ * @returns {{ points: HorizonPoint[], index: number }} the line, new if changed, and where the point is
+ */
+export function addPoint(points, az, alt) {
+  const near = points.findIndex((point) => Math.abs(turn(az, point.az)) < MIN_GAP_DEG)
+  const found = points[near]
+  if (found) {
+    if (alt === undefined) return { points, index: near }
+    return { points: points.with(near, { az: found.az, alt: clampAlt(alt) }), index: near }
+  }
+  const added = { az: wrap360(az), alt: clampAlt(alt ?? treeAltitude(points, az)) }
+  const next = inOrder([...points, added])
+  return { points: next, index: next.indexOf(added) }
+}
+
+/**
+ * @param {HorizonPoint[]} points
+ * @param {number} index
+ * @returns {HorizonPoint[]} without that point, or `points` itself when it is the only one, since a
+ *   mask with no points isn't kept
+ */
+export function removePoint(points, index) {
+  return points.length > 1 && points[index] ? points.toSpliced(index, 1) : points
+}
+
+/** Above this many points, a phone can't tell them apart to drag one. */
+const MOST_TO_DRAG = 72
+/** How far a line thinned out for editing may stray from the original, in degrees. */
+const EDIT_TOLERANCE_DEG = 0.5
+
+/**
+ * @param {HorizonPoint[]} points sorted by direction
+ * @returns {HorizonPoint[]} the points to edit: `points` itself unless there are too many to drag
+ */
+export function forEditing(points) {
+  return points.length > MOST_TO_DRAG ? simplify(points, EDIT_TOLERANCE_DEG) : points
+}
+
+/** @returns {HorizonPoint[]} a tree line with no trees yet, to build one from */
+export function openHorizon() {
+  return Array.from({ length: 8 }, (_, i) => ({ az: i * 45, alt: 0 }))
 }
 
 /** How far to each side of a correction the line falls back to what it was, in degrees. */
