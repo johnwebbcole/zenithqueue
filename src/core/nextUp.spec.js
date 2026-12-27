@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { duration, loadPicks, nextUp, savePicks, withPick } from './nextUp.js'
+import { duration, lastReplan, loadChanges, nextUp, saveChanges, withPick, withReplan, withoutLast } from './nextUp.js'
 
 /** @typedef {Parameters<typeof nextUp>[2][number]} Candidate */
 /** @typedef {[from: number, to: number, endsBecause?: import('./sky.js').EndReason]} Span  minutes after dusk */
@@ -40,7 +40,7 @@ const candidates = [
 const plan = { night, blocks: [block('a', 30, 240), block('c', 240, 400, 'low'), block('b', 420, 560, 'better target')] }
 
 const ids = (/** @type {{ targetId: string }[]} */ turns) => turns.map((turn) => turn.targetId)
-const see = (/** @type {number} */ minutes, /** @type {import('./nextUp.js').ManualPick[]} */ picks = []) =>
+const see = (/** @type {number} */ minutes, /** @type {import('./nextUp.js').Change[]} */ picks = []) =>
   nextUp(at(minutes), plan, candidates, picks)
 const picked = (/** @type {string} */ targetId, /** @type {number} */ since) => ({ targetId, since: at(since) })
 
@@ -55,6 +55,7 @@ describe('the current target', () => {
       minutesLeft: 139,
       endsBecause: 'trees',
       manual: false,
+      since: at(30),
     })
     expect(view.next).toEqual(plan.blocks[1])
   })
@@ -165,6 +166,7 @@ describe('a change of target by hand', () => {
       minutesLeft: 400,
       endsBecause: 'trees',
       manual: true,
+      since: at(100),
     })
     expect(view.picked).toBe(true)
     expect(view.next?.targetId).toBe('c')
@@ -209,6 +211,59 @@ describe('a change of target by hand', () => {
   })
 })
 
+describe('replanning from now (D-22)', () => {
+  const replanned = (/** @type {number} */ minutes, /** @type {ReturnType<typeof picked> | null} */ current) => ({
+    replanned: at(minutes),
+    current,
+  })
+
+  test('notes the time, and the target being shot with when its turn began', () => {
+    expect(withReplan([], see(100), at(100))).toEqual([replanned(100, picked('a', 30))])
+    expect(withReplan([], see(410), at(410))).toEqual([replanned(410, null)])
+  })
+
+  test('a target chosen by hand is the one being shot, and is part of the new plan from then on', () => {
+    const picks = [picked('e', 100)]
+    const changes = withReplan(picks, see(150, picks), at(150))
+    expect(changes).toEqual([...picks, replanned(150, picked('e', 100))])
+    const view = see(160, changes)
+    expect(view.picked).toBe(false)
+    expect(view.current?.targetId).toBe('a')
+  })
+
+  test('a target that took over when the trees were raised has been shot only since then', () => {
+    // a has been planned since 30, but e was being shot until the trees were raised at 90.
+    expect(withReplan([], see(100), at(100), { targetId: 'e', at: at(90) })).toEqual([replanned(100, picked('a', 90))])
+    // The same target before and after, or one whose turn came later, keeps its own start.
+    expect(withReplan([], see(100), at(100), { targetId: 'a', at: at(90) })).toEqual([replanned(100, picked('a', 30))])
+    expect(withReplan([], see(250), at(250), { targetId: 'a', at: at(90) })).toEqual([replanned(250, picked('c', 240))])
+  })
+
+  test('undo takes back one change at a time, and restores what was chosen before the replan', () => {
+    const changes = [picked('e', 100), replanned(150, picked('e', 100)), picked('c', 160)]
+    const before = withoutLast(changes, see(170, changes))
+    expect(before).toEqual(changes.slice(0, 2))
+    const first = withoutLast(before, see(170, before))
+    expect(first).toEqual(changes.slice(0, 1))
+    expect(see(170, first).current).toMatchObject({ targetId: 'e', manual: true })
+  })
+
+  test('once a later pick has ended, undo takes back the replan, and a new pick keeps it', () => {
+    const changes = [replanned(100, null), picked('d', 110)]
+    // d's window ends at 300.
+    expect(see(350, changes).picked).toBe(false)
+    expect(withoutLast(changes, see(350, changes))).toEqual([])
+    expect(withPick(changes, see(350, changes), 'e', at(350))).toEqual([replanned(100, null), picked('e', 350)])
+  })
+
+  test('only the last replan counts, and undo goes back to the one before', () => {
+    const changes = [replanned(100, null), replanned(200, null)]
+    expect(lastReplan(changes)).toEqual({ earlier: changes.slice(0, 1), replan: changes[1], picks: [] })
+    expect(withoutLast(changes, see(210, changes))).toEqual(changes.slice(0, 1))
+    expect(lastReplan([])).toEqual({ earlier: [], replan: null, picks: [] })
+  })
+})
+
 describe('saving picks', () => {
   const store = () => {
     /** @type {Map<string, string>} */
@@ -222,23 +277,30 @@ describe('saving picks', () => {
 
   test('they come back after a reload', () => {
     const saved = store()
-    savePicks(saved, tonight, [picked('e', 100)])
-    expect(loadPicks(saved, tonight)).toEqual([picked('e', 100)])
+    saveChanges(saved, tonight, [picked('e', 100)])
+    expect(loadChanges(saved, tonight)).toEqual([picked('e', 100)])
+  })
+
+  test('so do replans, in order', () => {
+    const saved = store()
+    const changes = [picked('e', 100), { replanned: at(150), current: picked('e', 100) }, { replanned: at(410), current: null }]
+    saveChanges(saved, tonight, changes)
+    expect(loadChanges(saved, tonight)).toEqual(changes)
   })
 
   test('another night or scope starts afresh', () => {
     const saved = store()
-    savePicks(saved, tonight, [picked('e', 100)])
-    expect(loadPicks(saved, { ...tonight, date: '2027-01-09' })).toEqual([])
-    expect(loadPicks(saved, { ...tonight, rigId: 'f10' })).toEqual([])
+    saveChanges(saved, tonight, [picked('e', 100)])
+    expect(loadChanges(saved, { ...tonight, date: '2027-01-09' })).toEqual([])
+    expect(loadChanges(saved, { ...tonight, rigId: 'f10' })).toEqual([])
   })
 
-  test.each(['', 'not json', 'null', '{"date":"2027-01-08","rigId":"f4","picks":[{"targetId":1},{"since":"x"},null]}'])(
+  test.each(['', 'not json', 'null', '{"date":"2027-01-08","rigId":"f4","picks":[{"targetId":1},{"since":"x"},{"replanned":"x"},null]}'])(
     'damaged data %j reads as none',
     (text) => {
       const saved = store()
       saved.setItem('zenithqueue.next', text)
-      expect(loadPicks(saved, tonight)).toEqual([])
+      expect(loadChanges(saved, tonight)).toEqual([])
     },
   )
 
@@ -249,7 +311,7 @@ describe('saving picks', () => {
         throw new Error('full')
       },
     }
-    expect(() => savePicks(full, tonight, [picked('e', 100)])).not.toThrow()
+    expect(() => saveChanges(full, tonight, [picked('e', 100)])).not.toThrow()
   })
 })
 

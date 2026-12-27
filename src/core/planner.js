@@ -14,11 +14,14 @@ import { STEP_MINUTES } from './sky.js'
  * @typedef {object} Block
  * @property {string} targetId
  * @property {string} filter  the filter's id
- * @property {Date} start  when setup begins. The target is already clear.
+ * @property {Date} start  when setup begins. The target is already clear. A turn carried on by a replan
+ *   keeps the start it had.
  * @property {Date} end  at the latest, the last step its window is known to be clear
  * @property {import('./sky.js').EndReason | 'better target'} endsBecause
  * @property {Date} [flipAt]  when the target crosses the meridian and the mount flips, if in this block (D-21)
  */
+
+/** @typedef {{ targetId: string, since: Date }} Underway  the target being shot, and when its turn began */
 
 /** Slewing, centering and autofocus at the start of every block, the first one too (D-19). */
 export const SWITCH_MINUTES = 10
@@ -31,7 +34,6 @@ export const FLIP_TRADE = 0.02
 
 const STEP_MS = STEP_MINUTES * 60_000
 const SWITCH_STEPS = SWITCH_MINUTES / STEP_MINUTES
-const MIN_BLOCK_STEPS = MIN_BLOCK_MINUTES / STEP_MINUTES
 /** Scores count in millionths of a point, so sums are exact and equal plans really compare equal. */
 const SCORE_UNITS = 1e6
 
@@ -52,7 +54,7 @@ export function flipsMidBlock({ start, end, flipAt }) {
 
 /**
  * A plan from some step on: its value, its first block and the plan after that. `rank` is the
- * block's place in the list of choices, and Infinity when there is no block.
+ * block's place in the list of choices, and Infinity when there is no block. Times are in ms.
  * @typedef {{ value: number, rank: number, start: number, end: number, then: Plan | null }} Plan
  */
 /**
@@ -79,12 +81,17 @@ const better = (/** @type {Plan} */ a, /** @type {Plan} */ b) =>
  *
  * If that plan has bad flips, plans allowed none, then one, and so on are worked out the same way.
  * The first that is worth nearly as much is used instead (D-21).
+ *
+ * To plan only what is left of a night (D-22), give a `start`, and the `current` target if there is
+ * one. Staying on it costs no setup, and its minutes so far count toward the shortest block. When
+ * nothing else fits, it is kept until its window ends, however short that leaves it.
  * @param {Candidate[]} candidates
  * @param {import('./sky.js').Night} night
+ * @param {{ start?: Date, current?: Underway | null }} [from]  left out, the whole night
  * @returns {Block[]} in time order. There are gaps where nothing is clear for long enough.
  */
-export function planNight(candidates, night) {
-  const dusk = firstStep(night.start)
+export function planNight(candidates, night, { start: from = night.start, current = null } = {}) {
+  const dusk = firstStep(from > night.start ? from : night.start)
   const dawn = lastStep(night.end)
 
   const choices = candidates
@@ -93,6 +100,7 @@ export function planNight(candidates, night) {
         targetId: target.id,
         filter: filter.id,
         score: Math.round(score.total * SCORE_UNITS),
+        clears: +window.start,
         opens: Math.max(firstStep(window.start), dusk),
         closes: Math.min(lastStep(window.end), dawn),
         endsBecause: lastStep(window.end) > dawn ? /** @type {const} */ ('dawn') : window.endsBecause,
@@ -103,7 +111,42 @@ export function planNight(candidates, night) {
     .sort((a, b) => b.score - a.score || (a.targetId < b.targetId ? -1 : a.targetId > b.targetId ? 1 : 0))
 
   /** @type {Plan} */
-  const nothing = { value: 0, rank: Infinity, start: dawn, end: dawn, then: null }
+  const nothing = { value: 0, rank: Infinity, start: dawn * STEP_MS, end: dawn * STEP_MS, then: null }
+
+  // The current target's choice, if it is still clear, and when its turn began.
+  const stayRank = current
+    ? choices.findIndex(({ targetId, opens, closes }) => targetId === current.targetId && opens <= dusk && closes > dusk)
+    : -1
+  const since = Math.min(+(current?.since ?? 0), dusk * STEP_MS)
+  /** A flip already made can't be moved. */
+  const flipToCome = (/** @type {number | undefined} */ flipAt) =>
+    flipAt !== undefined && flipAt >= dusk * STEP_MS ? flipAt : undefined
+
+  /**
+   * The best plan that shoots one choice from a step on.
+   * @param {number} rank
+   * @param {number} step
+   * @param {Plans} plans  the best plans from every later step
+   * @param {Plans | null} [afterBadFlip]  as for `bestPlans`
+   * @param {boolean} [staying]  whether it is the current target, already set up
+   * @returns {Plan} `nothing` when no block fits
+   */
+  function shoot(rank, step, plans, afterBadFlip, staying = false) {
+    const { score, closes, flipAt } = /** @type {typeof choices[number]} */ (choices[rank])
+    const start = staying ? since : step * STEP_MS
+    const setup = staying ? 0 : SWITCH_STEPS
+    const shortest = Math.max(step + 1, firstStep(new Date(start + MIN_BLOCK_MINUTES * 60_000)))
+    const flip = staying ? flipToCome(flipAt) : flipAt
+    let best = nothing
+    for (let end = closes; end >= shortest; end--) {
+      const bad = flipsMidBlock({ start, end: end * STEP_MS, flipAt: flip })
+      const next = bad && afterBadFlip !== undefined ? afterBadFlip : plans
+      const then = (end === closes ? next?.either : next?.atOnce)?.get(end)
+      if (!then) continue
+      best = better(best, { value: score * (end - step - setup) + then.value, rank, start, end: end * STEP_MS, then })
+    }
+    return best
+  }
 
   /**
    * The best plans at every step. A target is shot from when it clears, or straight after another,
@@ -120,17 +163,11 @@ export function planNight(candidates, night) {
     for (let step = dawn; step >= dusk; step--) {
       let waiting = plans.waiting.get(step + 1) ?? nothing
       let atOnce = nothing
-      choices.forEach(({ score, opens, closes, flipAt }, rank) => {
+      choices.forEach(({ opens }, rank) => {
         if (opens > step) return
-        for (let end = closes; end >= step + MIN_BLOCK_STEPS; end--) {
-          const bad = flipsMidBlock({ start: step * STEP_MS, end: end * STEP_MS, flipAt })
-          const next = bad && afterBadFlip !== undefined ? afterBadFlip : plans
-          const then = (end === closes ? next?.either : next?.atOnce)?.get(end)
-          if (!then) continue
-          const plan = { value: score * (end - step - SWITCH_STEPS) + then.value, rank, start: step, end, then }
-          atOnce = better(atOnce, plan)
-          if (opens === step) waiting = better(waiting, plan)
-        }
+        const plan = shoot(rank, step, plans, afterBadFlip)
+        atOnce = better(atOnce, plan)
+        if (opens === step) waiting = better(waiting, plan)
       })
       plans.waiting.set(step, waiting)
       if (atOnce !== nothing) plans.atOnce.set(step, atOnce)
@@ -139,34 +176,48 @@ export function planNight(candidates, night) {
     return plans
   }
 
+  /** @returns {Plan} the best from the start, staying on the current target or not */
+  const planWith = (/** @type {Plans} */ plans, /** @type {Plans | null | undefined} */ afterBadFlip) => {
+    const plan = plans.waiting.get(dusk) ?? nothing
+    return stayRank < 0 ? plan : better(plan, shoot(stayRank, dusk, plans, afterBadFlip, true))
+  }
+
   const blocksOf = (/** @type {Plan} */ plan) => {
     /** @type {Block[]} */
     const blocks = []
     for (let at = /** @type {Plan | null} */ (plan); at; at = at.then) {
       const choice = choices[at.rank]
       if (!choice) break
-      const { targetId, filter, closes, flipAt } = choice
-      const [start, end] = [at.start * STEP_MS, at.end * STEP_MS]
+      const { targetId, filter, clears, closes } = choice
+      const flipAt = flipToCome(choice.flipAt)
+      // A replan needn't wait for the next step when the target is clear already.
+      const atOnce = at.start === dusk * STEP_MS && from > night.start && clears <= +from
+      const [start, end] = [atOnce ? +from : at.start, at.end]
       blocks.push({
         targetId,
         filter,
         start: new Date(start),
         end: new Date(end),
-        endsBecause: at.end < closes ? 'better target' : choice.endsBecause,
+        endsBecause: end < closes * STEP_MS ? 'better target' : choice.endsBecause,
         ...(flipAt !== undefined && flipAt >= start && flipAt < end ? { flipAt: new Date(flipAt) } : {}),
       })
     }
     return blocks
   }
 
-  const best = bestPlans().waiting.get(dusk) ?? nothing
+  const best = planWith(bestPlans(), undefined)
+  if (best === nothing && stayRank >= 0) {
+    const end = /** @type {typeof choices[number]} */ (choices[stayRank]).closes * STEP_MS
+    return blocksOf({ value: 0, rank: stayRank, start: since, end, then: null })
+  }
   const blocks = blocksOf(best)
   const badFlips = blocks.filter(flipsMidBlock).length
   /** @type {Plans | null} */
   let fewer = null
   for (let allowed = 0; allowed < badFlips; allowed++) {
-    fewer = bestPlans(fewer)
-    const plan = fewer.waiting.get(dusk) ?? nothing
+    const before = fewer
+    fewer = bestPlans(before)
+    const plan = planWith(fewer, before)
     if (best.value - plan.value <= FLIP_TRADE * best.value) return blocksOf(plan)
   }
   return blocks

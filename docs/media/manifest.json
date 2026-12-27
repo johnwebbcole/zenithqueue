@@ -2,14 +2,14 @@
   "backup.gif": {
     "spec": "e2e/docs/horizon.docs.js",
     "specHash": "75d8f2649222160387cd76431f23cd340a95b6ff3fa6b146ff2e81ffa6eb4e95",
-    "bytes": 1002545,
+    "bytes": 890149,
     "seconds": 13.66
   },
   "copy-plan.gif": {
     "spec": "e2e/docs/copy-plan.docs.js",
     "specHash": "79df678bf2f9da4d23b0e5fec40e715b5c6a68bc21a5a07e01180b73459b359f",
-    "bytes": 1137305,
-    "seconds": 15.75
+    "bytes": 1165389,
+    "seconds": 15.66
   },
   "framing.gif": {
     "spec": "e2e/docs/framing.docs.js",
@@ -19,15 +19,15 @@
   },
   "hit-the-trees.gif": {
     "spec": "e2e/docs/next-up.docs.js",
-    "specHash": "820838777f5e6abf4f24d84c24383e22dcd3f12ac548eef1edf2f0e3e4a65690",
-    "bytes": 1156488,
-    "seconds": 11.58
+    "specHash": "1e0106832fcebc94663dc07e876fabfe7e4d19d2f97fa6c287c5b7f893a4c771",
+    "bytes": 1269978,
+    "seconds": 11.75
   },
   "hours.gif": {
     "spec": "e2e/docs/hours.docs.js",
     "specHash": "033c5f4ada60b20154708aac721688c8eb59e09bec50cfa5db18e7d91c794ec8",
-    "bytes": 1060986,
-    "seconds": 13.5
+    "bytes": 1160785,
+    "seconds": 13.75
   },
   "import-error.gif": {
     "spec": "e2e/docs/horizon.docs.js",
@@ -43,9 +43,15 @@
   },
   "next-up.gif": {
     "spec": "e2e/docs/next-up.docs.js",
-    "specHash": "820838777f5e6abf4f24d84c24383e22dcd3f12ac548eef1edf2f0e3e4a65690",
-    "bytes": 1323530,
+    "specHash": "1e0106832fcebc94663dc07e876fabfe7e4d19d2f97fa6c287c5b7f893a4c771",
+    "bytes": 1267331,
     "seconds": 13.25
+  },
+  "replan.gif": {
+    "spec": "e2e/docs/next-up.docs.js",
+    "specHash": "1e0106832fcebc94663dc07e876fabfe7e4d19d2f97fa6c287c5b7f893a4c771",
+    "bytes": 1296891,
+    "seconds": 11.66
   },
   "set-site.gif": {
     "spec": "e2e/docs/horizon.docs.js",
@@ -74,7 +80,7 @@
   "tonight.gif": {
     "spec": "e2e/docs/tonight.docs.js",
     "specHash": "ff6fec1943dfef1faff8844cc433c4d261c46d65127451277c328d7e059c1643",
-    "bytes": 1512619,
-    "seconds": 14.66
+    "bytes": 1399933,
+    "seconds": 14.83
   }
 }

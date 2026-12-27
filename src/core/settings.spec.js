@@ -19,6 +19,8 @@ import {
   withAngle,
   isGoal,
   withGoal,
+  guessesOf,
+  withGuess,
 } from './settings.js'
 
 /** @param {Record<string, string>} [items] */
@@ -259,6 +261,13 @@ test('keeps a goal for a target, and drops the field with the last one', () => {
 test('a goal is a number of hours above nothing', () => {
   expect([1, 0.5, 1000].every(isGoal)).toBe(true)
   expect([0, -1, NaN, Infinity, 1001, '4'].some(isGoal)).toBe(false)
+})
+
+test('a measured time can go back to its guess, and be used again', () => {
+  const one = withGuess(toSettings({}), 'setupMin', true)
+  expect(guessesOf(one)).toEqual(['setupMin'])
+  expect(guessesOf(withGuess(withGuess(one, 'gapSec', true), 'setupMin', true))).toEqual(['gapSec', 'setupMin'])
+  expect(withGuess(one, 'setupMin', false)).toEqual(toSettings({}))
 })
 
 test('loads saved goals', () => {

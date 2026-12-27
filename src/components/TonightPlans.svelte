@@ -1,4 +1,6 @@
 <script>
+  import { nextUp } from '../core/nextUp.js'
+  import { planAfter } from '../core/replan.js'
   import { nightOf } from '../core/sky.js'
   import { SEEING, suggestRig, suggestionLine } from '../core/suggest.js'
   import { MIN_WINDOW_MINUTES, clockTime } from '../core/tonight.js'
@@ -20,16 +22,40 @@
    *   onsubsec: (subSec: number) => void,
    *   angleFor?: (rigId: string, targetId: string) => number | undefined,
    *   progress?: Record<string, import('../core/score.js').Progress>,
+   *   changes?: import('../core/nextUp.js').Change[],
+   *   allowances?: import('../core/overhead.js').Allowances,
+   *   now?: Date,
    * }}
+   *
+   * `changes` are those made on Next up to the chosen scope's night.
    */
-  const { site, trees, rigs, date, choice, onchoose, subSec, onsubsec, angleFor, progress } =
-    $props()
+  const {
+    site,
+    trees,
+    rigs,
+    date,
+    choice,
+    onchoose,
+    subSec,
+    onsubsec,
+    angleFor,
+    progress,
+    changes = [],
+    allowances,
+    now = new Date(),
+  } = $props()
 
   const uid = $props.id()
 
   const night = $derived(date ? nightOf(date, site) : null)
   const plans = $derived(night ? planForRigs(targets(), rigs, { site, trees, filters: FILTERS, night, progress }) : [])
   const chosen = $derived(plans.find(({ rig }) => rig.id === choice.rigId))
+  // What Next up shows is what is copied, so both start from the same replan.
+  const planned = $derived(chosen && night ? planAfter(changes, { ...chosen, night }) : null)
+  const current = $derived(
+    chosen && night && planned ? nextUp(now, { night, blocks: planned.blocks }, chosen.candidates, changes).current : null,
+  )
+  const byHand = $derived(current?.manual ? targets().find(({ id }) => id === current.targetId) : null)
   const suggestion = $derived(suggestRig(plans, choice.seeing))
   /** The suggested scope goes first, so it is on top on a phone. */
   const ordered = $derived(plans.toSorted((a, b) => +(b.rig.id === suggestion?.rigId) - +(a.rig.id === suggestion?.rigId)))
@@ -51,14 +77,28 @@
   <p>Choose a date.</p>
 {:else if !night}
   <p>It never gets fully dark at {site.name} on that date, so there is nothing to plan.</p>
-{:else if chosen}
+{:else if chosen && planned}
   <h2>{chosen.rig.name}</h2>
   <p><button type="button" class="button" onclick={() => onchoose({ rigId: null })}>Change scope</button></p>
-  {#if chosen.blocks.length}
+  {#if planned.from}
+    <p role="status">
+      <strong>Replanned at {clockTime(planned.from, site.tz)}</strong> on <a href="#next">Next up</a>. This is the plan
+      from then on.
+    </p>
+  {/if}
+  {#if byHand}
+    <p role="status">
+      <strong>Next up shows {byHand.names[0]}</strong>, chosen by hand, and this plan doesn’t. To plan around it,
+      choose Replan from now on <a href="#next">Next up</a>.
+    </p>
+  {/if}
+  {#if planned.blocks.length}
     {@render key()}
-    <NightTimeline plan={chosen} {night} tz={site.tz} detail={moon ? { site, trees, moon } : undefined} />
+    <NightTimeline plan={{ ...chosen, blocks: planned.blocks }} {night} tz={site.tz} detail={moon ? { site, trees, moon } : undefined} />
     <CopyPlan
-      blocks={chosen.blocks}
+      blocks={planned.blocks}
+      from={planned.from}
+      {allowances}
       targets={targets()}
       rig={chosen.rig}
       tz={site.tz}
@@ -68,6 +108,8 @@
       ondrop={(dropC) => onchoose({ dropC })}
       angleFor={(targetId) => angleFor?.(chosen.rig.id, targetId)}
     />
+  {:else if planned.from}
+    <p>Nothing fits in the rest of the night.</p>
   {:else}
     <p>Nothing to plan with this scope: {nothing}.</p>
   {/if}

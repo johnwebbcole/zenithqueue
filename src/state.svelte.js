@@ -3,6 +3,7 @@ import { parseHzn } from './core/horizon.js'
 import {
   addMask,
   choiceFor,
+  guessesOf,
   loadChoices,
   loadSettings,
   saveChoices,
@@ -10,8 +11,10 @@ import {
   withAngle,
   withChoice,
   withGoal,
+  withGuess,
 } from './core/settings.js'
 import { NO_FILTERS } from './core/gallery.js'
+import { allowancesFrom, measureOverhead } from './core/overhead.js'
 import { loadProgress, progressByTarget, saveProgress } from './core/progress.js'
 import { RIGS } from './data/gear.js'
 
@@ -32,9 +35,9 @@ export const plan = $state({ rigId: null, date: null })
 export const gallery = $state({ chosen: NO_FILTERS })
 
 /**
- * The last Hit the trees: where it was, and the tree line before and after, for undo. Kept for the
+ * The last Hit the trees: on which target, when and where it was, and the tree line before and after, for undo. Kept for the
  * visit, so it is still there after a look at another screen.
- * @type {{ last: { maskId: string, az: number, alt: number, raised: boolean,
+ * @type {{ last: { targetId: string, at: Date, maskId: string, az: number, alt: number, raised: boolean,
  *   before: import('./core/horizon.js').HorizonPoint[], after: import('./core/horizon.js').HorizonPoint[] } | null }}
  */
 export const correction = $state({ last: null })
@@ -114,6 +117,25 @@ export function importProgress(imported) {
 /** @returns {Record<string, import('./core/score.js').Progress>} hours and goals, by target id */
 export function progress() {
   return progressByTarget(collected.imported, settings.goals)
+}
+
+const measuredTimes = $derived(measureOverhead(collected.imported?.nights ?? []))
+
+/** @returns {import('./core/overhead.js').MeasuredOverhead} how long things took on the imported nights */
+export const measured = () => measuredTimes
+
+/** @returns {import('./core/overhead.js').Allowances} what the frame counts allow for: measured times or guesses */
+export const allowances = () => allowancesFrom(measuredTimes, guessesOf(settings))
+
+/**
+ * @param {import('./core/overhead.js').Timing} timing
+ * @param {boolean} guess  whether to use the guess, though there is a measured time
+ * @returns {void}
+ */
+export function setGuess(timing, guess) {
+  const { guesses } = withGuess($state.snapshot(settings), timing, guess)
+  if (guesses) settings.guesses = guesses
+  else delete settings.guesses
 }
 
 /** The last backup made or restored on this device, or null. */

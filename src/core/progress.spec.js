@@ -2,6 +2,7 @@ import { expect, test } from 'vitest'
 import { FILTERS } from '../data/gear.js'
 import { TARGETS } from '../data/targets.js'
 import {
+  NIGHTS_KEPT,
   collectedHours,
   frameFrom,
   hoursText,
@@ -200,7 +201,14 @@ test('reads back the file it makes', () => {
   const { progress } = totalHours([frame()], options)
   const { progress: read, error } = parseProgress(JSON.stringify(progress))
   expect(error).toBeNull()
-  expect(read).toEqual({ made: progress.made, targets: progress.targets })
+  expect(read).toEqual({ made: progress.made, targets: progress.targets, nights: progress.nights })
+  expect(read?.nights[0]?.frames).toHaveLength(1)
+})
+
+test('keeps only the latest nights, to save room', () => {
+  const nights = Array.from({ length: 40 }, (_, i) => ({ date: new Date(Date.UTC(2027, 0, 1 + i)).toISOString().slice(0, 10), frames: [] }))
+  const { progress } = parseProgress(JSON.stringify({ ...good, nights: nights.toReversed() }))
+  expect(progress?.nights).toEqual(nights.slice(-NIGHTS_KEPT))
 })
 
 const good = { app: 'zenithqueue-progress', format: 1, made: '2027-01-10T12:00:00.000Z', targets: {} }
@@ -212,6 +220,7 @@ test.each([
   [JSON.stringify({ ...good, made: 'soon' }), 'damaged'],
   [JSON.stringify({ ...good, targets: { m76: { 'l-pro': -1 } } }), 'damaged'],
   [JSON.stringify({ ...good, targets: { m76: 4 } }), 'damaged'],
+  [JSON.stringify({ ...good, nights: [{ date: '2027-01-08', frames: [{ start: 'late' }] }] }), 'damaged'],
 ])('refuses %s', (text, why) => {
   const { progress, error } = parseProgress(text)
   expect(progress).toBeNull()
@@ -219,7 +228,7 @@ test.each([
 })
 
 test('adds up a target’s filters, and puts its goal beside them', () => {
-  const imported = { made: good.made, targets: { m76: { 'l-pro': 0.1, 'l-extreme': 0.2 } } }
+  const imported = { made: good.made, targets: { m76: { 'l-pro': 0.1, 'l-extreme': 0.2 } }, nights: [] }
   expect(collectedHours(imported, 'm76')).toBe(0.3)
   expect(collectedHours(null, 'm76')).toBe(0)
   expect(progressByTarget(imported, { m76: 10, m31: 4 })).toEqual({
@@ -244,8 +253,12 @@ test('keeps the imported hours, and reads nothing from a broken store', () => {
     setItem: (/** @type {string} */ key, /** @type {string} */ value) => void saved.set(key, value),
   }
   expect(loadProgress(store)).toBeNull()
-  const imported = { made: good.made, targets: { m76: { 'l-pro': 2 } } }
+  const frames = [{ start: '2027-01-09T02:00:00.000Z', seconds: 300, target: null, filter: 'l-pro' }]
+  const imported = { made: good.made, targets: { m76: { 'l-pro': 2 } }, nights: [{ date: '2027-01-08', frames }] }
   saveProgress(store, imported)
   expect(loadProgress(store)).toEqual(imported)
+  // Hours saved before the nights were kept.
+  const older = JSON.stringify({ made: good.made, targets: imported.targets })
+  expect(loadProgress({ ...store, getItem: () => older })).toEqual({ ...imported, nights: [] })
   expect(loadProgress({ ...store, getItem: () => '{' })).toBeNull()
 })

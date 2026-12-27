@@ -354,6 +354,118 @@ describe('meridian flips (D-21)', () => {
   })
 })
 
+describe('replanning from a time (D-22)', () => {
+  const replan = (
+    /** @type {Candidate[]} */ candidates,
+    /** @type {number} */ from,
+    /** @type {{ targetId: string, since: number } | null} */ current = null,
+    length = 600,
+  ) =>
+    planNight(candidates, nightLasting(length), {
+      start: at(from),
+      current: current && { targetId: current.targetId, since: at(current.since) },
+    })
+
+  test('at dusk, or before it, equals the original plan', () => {
+    const random = randomFrom(20)
+    for (let i = 0; i < 50; i++) {
+      const candidates = randomCandidates(random, 6, 100).map((c) => crossing(random() * 500, c))
+      const plan = planNight(candidates, nightLasting(500))
+      expect(replan(candidates, 0, null, 500)).toEqual(plan)
+      expect(replan(candidates, -30, null, 500)).toEqual(plan)
+    }
+  })
+
+  test('starts now, not at the next 5-minute step, when the target is clear already', () => {
+    expect(brief(replan([candidate('a', 80, [0, 600])], 202))).toEqual([['a', 202, 600, 'trees']])
+    expect(brief(replan([candidate('a', 80, [205, 600])], 202))).toEqual([['a', 205, 600, 'trees']])
+  })
+
+  test('the current target pays no setup, so it wins a contest it would lose by a switch', () => {
+    // 300 minutes left: 59 × 300 staying is more than 60 × 290 after a switch.
+    const level = [candidate('a', 59, [0, 600]), candidate('b', 60, [0, 600])]
+    expect(brief(replan(level, 300))).toEqual([['b', 300, 600, 'trees']])
+    expect(brief(replan(level, 300, { targetId: 'a', since: 200 }))).toEqual([['a', 200, 600, 'trees']])
+    // 57 × 300 is less.
+    const behind = [candidate('a', 57, [0, 600]), candidate('b', 60, [0, 600])]
+    expect(brief(replan(behind, 300, { targetId: 'a', since: 200 }))).toEqual([['b', 300, 600, 'trees']])
+  })
+
+  test('minutes already shot count toward its 90', () => {
+    const candidates = [candidate('a', 50, [0, 330]), candidate('b', 60, [330, 600])]
+    // 30 more minutes, after 60 or 55.
+    expect(brief(replan(candidates, 300, { targetId: 'a', since: 240 }))).toEqual([
+      ['a', 240, 330, 'trees'],
+      ['b', 330, 600, 'trees'],
+    ])
+    expect(brief(replan(candidates, 300, { targetId: 'a', since: 245 }))).toEqual([['b', 330, 600, 'trees']])
+  })
+
+  test('hands over to a better target as soon as it clears, once the 90 are up', () => {
+    const candidates = [candidate('a', 50, [0, 600]), candidate('b', 90, [320, 600])]
+    expect(brief(replan(candidates, 300, { targetId: 'a', since: 100 }))).toEqual([
+      ['a', 100, 320, 'better target'],
+      ['b', 320, 600, 'trees'],
+    ])
+  })
+
+  test('80 minutes before dawn, keeps the current target until its window ends', () => {
+    const better = candidate('b', 99, [0, 600, 'dawn'])
+    const upTo = (/** @type {number} */ end) => [candidate('a', 10, [0, end, end === 600 ? 'dawn' : 'trees']), better]
+    expect(brief(replan(upTo(600), 520, { targetId: 'a', since: 200 }))).toEqual([['a', 200, 600, 'dawn']])
+    // Even one only just set up, which can't reach 90.
+    expect(brief(replan(upTo(600), 520, { targetId: 'a', since: 510 }))).toEqual([['a', 510, 600, 'dawn']])
+    expect(brief(replan(upTo(570), 520, { targetId: 'a', since: 515 }))).toEqual([['a', 515, 570, 'trees']])
+    expect(replan(upTo(600), 520)).toEqual([])
+  })
+
+  test('after dawn there is nothing, even with a current target', () => {
+    const a = candidate('a', 80, [0, 600, 'dawn'])
+    expect(replan([a], 600, { targetId: 'a', since: 400 })).toEqual([])
+    expect(replan([a], 700, { targetId: 'a', since: 400 })).toEqual([])
+  })
+
+  test('during a gap, waits for the next target', () => {
+    const candidates = [candidate('a', 80, [0, 300]), candidate('b', 60, [360, 600])]
+    expect(brief(replan(candidates, 320))).toEqual([['b', 360, 600, 'trees']])
+    // The one shot before the gap is no longer clear.
+    expect(brief(replan(candidates, 320, { targetId: 'a', since: 0 }))).toEqual([['b', 360, 600, 'trees']])
+    expect(brief(replan(candidates, 320, { targetId: 'gone', since: 0 }))).toEqual([['b', 360, 600, 'trees']])
+  })
+
+  test('a flip already made no longer counts, and one to come does (D-21)', () => {
+    const plan = (/** @type {number} */ flip) =>
+      replan([crossing(flip, candidate('a', 80, [0, 300]))], 260, { targetId: 'a', since: 200 })[0]
+    expect(plan(250)).not.toHaveProperty('flipAt')
+    expect(plan(265)?.flipAt).toEqual(at(265))
+  })
+
+  test('generated nights are worth as much as trying every plan finds', () => {
+    const random = randomFrom(22)
+    for (let i = 0; i < 150; i++) {
+      const candidates = randomCandidates(random, 4, 48)
+      const from = 5 * Math.floor(random() * 30)
+      const since = from - 5 * Math.floor(random() * 25)
+      const first = must(candidates[0])
+      const open = first.windows.find((w) => w.start <= at(from) && w.end > at(from))
+      let best = bruteForce(candidates, 240, from)
+      for (let end = from + 5; open && at(end) <= open.end && end <= 240; end += 5) {
+        if (end - since < 90) continue
+        best = Math.max(best, first.score.total * (end - from) + bruteForce(candidates, 240, end))
+      }
+      const plan = replan(candidates, from, { targetId: first.target.id, since }, 240)
+      const value = plan.reduce((sum, b) => {
+        const staying = b.start < at(from) || (b.targetId === first.target.id && +b.start === +at(since))
+        const { score } = must(candidates.find((c) => c.target.id === b.targetId))
+        return sum + score.total * ((+b.end - Math.max(+b.start, +at(from))) / MINUTE - (staying ? 0 : 10))
+      }, 0)
+      // With nothing else to shoot, it stays on a target too short for the rules.
+      if (best > 0) expect(value).toBeCloseTo(best, 2)
+      else expect(plan.length).toBeLessThanOrEqual(1)
+    }
+  })
+})
+
 describe('generated nights', () => {
   test.each([
     { steps: 40, targets: 4, nights: 150 },
