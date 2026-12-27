@@ -8,6 +8,12 @@ const NUMBER = /^[+-]?(\d+(\.\d*)?|\.\d+)(e-?\d+)?$/i
 /** Text pasted from a map or web page often uses a real minus sign. */
 const plain = (/** @type {string} */ text) => text.trim().replace(/^−/, '-')
 
+/**
+ * @param {string} text  what was typed
+ * @returns {number} NaN when it isn't a plain number
+ */
+export const toNumber = (text) => (NUMBER.test(plain(text)) ? Number(plain(text)) : NaN)
+
 /** @param {string} timeZone */
 function knowsTimeZone(timeZone) {
   try {

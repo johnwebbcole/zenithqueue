@@ -10,8 +10,8 @@ Set your site and import your tree line first, on [Horizon and gear](horizon-and
 
 1. Open **Tonight**. **Evening of** starts at tonight. To plan another night, pick the date the evening falls on, at your site.
 2. Mark **Seeing tonight**: how steady the stars look. It starts at **Average**.
-3. Read the suggestion and compare the two plans. The suggested scope is listed first.
-4. Choose **Set up**, with the scope's name, for the one you will use. It needn't be the suggested one. **Change scope** brings both back.
+3. Read the suggestion and compare the plans. The suggested scope is listed first.
+4. Choose **Set up**, with the scope's name, for the one you will use. It needn't be the suggested one. **Change scope** brings them all back.
 
 For example, for downtown Chicago, pick January 8, 2027, then tap **Steady**, **Average** and **Poor** to see how the seeing moves the suggestion.
 

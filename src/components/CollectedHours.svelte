@@ -5,17 +5,20 @@
 
   /**
    * @type {{
+   *   filters: import('../core/gear.js').Filter[],
    *   byFilter?: Record<string, number>,
    *   imported?: boolean,
    *   goal?: number,
    *   ongoal?: (hours: number | null) => void,
    * }}
    *
-   * `byFilter` holds this target's hours, and `imported` says whether any hours file is in.
+   * `filters` is the wheel, which names them. `byFilter` holds this target's hours, and `imported` says whether any hours file is in.
    */
-  const { byFilter = {}, imported = false, goal, ongoal = () => {} } = $props()
+  const { filters, byFilter = {}, imported = false, goal, ongoal = () => {} } = $props()
 
   const uid = $props.id()
+  // Hours stay listed under an example filter's name once it has left the wheel.
+  const known = $derived([...filters, ...FILTERS])
   let wrong = $state(false)
   const rows = $derived(Object.entries(byFilter))
   // To the whole second, as the score counts it.
@@ -38,7 +41,7 @@
     <p>{hoursText(total)} h collected.</p>
     <ul>
       {#each rows as [key, hours] (key)}
-        <li>{filterName(key, FILTERS)}: {hoursText(hours)} h</li>
+        <li>{filterName(key, known)}: {hoursText(hours)} h</li>
       {/each}
     </ul>
   {:else if imported}

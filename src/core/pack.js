@@ -2,7 +2,13 @@
  * Reading the preview pack that tools/previews makes. Its README describes pack.json.
  */
 
+import { FILTERS, RIGS } from '../data/gear.js'
+import { frameArcmin } from './gear.js'
+
 /** @typedef {import('./target.js').Target} Target */
+/** @typedef {import('./gear.js').Rig} Rig */
+/** @typedef {import('./gear.js').Filter} Filter */
+/** @typedef {import('./gear.js').Band} Band */
 /**
  * @typedef {object} PackImage
  * @property {'narrowband' | 'broadband'} kind
@@ -52,13 +58,15 @@ export function toPack(value) {
   return { ...pack, sources: isObject(pack.sources) ? pack.sources : {} }
 }
 
+/** @typedef {{ file: string, image: PackImage, fallback?: string, borrowed?: boolean }} Preview */
+
 /**
  * @param {Pack | null} pack
  * @param {string} targetId
  * @param {string} rigId
  * @param {string} filterId
  * @param {ReadonlyMap<string, number>} [sizes]  the size of each image saved
- * @returns {{ file: string, image: PackImage, fallback?: string } | null} null when the pack has no
+ * @returns {Preview | null} null when the pack has no
  *   picture of that target through that scope and filter
  */
 export function previewFor(pack, targetId, rigId, filterId, sizes) {
@@ -68,6 +76,62 @@ export function previewFor(pack, targetId, rigId, filterId, sizes) {
   if (!file || !listed) return null
   const image = believed(listed, sizes?.get(file))
   return target?.fallback ? { file, image, fallback: target.fallback } : { file, image }
+}
+
+/** Far less than a pixel of any picture. */
+const SAME_ARCMIN = 0.01
+
+/** @returns {boolean} whether the two pass the same light */
+const sameLight = (/** @type {Band[]} */ a, /** @type {Band[]} */ b) =>
+  a.length === b.length && a.every((band) => b.includes(band))
+
+/**
+ * The picture to show a target with, for any scope and filter. The pack's pictures were made for the
+ * example gear, keyed by its ids, so your own gear borrows one: by the light a filter passes, and by
+ * the narrowest picture that holds the whole frame.
+ * @param {Pack | null} pack
+ * @param {string} targetId
+ * @param {Rig} rig
+ * @param {Filter} filter
+ * @param {ReadonlyMap<string, number>} [sizes]  the size of each image saved
+ * @returns {Preview | null} `borrowed` when the picture wasn't made for this frame, and `image.covers`
+ *   then says what it spans. null when no picture will do.
+ */
+export function gearPreview(pack, targetId, rig, filter, sizes) {
+  const target = pack?.targets[targetId]
+  if (!target || !filter.passes.length) return null
+  // A target with a broadband image shows it through every filter.
+  const stands = FILTERS.filter((made) => target.fallback || sameLight(made.passes, filter.passes))
+    .map((made) => made.id)
+    .sort((a, b) => +(b === filter.id) - +(a === filter.id))
+  if (!stands.length) return null
+
+  const frame = frameArcmin(rig)
+  const holds = (/** @type {[number, number]} */ span) =>
+    span[0] >= frame[0] - SAME_ARCMIN && span[1] >= frame[1] - SAME_ARCMIN
+  const made = RIGS.find((example) => example.id === rig.id)
+  if (made && frameArcmin(made).every((side, i) => Math.abs(side - (frame[i] ?? 0)) < SAME_ARCMIN)) {
+    for (const id of stands) {
+      const preview = previewFor(pack, targetId, rig.id, id, sizes)
+      if (preview) return preview
+    }
+  }
+
+  /** @type {Preview | null} */
+  let narrowest = null
+  let least = Infinity
+  for (const example of RIGS) {
+    for (const id of stands) {
+      const preview = previewFor(pack, targetId, example.id, id, sizes)
+      if (!preview) continue
+      const covers = preview.image.covers ?? frameArcmin(example)
+      const area = covers[0] * covers[1]
+      if (!holds(covers) || area >= least) continue
+      least = area
+      narrowest = { ...preview, image: { ...preview.image, covers }, borrowed: true }
+    }
+  }
+  return narrowest
 }
 
 const isSpan = (/** @type {unknown} */ n) => typeof n === 'number' && Number.isFinite(n) && n > 0

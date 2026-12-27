@@ -1,6 +1,6 @@
 import { render } from 'svelte/server'
 import { expect, test } from 'vitest'
-import { RIGS } from '../data/gear.js'
+import { FILTERS, RIGS } from '../data/gear.js'
 import { TARGETS } from '../data/targets.js'
 import CopyPlan from './CopyPlan.svelte'
 
@@ -23,7 +23,7 @@ const galaxy = listed(true)
 
 /** The text on screen, with runs of white space closed up. */
 const text = (/** @type {import('../core/planner.js').Block[]} */ blocks, dropC = 0, /** @type {object} */ more = {}) => {
-  const props = { blocks, targets: TARGETS, rig, tz: 'America/Chicago', subSec: 300, dropC }
+  const props = { blocks, targets: TARGETS, rig, filters: FILTERS, tz: 'America/Chicago', subSec: 300, dropC }
   const body = render(CopyPlan, { props: { ...props, onsubsec: () => {}, ondrop: () => {}, ...more } }).body
   return body.replace(/<!--.*?-->/g, '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ')
 }
@@ -40,7 +40,7 @@ test('has a line for each block, with what paste can’t carry', () => {
 })
 
 test('gives the camera angle saved for a target, or the one that fits its long side', () => {
-  const props = { blocks: [block(galaxy.id, '01:00', '05:00')], targets: TARGETS, rig, tz: 'America/Chicago' }
+  const props = { blocks: [block(galaxy.id, '01:00', '05:00')], targets: TARGETS, rig, filters: FILTERS, tz: 'America/Chicago' }
   const said = (/** @type {number | undefined} */ saved) =>
     render(CopyPlan, {
       props: { ...props, subSec: 300, dropC: 0, onsubsec: () => {}, ondrop: () => {}, angleFor: () => saved },

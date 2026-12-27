@@ -27,7 +27,9 @@
 
   const file = $derived(saved ? preview?.file : undefined)
   const image = $derived(saved ? preview?.image : undefined)
-  const box = $derived(overlay ? /** @type {[number, number]} */ ([diagonal, diagonal]) : frame)
+  // A borrowed picture spans more than the frame, so all of it shows, with the frame drawn on it.
+  const borrowed = $derived(preview?.borrowed && !overlay ? image?.covers : undefined)
+  const box = $derived(overlay ? /** @type {[number, number]} */ ([diagonal, diagonal]) : (borrowed ?? frame))
   const size = $derived(pictureSize(image?.covers, frame, box))
   // A saved picture that gets replaced by a wider one is read again.
   const wide = $derived(!!image?.covers)
@@ -70,6 +72,9 @@
   <div class="frame" style:aspect-ratio="{box[0]} / {box[1]}" {@attach watch}>
     {#if url}
       <img src={url} {alt} style:width="{size.width}%" style:height="{size.height}%" />
+      {#if borrowed}
+        <span class="outline" style:width="{(100 * frame[0]) / box[0]}%" style:height="{(100 * frame[1]) / box[1]}%"></span>
+      {/if}
     {:else if !image}
       <span class="muted">{lacking ? 'No preview' : 'Preview not saved'}</span>
     {/if}
@@ -79,6 +84,7 @@
     <figcaption class="muted">
       Survey data{image.kind === 'broadband' ? ', broadband image' : ''} · {source} · {image.license}
       {#if preview?.fallback}<span class="why">{preview.fallback}</span>{/if}
+      {#if borrowed}<span class="why">The line marks this scope’s frame.</span>{/if}
       {#if image.gap}<span class="why">{image.gap}</span>{/if}
     </figcaption>
   {/if}
@@ -103,6 +109,14 @@
     left: 50%;
     max-width: none;
     object-fit: contain;
+    transform: translate(-50%, -50%);
+  }
+  .outline {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    border: 2px solid var(--accent);
+    box-shadow: 0 0 0 1px #000;
     transform: translate(-50%, -50%);
   }
   figcaption {

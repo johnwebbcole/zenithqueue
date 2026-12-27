@@ -4,7 +4,7 @@
   import { tonightAt } from '../core/tonight.js'
   import { angleOf, maskInUse } from '../core/settings.js'
   import { previews } from '../previews.svelte.js'
-  import { collected, plan, rigFor, setAngle, setGoal, settings } from '../state.svelte.js'
+  import { collected, gear, plan, rigFor, setAngle, setGoal, settings } from '../state.svelte.js'
 
   /** @type {{ id: string }} */
   const { id } = $props()
@@ -25,6 +25,7 @@
     site={settings.site}
     trees={mask.points}
     {rig}
+    filters={gear().filters}
     {date}
     pack={previews.saved}
     sizes={previews.sizes}

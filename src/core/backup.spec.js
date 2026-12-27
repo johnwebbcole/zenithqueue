@@ -9,6 +9,7 @@ import {
   toBackup,
 } from './backup.js'
 import { raiseTrees } from './horizon.js'
+import { gearOf, toSettings, withFilter, withRig } from './settings.js'
 
 const now = new Date('2027-01-08T12:00:00Z')
 
@@ -181,4 +182,27 @@ test('a tree line raised by Hit the trees survives backup and restore', () => {
   const corrected = { ...settings, horizons: [{ ...mask, points: raised }], horizonId: mask.id }
   expect(raised.length).toBeGreaterThan(mask.points.length)
   expect(fromBackup(toBackup(corrected, now)).settings).toEqual(corrected)
+})
+
+const gear = gearOf(toSettings(null))
+const { filters: _, ...scope } = /** @type {import('./gear.js').Rig} */ (gear.rigs[0])
+const filter = /** @type {import('./gear.js').Filter} */ (gear.filters[1])
+
+test('carries your own scopes and filters', () => {
+  const own = withFilter(withRig(settings, { ...scope, name: 'Mine' }, null), { name: 'Cover', passes: [] }, null)
+  expect(fromBackup(toBackup(own, now)).settings).toEqual(own)
+  const none = { ...settings, filters: [] }
+  expect(fromBackup(toBackup(none, now)).settings).toEqual(none)
+})
+
+test.each([
+  ['scopes that are not a list', { rigs: {} }],
+  ['no scopes in the list', { rigs: [] }],
+  ['a scope with no focal length', { rigs: [{ ...scope, focalMm: 0 }] }],
+  ['two scopes with one id', { rigs: [scope, scope] }],
+  ['filters that are not a list', { filters: null }],
+  ['a filter passing an unknown line', { filters: [{ ...filter, passes: ['uv'] }] }],
+  ['two filters with one id', { filters: [filter, filter] }],
+])('rejects a damaged backup with %s', (_, changes) => {
+  expect(fromBackup(file({ settings: { ...settings, ...changes } })).error).toMatch(/damaged/)
 })

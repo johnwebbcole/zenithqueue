@@ -1,6 +1,6 @@
 import { render } from 'svelte/server'
 import { expect, test } from 'vitest'
-import { RIGS } from '../data/gear.js'
+import { FILTERS, RIGS } from '../data/gear.js'
 import TargetDetail from './TargetDetail.svelte'
 import TargetList from './TargetList.svelte'
 
@@ -17,7 +17,7 @@ const pack = {
 
 const html = (/** @type {Partial<{ id: string, alt: number, date: string }>} */ options = {}) => {
   const { id = 'm76', alt = 0, date = '2027-01-08' } = options
-  return render(TargetDetail, { props: { id, site: huntsville, trees: [{ az: 0, alt }], rig, date } }).body
+  return render(TargetDetail, { props: { id, site: huntsville, trees: [{ az: 0, alt }], rig, filters: FILTERS, date } }).body
 }
 const text = (/** @type {Parameters<typeof html>[0]} */ options = {}) =>
   html(options).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ')
@@ -29,7 +29,7 @@ test.each([
   ['m76', '2027-01-08'],
   ['m81', '2027-01-25'],
 ])('names each thing drawn and gives the same times as the list: %s on %s', (id, date) => {
-  const list = render(TargetList, { props: { site: huntsville, trees: [{ az: 0, alt: 0 }], rig, date } })
+  const list = render(TargetList, { props: { site: huntsville, trees: [{ az: 0, alt: 0 }], rig, filters: FILTERS, date } })
   const row = list.body.split(`href="#targets/${id}"`)[1]?.split('</h2>')[1]?.split('href="#targets/')[0] ?? ''
   const listed = row.replace(/<[^>]*>/g, '').match(times)
   expect(listed).toBeTruthy()
@@ -72,7 +72,7 @@ test('blames the moon, not the trees, when it takes the whole night', () => {
 
 /** The page with the preview pack saved. */
 const saved = (/** @type {Record<string, unknown>} */ more = {}) => {
-  const props = { id: 'm76', site: huntsville, trees: [{ az: 0, alt: 0 }], rig, date: '2027-01-08', pack }
+  const props = { id: 'm76', site: huntsville, trees: [{ az: 0, alt: 0 }], rig, filters: FILTERS, date: '2027-01-08', pack }
   return render(TargetDetail, { props: { ...props, sizes: new Map([['images/a.webp', 1]]), ...more } })
     .body.replace(/<!--.*?-->/g, '')
 }

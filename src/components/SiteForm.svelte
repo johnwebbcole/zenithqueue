@@ -74,7 +74,7 @@
   <p>Enter where you observe from. It stays on this device.</p>
 {/if}
 
-<form class="site" novalidate onsubmit={save}>
+<form class="entry" novalidate onsubmit={save}>
   <div class="field">
     <label for="site-name">Name</label>
     <input
