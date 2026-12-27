@@ -269,6 +269,59 @@ class WholeRun(unittest.TestCase):
             self.assertEqual(maker.run("fetch", [target(), target(id="south", dec=-24.0)]), ["t"])
 
 
+class Widening(unittest.TestCase):
+    """The pictures reach past the frame, so it can be turned over them."""
+
+    WIDE, HIGH = GEAR["rigs"][0]["frameArcmin"]
+    DIAGONAL = (WIDE**2 + HIGH**2) ** 0.5
+
+    def run_one(self, t):
+        asked = {stage: [] for stage in previews.STAGES}
+        stage = None
+
+        class Noting(MadeUpSource):
+            def fetch(self, name, field, line=None):
+                asked[stage].append((name, field, line))
+                return super().fetch(name, field, line)
+
+        with tempfile.TemporaryDirectory() as folder:
+            maker = previews.Maker(
+                GEAR,
+                Path(folder) / "work",
+                Path(folder) / "pack",
+                narrowband=Noting(sources.NARROWBAND),
+                broadband=[Noting(s) for s in sources.BROADBAND],
+            )
+            for stage in previews.STAGES:
+                self.assertEqual(maker.run(stage, [t]), [])
+            pack = json.loads((Path(folder) / "pack/pack.json").read_text())
+        return pack, asked
+
+    def test_every_picture_covers_a_square_of_the_frames_diagonal(self):
+        for t in (target(), target(dec=-24.0)):
+            pack, _ = self.run_one(t)
+            for name, image in pack["images"].items():
+                with self.subTest(name=name):
+                    self.assertEqual(image["width"], image["height"])
+                    pixel = image["covers"][0] / image["width"]
+                    self.assertEqual(image["covers"][0], image["covers"][1])
+                    self.assertGreaterEqual(image["covers"][0], self.DIAGONAL - 0.01)
+                    self.assertLess(image["covers"][0], self.DIAGONAL + 2 * pixel)
+                    # The middle of it is still as sharp as the frame alone was.
+                    self.assertLessEqual(pixel, self.WIDE / 999)
+
+    def test_brightness_is_measured_on_the_same_sky_as_before(self):
+        _, asked = self.run_one(target())
+        before = Field.for_frame(80.0, 30.0, [self.WIDE, self.HIGH], 1000).grown(4, 1.3 * 20)
+        self.assertEqual({(name, field) for name, field, _ in asked["measure"]}, {("t-f4", before)})
+
+    def test_wide_downloads_do_not_overwrite_the_measured_ones(self):
+        _, asked = self.run_one(target())
+        fields = {}
+        for name, field, line in asked["fetch"]:
+            self.assertEqual(fields.setdefault((name, line), field), field)
+
+
 class Downloading(unittest.TestCase):
     def test_refuses_a_download_that_is_not_the_image_asked_for(self):
         field = Field(80, 30, 20, 10, 30.0)

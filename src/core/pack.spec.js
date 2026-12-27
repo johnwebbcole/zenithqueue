@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { creditsFor, missingFiles, previewFor, sizeText, toPack, withSignals } from './pack.js'
+import {
+  coversTurns,
+  creditsFor,
+  missingFiles,
+  pictureSize,
+  previewFor,
+  sizeText,
+  toPack,
+  withSignals,
+} from './pack.js'
 import { examplePack } from './fixtures/pack.js'
 
 const pack = /** @type {import('./pack.js').Pack} */ (toPack(examplePack))
@@ -35,6 +44,58 @@ describe('previewFor', () => {
     expect(previewFor(null, 'neb', 'f4', 'l-extreme')).toBeNull()
     expect(previewFor(pack, 'other', 'f4', 'l-extreme')).toBeNull()
     expect(previewFor(pack, 'neb', 'f4', 'dark')).toBeNull()
+  })
+})
+
+describe('coverage', () => {
+  const file = 'images/neb-hoo.webp'
+  const withCovers = (/** @type {unknown} */ covers) =>
+    /** @type {import('./pack.js').Pack} */ (
+      toPack({ ...examplePack, images: { ...examplePack.images, [file]: { ...examplePack.images[file], covers } } })
+    )
+  /**
+   * @param {import('./pack.js').Pack} from
+   * @param {Map<string, number>} [sizes]
+   */
+  function covers(from, sizes) {
+    return previewFor(from, 'neb', 'f4', 'l-extreme', sizes)?.image.covers
+  }
+
+  it('reads a pack with it and a pack without', () => {
+    expect(covers(withCovers([50, 50]))).toEqual([50, 50])
+    expect(covers(pack)).toBeUndefined()
+    expect(previewFor(pack, 'neb', 'f4', 'l-extreme')?.file).toBe(file)
+  })
+  it.each(['wide', [50], [0, 50], [50, -1], [50, null]])('ignores %j', (value) => {
+    expect(covers(withCovers(value))).toBeUndefined()
+  })
+  it('is not believed of a saved picture from an earlier pack', () => {
+    expect(covers(withCovers([50, 50]), new Map([[file, 2999]]))).toBeUndefined()
+    expect(covers(withCovers([50, 50]), new Map([[file, 3000]]))).toEqual([50, 50])
+    expect(covers(withCovers([50, 50]), new Map())).toEqual([50, 50])
+  })
+})
+
+describe('pictureSize', () => {
+  const frame = /** @type {[number, number]} */ ([40, 30])
+  it('fills the frame with a picture that says nothing', () => {
+    expect(pictureSize(undefined, frame, frame)).toEqual({ width: 100, height: 100 })
+  })
+  it('puts a picture of only the frame in the middle of the square', () => {
+    expect(pictureSize(undefined, frame, [50, 50])).toEqual({ width: 80, height: 60 })
+  })
+  it('lets a wide picture reach past the frame, and fill the square', () => {
+    expect(pictureSize([50, 50], frame, frame)).toEqual({ width: 125, height: (100 * 50) / 30 })
+    expect(pictureSize([50, 50], frame, [50, 50])).toEqual({ width: 100, height: 100 })
+  })
+})
+
+describe('coversTurns', () => {
+  const frame = /** @type {[number, number]} */ ([40, 30])
+  it('is true only of a picture as wide as the frame’s diagonal', () => {
+    expect(coversTurns([50, 50], frame)).toBe(true)
+    expect(coversTurns([45, 45], frame)).toBe(false)
+    expect(coversTurns(undefined, frame)).toBe(false)
   })
 })
 

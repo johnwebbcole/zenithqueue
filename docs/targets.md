@@ -17,7 +17,7 @@ For example, for downtown Chicago, pick January 8, 2027: the line above the list
 ## Save the pictures
 
 1. With a connection, open **Targets**.
-2. Tap **Save previews for offline**. The button says how much it will download, about 17 MB.
+2. Tap **Save previews for offline**. The button says how much it will download, about 116 MB.
 3. Wait for **Saved: the previews work offline.** You can use other screens meanwhile, but keep the app open.
 
 If it says **The download stopped**, tap **Try again**: it fetches only what is missing. Until a picture is saved, an empty frame of the right shape says **Preview not saved**. If there is no **Save** button and no picture, this copy of the app was built without pictures, which [the preview maker](../tools/previews/README.md) makes.
@@ -112,7 +112,7 @@ Under the chart, **Framing** shows the target in the frame of the scope you are 
 - The angle you set is saved for that target and scope, goes into your [backup](horizon-and-gear.md#back-up-and-restore), and is listed on the [checklist](tonight.md#copy-a-plan-to-the-asiair). **Forget it** goes back to the suggested angle.
 - Match the camera to the angle after the first plate solve.
 
-The picture covers only the frame at 0°, so the corners of a turned frame can fall outside it. To see pictures, [save them](#save-the-pictures) first.
+The picture reaches far enough past the frame to fill it at any angle. To see pictures, [save them](#save-the-pictures) first. If it says **The picture covers only the frame at 0°**, the corners of a turned frame can fall on black: your saved pictures are older ones, so [save them again](#save-the-pictures).
 
 For example, from downtown Chicago choose the FLT 91 on **Targets** and open the Andromeda Galaxy: the frame starts at 125°, along the galaxy.
 

@@ -14,7 +14,7 @@
   "framing.gif": {
     "spec": "e2e/docs/framing.docs.js",
     "specHash": "d23c8686d89386db3d8dadc5a36153ef761dfb6cc33fd0b3adf5ed0826656edc",
-    "bytes": 1214312,
+    "bytes": 1161542,
     "seconds": 11.41
   },
   "import-error.gif": {

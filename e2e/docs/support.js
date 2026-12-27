@@ -1,6 +1,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { test } from '@playwright/test'
+import { exportGear } from '../../scripts/export-gear.mjs'
 
 /** @typedef {import('@playwright/test').Page} Page */
 /** @typedef {import('@playwright/test').Locator} Locator */
@@ -27,12 +28,28 @@ export function exampleHzn() {
  * @returns {Promise<void>}
  */
 export async function examplePreviews(page) {
+  // The middle 300 by 200 is the frame, and the rest is the sky around it that a turned frame takes in.
+  const side = Math.ceil(Math.hypot(300, 200))
+  const [left, top] = [(300 - side) / 2, (200 - side) / 2]
+  const stars = [[-8, -34], [262, -52], [318, 40], [-22, 170], [70, 240], [240, 222], [150, -66], [306, 214]]
+    .map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.5" fill="#ddd"/>`)
+    .join('')
   const picture = (/** @type {string} */ color) =>
-    '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200"><rect width="300" height="200" fill="#000"/>' +
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${side}" height="${side}" viewBox="${left} ${top} ${side} ${side}">` +
+    `<rect x="${left}" y="${top}" width="${side}" height="${side}" fill="#000"/>${stars}` +
     `<ellipse cx="150" cy="95" rx="70" ry="45" fill="${color}"/>` +
     '<text x="150" y="185" fill="#aaa" font="16px sans-serif" text-anchor="middle">Made-up picture</text></svg>'
-  const pictures = ['#a33', '#287f86', '#7a5a9e'].map((color, i) => ({ name: `images/${i}.svg`, body: picture(color) }))
+  const colors = ['#a33', '#287f86', '#7a5a9e']
   const made = { kind: 'narrowband', source: 'made-up', credit: 'Drawn for this recording.', license: 'MIT' }
+  // A picture for each scope, since each says how much sky it covers.
+  const pictures = exportGear().rigs.flatMap(({ id: rig, frameArcmin: [wide, high] }) =>
+    colors.map((color, i) => ({
+      rig,
+      name: `images/${rig}-${i}.svg`,
+      body: picture(color),
+      covers: /** @type {[number, number]} */ ([(wide * side) / 300, (wide * side) / 300]),
+    })),
+  )
   /** @type {{ targets: { id: string }[] }} */
   const { targets } = JSON.parse(readFileSync(join(process.cwd(), 'src/data/targets.json'), 'utf8'))
   const filters = ['l-pro', 'l-extreme', 'antlia-hb-sii', 'askar-d2']
@@ -40,12 +57,16 @@ export async function examplePreviews(page) {
     version: 1,
     sources: { 'made-up': { name: 'Made-up pictures' } },
     images: Object.fromEntries(
-      pictures.map(({ name, body }) => [name, { ...made, width: 300, height: 200, bytes: Buffer.byteLength(body) }]),
+      pictures.map(({ name, body, covers }) => [
+        name,
+        { ...made, width: side, height: side, covers, bytes: Buffer.byteLength(body) },
+      ]),
     ),
     targets: Object.fromEntries(
       targets.map(({ id }, i) => {
-        const file = pictures[i % pictures.length]?.name
-        const keys = ['f10', 'f4'].flatMap((rig) => filters.map((filter) => [`${rig}:${filter}`, file]))
+        const keys = ['f10', 'f4'].flatMap((rig) =>
+          filters.map((filter) => [`${rig}:${filter}`, `images/${rig}-${i % colors.length}.svg`]),
+        )
         return [id, { previews: Object.fromEntries(keys) }]
       }),
     ),
