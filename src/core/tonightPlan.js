@@ -2,7 +2,7 @@
 import { moonThrough } from './moon.js'
 import { SWITCH_MINUTES, planNight } from './planner.js'
 import { STEP_MINUTES } from './sky.js'
-import { clearTargets } from './tonight.js'
+import { clearTargets, tracksThrough } from './tonight.js'
 
 /** @typedef {import('./planner.js').Block} Block */
 /** @typedef {import('./tonight.js').ClearTarget} ClearTarget */
@@ -36,12 +36,19 @@ export function planValue(blocks, candidates) {
 /**
  * @param {import('./target.js').Target[]} targets
  * @param {import('./tonight.js').NightOptions} options
+ * @param {ReturnType<typeof moonThrough>} [moon]  for this site, to share between scopes
+ * @param {ReturnType<typeof tracksThrough>} [tracks]  for this site and night, to share between scopes
  * @returns {RigPlan}
  */
-export function planForRig(targets, options) {
-  const candidates = clearTargets(targets, options)
+export function planForRig(
+  targets,
+  options,
+  moon = moonThrough({ ...options.site }),
+  tracks = tracksThrough(options.site, options.night),
+) {
+  const candidates = clearTargets(targets, options, moon, tracks)
   const blocks = planNight(candidates, options.night)
-  const moonless = clearTargets(targets, options, NO_MOON)
+  const moonless = clearTargets(targets, options, NO_MOON, tracks)
   return {
     rig: options.rig,
     candidates,
@@ -50,6 +57,19 @@ export function planForRig(targets, options) {
     moonlessValue: planValue(planNight(moonless, options.night), moonless),
     targets: new Set(blocks.map((block) => block.targetId)).size,
   }
+}
+
+/**
+ * One night's plan for each scope. The sky is the same for all of them, so it is worked out once.
+ * @param {import('./target.js').Target[]} targets
+ * @param {import('./gear.js').Rig[]} rigs
+ * @param {Omit<import('./tonight.js').NightOptions, 'rig'>} options
+ * @returns {RigPlan[]} in the scopes' order
+ */
+export function planForRigs(targets, rigs, options) {
+  const moon = moonThrough({ ...options.site })
+  const tracks = tracksThrough(options.site, options.night)
+  return rigs.map((rig) => planForRig(targets, { ...options, rig }, moon, tracks))
 }
 
 /**
