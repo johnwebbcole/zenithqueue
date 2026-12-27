@@ -43,11 +43,32 @@ const needsMosaic = (/** @type {Target} */ target, /** @type {import('./gear.js'
 const minutesIn = (/** @type {ClearWindow[]} */ windows) => windows.reduce((sum, w) => sum + w.minutes, 0)
 
 /**
+ * `trackTarget` for one site and night, remembering each answer, so that planning several scopes,
+ * with the moon and without, works out each target's track once. A track depends on nothing else,
+ * not the scope, the trees or the limits. Make a new one for each calculation, and it can't go stale.
+ * @param {Site} site
+ * @param {Night} night
+ * @returns {(target: Target) => import('./sky.js').TrackPoint[]}
+ */
+export function tracksThrough(site, night) {
+  // A plain copy, as in `clearTargets`.
+  const plain = { ...site }
+  /** @type {Map<Target, import('./sky.js').TrackPoint[]>} */
+  const known = new Map()
+  return (target) => {
+    const track = known.get(target) ?? trackTarget(target, plain, night.start, night.end)
+    known.set(target, track)
+    return track
+  }
+}
+
+/**
  * One target through one night: its track, the best filter, the windows that filter leaves once
  * the moon is allowed for, and whether the target fits the frame.
  * @param {Target} target
  * @param {NightOptions} options
  * @param {(date: Date) => import('./moon.js').MoonPoint} [moon]  shared between targets, to work each step out once
+ * @param {(target: Target) => import('./sky.js').TrackPoint[]} [tracks]  from `tracksThrough`, for this site and night
  * @returns {{
  *   target: Target,
  *   track: import('./sky.js').TrackPoint[],
@@ -56,17 +77,35 @@ const minutesIn = (/** @type {ClearWindow[]} */ windows) => windows.reduce((sum,
  *   windows: ClearWindow[],
  *   moonMinutes: number,
  *   mosaic: boolean,
- * }} no windows without a filter. `moonMinutes` is the clear time the moon takes away.
+ * }} no windows without a filter. `moonMinutes` is the clear time the moon takes away, worked out
+ *   only when read.
  */
-export function targetNight(target, { site, trees, rig, filters, night }, moon = moonThrough(site)) {
+export function targetNight(
+  target,
+  { site, trees, rig, filters, night },
+  moon = moonThrough(site),
+  tracks = tracksThrough(site, night),
+) {
   const limits = { minAltDeg: rig.minAltDeg, marginDeg: MARGIN_DEG }
-  const track = trackTarget(target, site, night.start, night.end)
+  const track = tracks(target)
   const filter = bestFilter(target, wheelOf(rig, filters))
   const windows = filter
     ? clearWindows(track, trees, limits, (time) => moonAllows(filter, moonFrom(target, moon(time))))
     : []
-  const moonMinutes = filter ? minutesIn(clearWindows(track, trees, limits)) - minutesIn(windows) : 0
-  return { target, track, limits, filter, windows, moonMinutes, mosaic: needsMosaic(target, rig) }
+  /** @type {number | undefined} */
+  let taken
+  return {
+    target,
+    track,
+    limits,
+    filter,
+    windows,
+    // Only a target's own page asks, and it takes a second pass through the track.
+    get moonMinutes() {
+      return (taken ??= filter ? minutesIn(clearWindows(track, trees, limits)) - minutesIn(windows) : 0)
+    },
+    mosaic: needsMosaic(target, rig),
+  }
 }
 
 /** @returns {number} the mean altitude over a window, in degrees */
@@ -81,17 +120,19 @@ function averageAlt(/** @type {import('./sky.js').TrackPoint[]} */ track, /** @t
  * @param {Target[]} targets
  * @param {NightOptions} options
  * @param {(date: Date) => import('./moon.js').MoonPoint} [moon]  the site's moon, unless another is given
+ * @param {(target: Target) => import('./sky.js').TrackPoint[]} [tracks]  from `tracksThrough`, for this site and night
  * @returns {ClearTarget[]}
  */
-export function clearTargets(targets, options, moon) {
+export function clearTargets(targets, options, moon, tracks) {
   // Plain copies. On screen these are reactive, so each read is tracked, and the sky is worked
   // out from them many thousands of times.
   const site = { ...options.site }
   const plain = { ...options, site, trees: options.trees.map(({ az, alt }) => ({ az, alt })) }
   const moonAtSite = moon ?? moonThrough(site)
+  const tracked = tracks ?? tracksThrough(site, options.night)
   return targets
     .flatMap((target) => {
-      const { track, filter, windows, mosaic } = targetNight(target, plain, moonAtSite)
+      const { track, filter, windows, mosaic } = targetNight(target, plain, moonAtSite, tracked)
       const usable = windows
         .filter((w) => w.minutes >= MIN_WINDOW_MINUTES)
         .map((w) => ({ minutes: w.minutes, averageAlt: averageAlt(track, w) }))

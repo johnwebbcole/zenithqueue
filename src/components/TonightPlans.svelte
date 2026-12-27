@@ -2,7 +2,7 @@
   import { nightOf } from '../core/sky.js'
   import { SEEING, suggestRig, suggestionLine } from '../core/suggest.js'
   import { MIN_WINDOW_MINUTES, clockTime } from '../core/tonight.js'
-  import { moonUp, planForRig } from '../core/tonightPlan.js'
+  import { moonUp, planForRigs } from '../core/tonightPlan.js'
   import { FILTERS } from '../data/gear.js'
   import { targets } from '../previews.svelte.js'
   import CopyPlan from './CopyPlan.svelte'
@@ -28,9 +28,7 @@
   const uid = $props.id()
 
   const night = $derived(date ? nightOf(date, site) : null)
-  const plans = $derived(
-    night ? rigs.map((rig) => planForRig(targets(), { site, trees, rig, filters: FILTERS, night, progress })) : [],
-  )
+  const plans = $derived(night ? planForRigs(targets(), rigs, { site, trees, filters: FILTERS, night, progress }) : [])
   const chosen = $derived(plans.find(({ rig }) => rig.id === choice.rigId))
   const suggestion = $derived(suggestRig(plans, choice.seeing))
   /** The suggested scope goes first, so it is on top on a phone. */
