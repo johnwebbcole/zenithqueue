@@ -23,6 +23,7 @@
         </li>
       {/each}
     </ul>
+    <p><a href="#credits">All credits</a></p>
   </section>
 {/if}
 

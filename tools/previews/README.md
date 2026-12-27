@@ -82,7 +82,7 @@ What the two pages for the Digitized Sky Survey say, read on December 27, 2026:
 
 The other license pages were read on December 26, 2026. Images are cut out by the [CDS hips2fits service](https://alasky.cds.unistra.fr/hips-image-services/hips2fits). The pack isn't covered by this repository's MIT license: share each image under the license beside it in `pack.json`, with its credit. Two of the three allow only non-commercial use.
 
-To use another source, add a `Source` in `sources.py`. It must be one the design's table allows.
+To use another source, add a `Source` in `sources.py`, and an entry with the same id in [`src/data/credits.js`](../../src/data/credits.js), which `npm test` checks. It must be one the design's table allows.
 
 ## Tests
 

@@ -32,6 +32,24 @@ export const CATALOGS = {
 const squeezed = (/** @type {string} */ text) => text.trim().replace(/\s+/g, ' ')
 
 /**
+ * The sources a target list is read from, by the ids the credits page knows them by.
+ *
+ * @param {Array<{ at?: string | [number, number], frame?: string[], sizeFrom?: string, sizeCites?: string }>} picks
+ * @returns {string[]} 'openngc', a key of CATALOGS, 'simbad' or 'ced', each once
+ */
+export function sourcesOf(picks) {
+  /** A row is written catalog:number, and anything else is an OpenNGC name. */
+  const from = (/** @type {string} */ ref) => (ref.includes(':') ? ref.slice(0, ref.indexOf(':')) : 'openngc')
+  const ids = picks.flatMap(({ at, frame = [], sizeFrom, sizeCites }) => [
+    ...(Array.isArray(at) ? ['simbad'] : at ? [from(at)] : []),
+    ...frame.map(from),
+    ...(sizeFrom ? [from(sizeFrom)] : []),
+    ...(sizeCites ? [sizeCites] : []),
+  ])
+  return [...new Set(ids)]
+}
+
+/**
  * @param {string} text  a reply from VizieR's asu-tsv
  * @param {string} table  such as "VII/9/catalog"
  * @returns {Row[]}

@@ -2,6 +2,7 @@
   import { exportSettings } from './backup.svelte.js'
   import BackupNotice from './components/BackupNotice.svelte'
   import UpdateNotice from './components/UpdateNotice.svelte'
+  import CreditsScreen from './screens/CreditsScreen.svelte'
   import HorizonGearScreen from './screens/HorizonGearScreen.svelte'
   import NextUpScreen from './screens/NextUpScreen.svelte'
   import TargetDetailScreen from './screens/TargetDetailScreen.svelte'
@@ -22,8 +23,11 @@
     { id: 'setup', label: 'Horizon', title: 'Horizon and gear' },
   ]
 
+  /** Reached by links, not a tab (D-11 keeps five screens). @type {Screen} */
+  const creditsPage = { id: 'credits', label: 'Credits', title: 'Credits' }
+
   let route = $state(parseHash(location.hash))
-  const current = $derived(screens.find((s) => s.id === route.screen) ?? screens[0])
+  const current = $derived([...screens, creditsPage].find((s) => s.id === route.screen) ?? screens[0])
   /** The target shown on its own page, or '' for none. */
   const targetId = $derived(route.screen === 'targets' ? route.id : '')
   /** Next up is read at the scope, so nothing else competes for attention there. */
@@ -64,6 +68,8 @@
       <HorizonGearScreen />
     {:else if current.id === 'targets'}
       <TargetsScreen />
+    {:else if current.id === 'credits'}
+      <CreditsScreen />
     {:else if current.id === 'tonight'}
       <TonightScreen />
     {:else}

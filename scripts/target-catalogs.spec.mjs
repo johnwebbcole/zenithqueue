@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { catalogRow, frameBox, parseVizier } from './target-catalogs.mjs'
+import { catalogRow, frameBox, parseVizier, sourcesOf } from './target-catalogs.mjs'
 
 const TSV = [
   '#INFO	something',
@@ -70,4 +70,17 @@ test('a frame follows each object’s angle, and works across 0 hours', () => {
   expect(Math.min(box.ra, 360 - box.ra)).toBeCloseTo(0, 4)
   expect(box.size).toEqual([14, 10])
   expect(box.angleDeg).toBe(90)
+})
+
+test('names each source the picks are read from, once, in order', () => {
+  /** @type {Parameters<typeof sourcesOf>[0]} */
+  const picks = [
+    { at: 'sh2:171', sizeFrom: 'lbn:582' },
+    { at: 'NGC6853' },
+    { at: [1, 2] },
+    { frame: ['NGC3623', 'NGC3627'] },
+    { at: 'NGC6960', sizeCites: 'ced' },
+    { at: 'sh2:1' },
+  ]
+  expect(sourcesOf(picks)).toEqual(['sh2', 'lbn', 'openngc', 'simbad', 'ced'])
 })

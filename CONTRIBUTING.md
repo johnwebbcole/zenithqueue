@@ -59,6 +59,10 @@ To add one, write a `record(page, '<name>', …)` test in `e2e/docs/<topic>.docs
 - Recordings block the service worker, so nothing about offline use appears in them.
 - `npm test` fails if a link is broken, a GIF is unused, or a recording script changed since its GIF was made. It can't tell when the app itself changes, so record again after changing a screen that a GIF shows.
 
+## Credits
+
+Every image source, target catalog and package built into the app needs an entry in `src/data/credits.js`, with the credit line copied from its own page and the day you read it. `npm test` fails for a source with no entry, and `npm run build` fails for a package with none.
+
 ## Personal data
 
 Never commit coordinates, horizon files or tree lines, and keep them out of issues and pull requests. Git ignores `private/` and `*.hzn` for this reason. Use a city-center or made-up site in tests.
