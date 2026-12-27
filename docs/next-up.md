@@ -31,6 +31,23 @@ Tap one to make it the current target. **Undo** takes it back. Your choice survi
 
 For example, for downtown Chicago on January 8, 2027, set up the FLT 91 on Tonight. At 10:00 PM, Next up shows the current target and three others, and tapping one swaps to it.
 
+## When the target fades into branches
+
+Tap **Hit the trees** as soon as you see it. There is no question to confirm. The app takes the current target's direction and height above the horizon at that moment, and raises the tree line you are using to it. The line slopes back to what it was 3 compass degrees to each side, and no part of it is ever lowered. Your other tree lines don't change.
+
+![On a phone, "Hit the trees" is tapped. A note says how high the trees are now and another target takes the current one's place, until "Undo" puts the tree line back.](media/hit-the-trees.gif)
+
+A note says what happened, such as **Trees raised to 41° in the southwest**, and the screen plans again at once, so **Now** may show another target. The whole night is planned again with the new trees, which also changes Tonight and Targets. **The ASIAIR doesn't know**, so change its target too.
+
+- The usual 2° margin still applies on top, so tap when the trees reach the target. There is no need to aim high.
+- **Undo** puts the tree line back exactly as it was. It lasts until your next change: another **Hit the trees**, a change of target, or an edit to that tree line. It is gone after a reload, but the raised trees stay.
+- If the trees there were already that high, the note says so and nothing changes.
+- The button is off when there is no current target, and for two seconds after a tap, so a double tap doesn't count twice.
+
+The correction is part of the tree line, so it stays on your device and goes into your [backup file](horizon-and-gear.md). Back up after a night of corrections.
+
+For example, for downtown Chicago on January 8, 2027, with the FLT 91 set up: if the current target fades at 3:05 AM, tap **Hit the trees**, then read what to shoot under **Now**.
+
 ## At the scope
 
 Next up works with no connection, like the rest of the app once it is [saved for offline use](offline.md). Turn the phone's brightness down too: the app can't, and it can't recolor the phone's own status bar.

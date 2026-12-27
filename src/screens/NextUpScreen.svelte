@@ -1,17 +1,20 @@
 <script>
   import NeedsSetup from '../components/NeedsSetup.svelte'
   import NextUpView from '../components/NextUpView.svelte'
+  import { raiseTrees } from '../core/horizon.js'
   import { loadPicks, nextUp, savePicks, withPick } from '../core/nextUp.js'
-  import { choiceFor, maskInUse } from '../core/settings.js'
-  import { nightOf } from '../core/sky.js'
+  import { choiceFor, maskInUse, replaceMask } from '../core/settings.js'
+  import { altAz, nightOf } from '../core/sky.js'
   import { tonightAt } from '../core/tonight.js'
   import { planForRig } from '../core/tonightPlan.js'
   import { FILTERS, RIGS } from '../data/gear.js'
   import { targets } from '../previews.svelte.js'
   import { keepAwake } from '../platform/wakeLock.js'
-  import { nights, plan, progress, settings } from '../state.svelte.js'
+  import { correction, nights, plan, progress, settings } from '../state.svelte.js'
 
   const REFRESH_MS = 30_000
+  /** A second tap would land on whatever the new plan puts up, and undo can't reach past it. */
+  const REST_MS = 2000
 
   let now = $state(new Date())
   const tick = () => (now = new Date())
@@ -40,8 +43,49 @@
     night && rigPlan ? nextUp(now, { night, blocks: rigPlan.blocks }, rigPlan.candidates, picks) : null,
   )
 
+  // What the last Hit the trees did, for as long as that mask is still as it left it.
+  const hit = $derived(
+    correction.last &&
+      correction.last.maskId === mask?.id &&
+      JSON.stringify(correction.last.after) === JSON.stringify(mask.points)
+      ? correction.last
+      : null,
+  )
+
+  let resting = $state(false)
+  $effect(() => {
+    if (!resting) return
+    const timer = setTimeout(() => (resting = false), REST_MS)
+    return () => clearTimeout(timer)
+  })
+
+  /** @param {import('../core/horizon.js').HorizonPoint[]} points  for the mask in use (D-25) */
+  function setTrees(points) {
+    if (mask) settings.horizons = replaceMask($state.snapshot(settings), mask.id, points).horizons
+  }
+
+  function hitTrees() {
+    const shown = view?.current?.targetId
+    const target = targets().find(({ id }) => id === shown)
+    if (!target || !site || !mask) return
+    const { az, alt } = altAz(target, site, tick())
+    if (alt <= 0) return
+    const before = $state.snapshot(mask.points)
+    const after = raiseTrees(before, az, alt)
+    correction.last = { maskId: mask.id, az, alt, raised: after !== before, before, after }
+    setTrees(after)
+    resting = true
+  }
+
+  function unhitTrees() {
+    if (hit) setTrees($state.snapshot(hit.before))
+    correction.last = null
+  }
+
   /** @param {typeof picks} kept */
   function keep(kept) {
+    // Undo of the trees lasts only until the next change.
+    correction.last = null
     picks = kept
     if (outing) savePicks(localStorage, outing, kept)
     window.scrollTo(0, 0)
@@ -86,6 +130,10 @@
     minAltDeg={rig.minAltDeg}
     onpick={pick}
     onundo={undo}
+    {hit}
+    {resting}
+    onhit={hitTrees}
+    onunhit={unhitTrees}
   />
 {/if}
 

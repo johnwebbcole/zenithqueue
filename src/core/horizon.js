@@ -60,3 +60,48 @@ export function treeAltitude(points, az) {
   const span = wrap360(hi.az - lo.az)
   return span ? lo.alt + (hi.alt - lo.alt) * (wrap360(a - lo.az) / span) : lo.alt
 }
+
+/** How far to each side of a correction the line falls back to what it was, in degrees. */
+const FALL_BACK_DEG = 3
+
+/**
+ * Raise the trees to an altitude in one direction (D-26), falling back to the old line over 3° on
+ * each side. A mask may have a point at every degree, so a single new point would be a narrow spike.
+ * No point is ever lowered.
+ * @param {HorizonPoint[]} points sorted by direction
+ * @param {number} az
+ * @param {number} alt  the trees' true height: the margin is applied when planning (D-13)
+ * @returns {HorizonPoint[]} a new line sorted by direction, or `points` itself when the trees there
+ *   are already that high
+ */
+export function raiseTrees(points, az, alt) {
+  if (treeAltitude(points, az) >= alt) return points
+  const center = wrap360(az)
+  const left = treeAltitude(points, center - FALL_BACK_DEG)
+  const right = treeAltitude(points, center + FALL_BACK_DEG)
+  // The two ends hold the old line in place, and the middle is where it is raised to.
+  const added = [
+    { az: wrap360(center - FALL_BACK_DEG), alt: left },
+    { az: center, alt: treeAltitude(points, center) },
+    { az: wrap360(center + FALL_BACK_DEG), alt: right },
+  ].filter((add) => !points.some((point) => point.az === add.az))
+  return [...points, ...added]
+    .sort((a, b) => a.az - b.az)
+    .map((point) => {
+      const from = wrap360(point.az - center + 180) - 180
+      const share = 1 - Math.abs(from) / FALL_BACK_DEG
+      if (share <= 0) return point
+      const ramp = alt * share + (from < 0 ? left : right) * (1 - share)
+      return ramp > point.alt ? { az: point.az, alt: ramp } : point
+    })
+}
+
+const COMPASS = ['north', 'northeast', 'east', 'southeast', 'south', 'southwest', 'west', 'northwest']
+
+/**
+ * @param {number} az
+ * @returns {string} the nearest of the eight compass directions, such as southwest
+ */
+export function compassName(az) {
+  return COMPASS[Math.round(wrap360(az) / 45) % COMPASS.length] ?? 'north'
+}
