@@ -1,6 +1,6 @@
 # Using ZenithQueue
 
-ZenithQueue plans a night of astrophotography around your trees. It is in early development, so these pages cover only what works today.
+ZenithQueue plans a night of astrophotography around your trees. Use it at <https://zenithqueue.jwc.dev>. It is in early development, so these pages cover only what works today.
 
 - [Use it offline](offline.md): add it to your home screen, check it is saved, and update it.
 - [Horizon and gear](horizon-and-gear.md): set your site, import your tree line from Observer Pro, Stellarium, N.I.N.A. or Telescopius, describe your own scopes, camera and filters, import the hours you have collected, see how long setup and dithering really take, back up your settings, and read the credits.

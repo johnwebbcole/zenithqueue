@@ -2,7 +2,7 @@
 
 Plans a night of astrophotography around your trees: which scope to set up, and what to shoot, in what order, before each target drops out of view.
 
-Free, with no purchases or ads. Early development. The [design and build plan](zenithqueue-design.md) describes where it is going. So far it has the app shell, setting your site, your own scopes, camera and filters, horizon import from Observer Pro, Stellarium, N.I.N.A. and Telescopius, a gallery of the targets that are clear of the trees and the moon on a given night, pictured in each scope's frame, scored, filtered and searchable by name, a page for each target with a chart of its altitude against those trees, the camera frame turned over its picture, its best months and your own images of it, a plan of the night for each scope with one suggested, copying the chosen plan to the ASIAIR with a checklist of frame counts, a red-on-black Next up screen for use at the scope, with a Hit the trees button that corrects the tree line and a Replan from now button that rebuilds the rest of the night, frame counts that use times measured from your own images, several tree lines kept by name, editing a tree line or drawing one by hand, a backup file for your settings, a page crediting every source and its license, and offline use once installed from the browser.
+Free, with no purchases or ads. Use it at <https://zenithqueue.jwc.dev>. Early development. The [design and build plan](zenithqueue-design.md) describes where it is going. So far it has the app shell, setting your site, your own scopes, camera and filters, horizon import from Observer Pro, Stellarium, N.I.N.A. and Telescopius, a gallery of the targets that are clear of the trees and the moon on a given night, pictured in each scope's frame, scored, filtered and searchable by name, a page for each target with a chart of its altitude against those trees, the camera frame turned over its picture, its best months and your own images of it, a plan of the night for each scope with one suggested, copying the chosen plan to the ASIAIR with a checklist of frame counts, a red-on-black Next up screen for use at the scope, with a Hit the trees button that corrects the tree line and a Replan from now button that rebuilds the rest of the night, frame counts that use times measured from your own images, several tree lines kept by name, editing a tree line or drawing one by hand, a backup file for your settings, a page crediting every source and its license, and offline use once installed from the browser.
 
 ZenithQueue works with the ASIAIR app and reads Observer Pro horizon files. Neither ZWO nor the maker of Observer Pro made or endorses it.
 
@@ -36,6 +36,15 @@ python3 -m venv /tmp/astropy && /tmp/astropy/bin/pip install astropy
 
 Pictures of each target through each filter are made by a Python script, described in [tools/previews](tools/previews/README.md). With a pack made on this machine, `npm run dev` serves it and `npm run build` copies it into `dist/previews/`. Without one, the app shows empty frames.
 
+### Publish
+
+```sh
+npm run publish:web -- --dry-run   # everything but the push
+npm run publish:web                # put origin/main at https://zenithqueue.jwc.dev
+```
+
+This runs on the owner's Mac, which holds the preview pack. It builds `origin/main` in a temporary checkout, not your working folder, runs the type check, unit tests and build there, and searches the result for your coordinates and tree line. Then it replaces the `gh-pages` branch, which GitHub Pages serves, with that build as a single commit. It stops if the pack is missing or out of date, if anything personal turns up, or if `git config user.email` isn't your GitHub noreply address.
+
 ## Personal data
 
 Coordinates and tree lines never go in git. To load yours automatically in development, create `private/setup.json`; the folder and all `.hzn` files are ignored.
@@ -60,7 +69,7 @@ The code is under the [MIT license](LICENSE). It doesn't cover:
 
 ## Pictures
 
-The preview pictures aren't in this repository or covered by its license. They are made from the [Northern Sky Narrowband Survey](https://www.simg.de/nebulae3/dr0_2/) by Stefan Ziegenbalg (CC BY-NC-SA 4.0), the [Digitized Sky Survey](https://archive.stsci.edu/publishing/data-use) (CC BY-NC-SA 4.0 from STScI, for non-profit use, and ODbL 1.0 on the CDS color survey) and [Pan-STARRS DR1](http://panstarrs.stsci.edu/) (ODbL 1.0), both colored by CDS. [tools/previews](tools/previews/README.md#sources) has the details, and the app credits each picture where it shows it. Its **Credits** page, linked from the bottom of **Horizon**, lists every source and package with its credit line and license, kept in `src/data/credits.js`.
+The preview pictures aren't part of the source code or covered by its license. The published app, on the `gh-pages` branch, carries a copy, under the pictures' own licenses. They are made from the [Northern Sky Narrowband Survey](https://www.simg.de/nebulae3/dr0_2/) by Stefan Ziegenbalg (CC BY-NC-SA 4.0), the [Digitized Sky Survey](https://archive.stsci.edu/publishing/data-use) (CC BY-NC-SA 4.0 from STScI, for non-profit use, and ODbL 1.0 on the CDS color survey) and [Pan-STARRS DR1](http://panstarrs.stsci.edu/) (ODbL 1.0), both colored by CDS. [tools/previews](tools/previews/README.md#sources) has the details, and the app credits each picture where it shows it. Its **Credits** page, linked from the bottom of **Horizon**, lists every source and package with its credit line and license, kept in `src/data/credits.js`.
 
 ## Target list
 

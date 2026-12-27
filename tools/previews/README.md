@@ -47,6 +47,8 @@ After changing a brightness scale in `light.py`, run `measure`, `combine` and `w
 
 The app loads the pack from `previews/`, beside its own files. `scripts/preview-pack-plugin.mjs` serves `pack/` there in development, and copies `pack.json` and the images it lists into `dist/previews/` when you build. It adds `bytes` to each image, so the app can say how much it will download. The service worker doesn't save these files: **Save previews for offline** on **Targets** does, in IndexedDB. A device that has saved every image takes a change made only to `pack.json` when **Targets** next opens with a connection.
 
+A new pack goes live with the next `npm run publish:web`, which takes `pack/` from this machine and stops if it is missing or incomplete.
+
 A host that serves the pack needs those `bytes` too, so copy it from `dist/previews/`. Share it under the licenses below.
 
 ## What is in pack.json
