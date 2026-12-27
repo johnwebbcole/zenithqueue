@@ -39,6 +39,8 @@ The time is when the target crosses the meridian. The ASIAIR does the flip, and 
 
 The app adds up each plan: every target's score times its minutes after setup. Then it allows for the seeing. A scope with an image scale under 1 arcsecond per pixel, such as the EdgeHD 8, shows blur first, so its total is multiplied by 1 in steady seeing, 0.9 in average and 0.6 in poor. The larger result wins. A tie goes to the scope with the larger image scale.
 
+A target you have nearly finished counts for more. Once you have at least three quarters of a target's [goal](targets.md#hours-and-goals), the time a plan spends on it is worth a quarter more in this comparison, up to the hours it still needs. It doesn't change either plan or any score. With no goals set, nothing changes.
+
 The line says why:
 
 | It says | What it means |
@@ -49,8 +51,9 @@ The line says why:
 | because the moon costs … more | With no moon the other scope would win |
 | because the moon leaves … nothing to plan | The other scope has targets only when the moon is left out |
 | with nothing to plan for … | The other scope has no target on that night |
+| because … needs … more hours | Without the extra for a nearly finished target, the other scope would win |
 
-The app doesn't record collected hours yet, so it can't prefer a target that is close to finished.
+When the suggested plan shoots a nearly finished target, the line also says how many hours it still needs. For example, with 6 hours on the Heart Nebula and a goal of 8, it ends **and the Heart Nebula needs 2 more hours**. With more than one, it names the one that counts for most.
 
 ## After choosing
 

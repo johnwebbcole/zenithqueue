@@ -1,7 +1,9 @@
 /** One night's plan for each scope, as Tonight shows it. */
 import { moonThrough } from './moon.js'
 import { SWITCH_MINUTES, planNight } from './planner.js'
+import { hoursToGo } from './progress.js'
 import { STEP_MINUTES } from './sky.js'
+import { FINISHING_BONUS, NEARLY_FINISHED_SHARE } from './suggest.js'
 import { clearTargets, tracksThrough } from './tonight.js'
 
 /** @typedef {import('./planner.js').Block} Block */
@@ -19,6 +21,9 @@ const STEP_MS = STEP_MINUTES * 60_000
 /** A moon below the horizon, which blocks nothing (Q-5). */
 const NO_MOON = () => ({ alt: -90, lit: 0, ra: 0, dec: 0 })
 
+/** The minutes of a turn that count: setup earns nothing. */
+const shootingMinutes = (/** @type {Block} */ { start, end }) => (+end - +start) / 60_000 - SWITCH_MINUTES
+
 /**
  * The score-weighted minutes of a plan, counted as the planner counts them: setup earns nothing.
  * @param {Block[]} blocks
@@ -27,10 +32,35 @@ const NO_MOON = () => ({ alt: -90, lit: 0, ra: 0, dec: 0 })
  */
 export function planValue(blocks, candidates) {
   const scores = new Map(candidates.map(({ target, score }) => [target.id, score.total]))
-  return blocks.reduce(
-    (sum, { targetId, start, end }) => sum + (scores.get(targetId) ?? 0) * ((+end - +start) / 60_000 - SWITCH_MINUTES),
-    0,
-  )
+  return blocks.reduce((sum, block) => sum + (scores.get(block.targetId) ?? 0) * shootingMinutes(block), 0)
+}
+
+/**
+ * What a plan's nearly finished targets add to its value in the scope suggestion (D-23). Time past
+ * what a target still needs adds nothing. The plan itself doesn't change.
+ * @param {Block[]} blocks
+ * @param {ClearTarget[]} candidates  the ones the blocks were planned from
+ * @returns {{ extra: number, nearlyDone?: import('./suggest.js').NearlyDone }}
+ */
+export function finishingWork(blocks, candidates) {
+  let extra = 0
+  let most = 0
+  /** @type {import('./suggest.js').NearlyDone | undefined} */
+  let nearlyDone
+  for (const { target, score, progress } of candidates) {
+    const { hours = 0, goalHours } = progress ?? {}
+    if (goalHours === undefined || hours >= goalHours || hours < NEARLY_FINISHED_SHARE * goalHours) continue
+    const planned = blocks
+      .filter(({ targetId }) => targetId === target.id)
+      .reduce((sum, block) => sum + shootingMinutes(block), 0)
+    const adds = FINISHING_BONUS * score.total * Math.min(planned, (goalHours - hours) * 60)
+    extra += adds
+    if (adds > most) {
+      most = adds
+      nearlyDone = { name: target.names[0] ?? target.id, hoursLeft: hoursToGo(hours, goalHours) }
+    }
+  }
+  return { extra, ...(nearlyDone && { nearlyDone }) }
 }
 
 /**
@@ -49,12 +79,15 @@ export function planForRig(
   const candidates = clearTargets(targets, options, moon, tracks)
   const blocks = planNight(candidates, options.night)
   const moonless = clearTargets(targets, options, NO_MOON, tracks)
+  const moonlessBlocks = planNight(moonless, options.night)
   return {
     rig: options.rig,
     candidates,
     blocks,
     value: planValue(blocks, candidates),
-    moonlessValue: planValue(planNight(moonless, options.night), moonless),
+    moonlessValue: planValue(moonlessBlocks, moonless),
+    ...finishingWork(blocks, candidates),
+    moonlessExtra: finishingWork(moonlessBlocks, moonless).extra,
     targets: new Set(blocks.map((block) => block.targetId)).size,
   }
 }
