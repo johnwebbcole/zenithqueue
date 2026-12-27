@@ -2,7 +2,7 @@
 
 The **Targets** screen shows what is worth shooting on one night from your site, as pictures in your scope's frame: everything that stays clear of your trees and the moon for at least 90 minutes in one stretch, best first.
 
-![On a phone, the Targets tab opens a list of targets. Tapping Save previews for offline fills each one with a picture, here a made-up one. Tapping the first score shows its five parts, and choosing the FLT 91 puts different targets at the top.](media/targets.gif)
+![On a phone, the Targets tab opens a list of targets. Tapping Save previews for offline fills each one with a picture, here a made-up one. Tapping the first score shows its five parts, and typing m31 in the Name box leaves the Andromeda Galaxy.](media/targets.gif)
 
 Set your site and import your tree line first, on [Horizon and gear](horizon-and-gear.md). Until you do, the screen says which is missing and links there.
 
@@ -32,9 +32,15 @@ Saving also gives the app the brightness measured for each target, which changes
 - **Broadband image** means an ordinary color picture. Broadband filters get one, and so does a target the narrowband survey doesn't cover: below −16° declination, or too small for it. The reason is written there.
 - The source and license are under each picture, and the full credits at the foot of the screen.
 
+## Find a target
+
+Type part of any of its names in **Name**, above the list. Capitals, spaces, hyphens and apostrophes don't matter, so `ngc7000`, `sh2 101` and `thors helmet` all work. A target whose whole name you typed comes first.
+
+For example, for downtown Chicago on January 8, 2027, type `m31` for the Andromeda Galaxy. Type `lagoon`, and the screen says the Lagoon Nebula isn't clear for 90 minutes that night and links to [its page](#see-why-a-window-starts-and-ends), where **Best months** shows when it is. Up to five such targets are named.
+
 ## Narrow the list
 
-**Filter** keeps the targets that filter suits best, **Time available** those with at least that many hours that night, and **Type** one kind of object. On a phone, tap **Filters** to see them. They stay set while the app is open.
+**Filter** keeps the targets that filter suits best, **Time available** those with at least that many hours that night, and **Type** one kind of object. On a phone, tap **Filters** to see them. They and the name stay set while the app is open.
 
 For example, for downtown Chicago on January 8, 2027, set **Type** to **Planetary nebula** to see only those. If nothing matches, tap **Clear filters**.
 
@@ -135,4 +141,5 @@ Backups don't hold these images, so keep your originals. Clearing the browser's 
 | It never gets fully dark on that date | Far from the equator, summer nights can stay in twilight. Pick another date. |
 | Nothing is clear for 90 minutes in one stretch | Pick another date, further from the full moon, or check your tree line on the **Horizon** screen. |
 | Choose a date | The date field is empty. Fill it in. |
-| No target matches these filters | Tap **Clear filters**. |
+| No target matches these filters | Tap **Clear filters**, which empties **Name** too. |
+| No target clear that night has that in its name | Check the spelling, or follow the link to a target that isn't clear. |

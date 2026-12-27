@@ -1,5 +1,5 @@
 <script>
-  import { NO_FILTERS, describeFilters, filterTargets } from '../core/gallery.js'
+  import { NO_FILTERS, describeFilters, filterTargets, findByName } from '../core/gallery.js'
   import { wheelOf } from '../core/gear.js'
   import { creditsFor, previewFor } from '../core/pack.js'
   import { nightOf } from '../core/sky.js'
@@ -44,11 +44,32 @@
       return { row, preview, source }
     }),
   )
+  const searched = $derived(chosen.name.trim())
+  /** A search with nothing else chosen. */
+  const searchOnly = $derived(!!searched && !chosen.filterId && !chosen.minHours && !chosen.type)
+  /** Targets with the name searched for that the night's list doesn't have. */
+  const elsewhere = $derived.by(() => {
+    if (!searched) return []
+    const listed = new Set(rows.map((row) => row.target.id))
+    return findByName(targets(), (target) => target.names, searched).filter((target) => !listed.has(target.id))
+  })
+  /** Enough to hold the one meant, without a search for "NGC" filling the screen. */
+  const ELSEWHERE_SHOWN = 5
   const shown = $derived(cards.flatMap(({ preview }) => (preview && sizes.has(preview.file) ? [preview.file] : [])))
   const count = $derived(
     `${cards.length === rows.length ? '' : `${cards.length} of `}${rows.length} ${rows.length === 1 ? 'target' : 'targets'}`,
   )
 </script>
+
+{#snippet notClear()}
+  {#if elsewhere.length}
+    <p>
+      Not clear for {MIN_WINDOW_MINUTES} minutes in one stretch that night:
+      {#each elsewhere.slice(0, ELSEWHERE_SHOWN) as { id, names }, i (id)}{i ? ', ' : ''}<a href="#targets/{id}">{names[0]}</a
+        >{/each}{elsewhere.length > ELSEWHERE_SHOWN ? `, and ${elsewhere.length - ELSEWHERE_SHOWN} more` : ''}.
+    </p>
+  {/if}
+{/snippet}
 
 {#if !date}
   <p>Choose a date.</p>
@@ -60,9 +81,10 @@
   <GalleryFilters {chosen} wheel={wheelOf(rig, FILTERS)} onchange={onfilters} />
   {#if cards.length}
     <p>
-      {count}, highest score first. Each bar runs from dark at {clockTime(night.start, site.tz)} to dawn at
+      {count}, {searched ? 'a whole name first, then ' : ''}highest score first. Each bar runs from dark at {clockTime(night.start, site.tz)} to dawn at
       {clockTime(night.end, site.tz)}, {site.name} time.
     </p>
+    {@render notClear()}
     <ul>
       {#each cards as { row, preview, source } (row.target.id)}
         <TargetCard
@@ -79,8 +101,15 @@
     </ul>
     {#if pack}<ImageCredits credits={creditsFor(pack, shown)} />{/if}
   {:else}
-    <p>No target matches these filters: {describeFilters(chosen, FILTERS).join(', ')}.</p>
-    <button class="button" type="button" onclick={() => onfilters(NO_FILTERS)}>Clear filters</button>
+    {#if searchOnly}
+      <p>No target clear that night has “{searched}” in its name.</p>
+    {:else}
+      <p>No target matches these filters: {describeFilters(chosen, FILTERS).join(', ')}.</p>
+    {/if}
+    <button class="button" type="button" onclick={() => onfilters(NO_FILTERS)}>
+      Clear {searchOnly ? 'search' : 'filters'}
+    </button>
+    {@render notClear()}
   {/if}
 {/if}
 

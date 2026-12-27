@@ -1,6 +1,7 @@
 import { render } from 'svelte/server'
 import { expect, test } from 'vitest'
 import { examplePack } from '../core/fixtures/pack.js'
+import { NO_FILTERS } from '../core/gallery.js'
 import { toPack } from '../core/pack.js'
 import { RIGS } from '../data/gear.js'
 import TargetList from './TargetList.svelte'
@@ -98,14 +99,50 @@ test('says when a picture isn’t on this device yet, and owes no credit for it'
 })
 
 test('narrows the list and says how many are left', () => {
-  const body = text({ chosen: { filterId: '', minHours: 0, type: 'planetary' } })
+  const body = text({ chosen: { ...NO_FILTERS, type: 'planetary' } })
   expect(body).toContain('Little Dumbbell Nebula')
   expect(body).not.toContain('Emission nebula Filter:')
   expect(body).toMatch(/\d+ of \d+ targets/)
 })
 
 test('names the filters that match nothing and offers to clear them', () => {
-  const body = text({ chosen: { filterId: 'l-pro', minHours: 6, type: 'planetary' } })
+  const body = text({ chosen: { name: '', filterId: 'l-pro', minHours: 6, type: 'planetary' } })
   expect(body).toContain('No target matches these filters: Optolong L-Pro, 6 hours or more, Planetary nebula.')
   expect(body).toContain('Clear filters')
+})
+
+const search = (/** @type {string} */ name) => text({ chosen: { ...NO_FILTERS, name } })
+
+test('finds a target by any of its names', () => {
+  const body = search('m 76')
+  expect(body).toContain('Little Dumbbell Nebula')
+  expect(body).toMatch(/1 of \d+ targets/)
+  expect(body).not.toContain('Not clear')
+})
+
+test('says when the target searched for isn’t clear that night, and links to it', () => {
+  // M8 is near the sun in January.
+  const chosen = { ...NO_FILTERS, name: 'lagoon' }
+  const props = { site: huntsville, trees: [{ az: 0, alt: 0 }], rig, date: '2027-01-08', chosen }
+  const { body } = render(TargetList, { props })
+  expect(body).toContain('No target clear that night has “lagoon” in its name.')
+  expect(body).toContain('Not clear for 90 minutes in one stretch that night:')
+  expect(body).toContain('href="#targets/m8"')
+  expect(body).toContain('Clear search')
+})
+
+test('names only the first few that aren’t clear', () => {
+  expect(search('ngc')).toMatch(/, and \d+ more/)
+})
+
+test('says when no target at all has the name', () => {
+  const body = search('zzz')
+  expect(body).toContain('No target clear that night has “zzz” in its name.')
+  expect(body).not.toContain('Not clear for')
+})
+
+test('says so above the cards, where it is seen without scrolling', () => {
+  const body = search('m8')
+  expect(body).toContain('Bode’s Galaxy')
+  expect(body.indexOf('Not clear')).toBeLessThan(body.indexOf('Bode’s Galaxy'))
 })
