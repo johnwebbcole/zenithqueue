@@ -112,6 +112,7 @@
     Import mask
     <input type="file" accept=".hzn,.png,.txt" onchange={importMask} />
   </label>
+  <p class="muted">Reads Observer Pro files. Observer Pro’s maker didn’t make or endorse ZenithQueue.</p>
   {#if clash}
     <div class="ask" role="group" aria-labelledby="clash-question">
       <p id="clash-question">A mask named <strong>{clash.name}</strong> is already saved.</p>
