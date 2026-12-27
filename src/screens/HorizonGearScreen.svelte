@@ -10,7 +10,7 @@
   import SiteForm from '../components/SiteForm.svelte'
   import { hasSettings } from '../core/backup.js'
   import { filterUses, rigUses } from '../core/gearUses.js'
-  import { horizonFromMask, parseHzn } from '../core/horizon.js'
+  import { chooseHorizonFiles, horizonFromMask, parseHorizon } from '../core/horizon.js'
   import {
     addMask,
     findMask,
@@ -43,6 +43,8 @@
   } from '../state.svelte.js'
 
   let error = $state('')
+  /** What the last file imported was read as. */
+  let read = $state('')
   /** An imported mask whose name is taken, until the person says what to do. @type {{ name: string, points: import('../core/horizon.js').HorizonPoint[] } | null} */
   let clash = $state(null)
 
@@ -86,26 +88,50 @@
     return context.getImageData(0, 0, bitmap.width, bitmap.height)
   }
 
+  const READ_AS = {
+    'Observer Pro': 'Read as an Observer Pro horizon',
+    'N.I.N.A.': 'Read as a N.I.N.A. horizon',
+    Stellarium: 'Read as a Stellarium horizon',
+    pairs: 'Read as direction and altitude pairs, as Stellarium, N.I.N.A. and Telescopius write them',
+  }
+
   /**
    * @param {Event} event
    * @returns {Promise<void>}
    */
   async function importMask(event) {
     const input = /** @type {HTMLInputElement} */ (event.target)
-    const file = input.files?.[0]
-    if (!file) return
+    const files = Array.from(input.files ?? [])
+    if (!files.length) return
     error = ''
+    read = ''
     clash = null
+    // Named in the message if the choice itself is wrong.
+    let fileName = files.map((file) => file.name).join(' and ')
     try {
-      const isImage = file.name.toLowerCase().endsWith('.png')
-      const points = isImage ? horizonFromMask(await readPixels(file)) : parseHzn(await file.text())
-      const name = file.name.replace(/\.[^.]+$/, '').trim() || 'Tree line'
+      const { horizon, settings: ini } = chooseHorizonFiles(files)
+      fileName = horizon.name
+      const isImage = fileName.toLowerCase().endsWith('.png')
+      const { points, as } = isImage
+        ? { points: horizonFromMask(await readPixels(horizon)), as: 'Read as an Observer Pro PNG mask' }
+        : await readText(horizon, ini)
+      const name = fileName.replace(/\.[^.]+$/, '').trim() || 'Tree line'
       if (findMask(settings, name)) clash = { name, points }
       else change(addMask(settings, name, points))
+      read = as
     } catch (cause) {
-      error = `Couldn’t import ${file.name}. ${cause instanceof Error ? cause.message : ''}`
+      error = `Couldn’t import ${fileName}. ${cause instanceof Error ? cause.message : ''}`
     }
     input.value = ''
+  }
+
+  /**
+   * @param {File} file
+   * @param {File | undefined} ini Stellarium's landscape.ini, if chosen with it
+   */
+  async function readText(file, ini) {
+    const { format, points } = parseHorizon(await file.text(), { fileName: file.name, settings: await ini?.text() })
+    return { points, as: READ_AS[format] }
   }
 </script>
 
@@ -122,29 +148,46 @@
     <MaskList
       masks={settings.horizons}
       chosenId={settings.horizonId}
-      onchoose={(id) => (settings.horizonId = id)}
+      onchoose={(id) => {
+        settings.horizonId = id
+        read = ''
+      }}
       onrename={(id, name) => change(renameMask(settings, id, name))}
-      onremove={(id) => change(removeMask(settings, id))}
+      onremove={(id) => {
+        change(removeMask(settings, id))
+        read = ''
+      }}
     />
     <HorizonChart points={mask.points} />
     {#if highest}
       <p class="muted">Highest trees: {Math.round(highest.alt)}° at {Math.round(highest.az)}°</p>
     {/if}
   {:else}
-    <p>Import the .hzn file or PNG mask you shared from Observer Pro.</p>
+    <p>Import your horizon from Observer Pro, Stellarium, N.I.N.A. or Telescopius.</p>
   {/if}
   <label class="button">
     Import mask
-    <input type="file" accept=".hzn,.png,.txt" onchange={importMask} />
+    <input type="file" accept=".hzn,.png,.txt,.hrz,.ini,.zip" multiple onchange={importMask} />
   </label>
-  <p class="muted">Reads Observer Pro files. Observer Pro’s maker didn’t make or endorse ZenithQueue.</p>
+  {#if read}<p role="status">{read}</p>{/if}
+  <p class="muted">
+    Reads Observer Pro, Stellarium, N.I.N.A. and Telescopius horizons. Observer Pro’s maker didn’t make or endorse
+    ZenithQueue.
+  </p>
   {#if clash}
     <div class="ask" role="group" aria-labelledby="clash-question">
       <p id="clash-question">A mask named <strong>{clash.name}</strong> is already saved.</p>
       <div class="actions">
         <button type="button" class="button" onclick={replaceExisting}>Replace it</button>
         <button type="button" class="button" onclick={keepBoth}>Keep both</button>
-        <button type="button" class="button" onclick={() => (clash = null)}>Cancel</button>
+        <button
+          type="button"
+          class="button"
+          onclick={() => {
+            clash = null
+            read = ''
+          }}>Cancel</button
+        >
       </div>
     </div>
   {/if}
