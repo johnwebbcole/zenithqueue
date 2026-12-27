@@ -141,3 +141,7 @@ A file that can't be restored changes nothing:
 **Filter wheel** lists the filters in slot order, with the light each one passes. The dark filter blocks all light.
 
 Both lists are fixed examples for now. You can't edit them in the app yet.
+
+## Credits and licenses
+
+**Credits and licenses**, at the bottom of **Horizon**, lists everyone whose work the app uses: the preview pictures, the target list and the software built in. Each has its credit line, what the app has from it, links to it and its license, and the day those were read. **License text** opens the notice for a piece of software. The page is part of the app, so it reads offline; its links need a connection.

@@ -172,3 +172,5 @@
   onexport={exportSettings}
   onrestore={restoreSettings}
 />
+
+<p><a href="#credits">Credits and licenses</a></p>
