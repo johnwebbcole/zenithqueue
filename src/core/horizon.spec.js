@@ -1,7 +1,15 @@
 import { describe, expect, test } from 'vitest'
 import { existsSync, readFileSync } from 'node:fs'
 import { PNG } from 'pngjs'
-import { compassName, parseHzn, horizonFromMask, raiseTrees, treeAltitude } from './horizon.js'
+import {
+  chooseHorizonFiles,
+  compassName,
+  horizonFromMask,
+  parseHorizon,
+  parseHzn,
+  raiseTrees,
+  treeAltitude,
+} from './horizon.js'
 import { clearWindows, trackTarget } from './sky.js'
 
 /**
@@ -31,6 +39,120 @@ describe('parseHzn', () => {
   })
   test('rejects a file with no points', () => {
     expect(() => parseHzn('\n')).toThrow(/no horizon points/i)
+  })
+})
+
+// Every sample here is made up, in the layout each program documents or reads. None is anyone's yard.
+describe('parseHorizon', () => {
+  const made = [
+    { az: 0, alt: 12 },
+    { az: 90, alt: 25.5 },
+    { az: 200, alt: 8 },
+  ]
+
+  test('reads a Stellarium horizon with its landscape.ini', () => {
+    const text = '# Azimuth Altitude\n\n0 12\n90 25.5\n200 8\n'
+    const settings = '[landscape]\nname = Made up\ntype = polygonal\npolygonal_horizon_list = horizon.txt\n'
+    expect(parseHorizon(text, { fileName: 'horizon.txt', settings })).toEqual({ format: 'Stellarium', points: made })
+  })
+  test('reads a N.I.N.A. .hrz file', () => {
+    const text = '# Az Alt\r\n0 12\r\n90 25.5\r\n200 8\r\n'
+    expect(parseHorizon(text, { fileName: 'Made up.HRZ' })).toEqual({ format: 'N.I.N.A.', points: made })
+  })
+  test('reads the pairs typed into Telescopius, which nothing tells apart from the others', () => {
+    expect(parseHorizon('0 12\n90 25.5\n200 8', { fileName: 'telescopius.txt' })).toEqual({ format: 'pairs', points: made })
+  })
+  test('reads an Observer Pro .hzn file as parseHzn does, even one that could be either way round', () => {
+    const text = '0,12\r\n90,25.5\r\n'
+    expect(parseHorizon(text, { fileName: 'yard.hzn' })).toEqual({ format: 'Observer Pro', points: parseHzn(text) })
+    expect(() => parseHorizon('0 12\n200 8', { fileName: 'yard.hzn' })).toThrow(/line 1/i)
+  })
+  test('accepts comments, blank lines, a byte order mark, mixed separators and Windows line endings', () => {
+    const text = '\uFEFF# made up\r\n\r\n  ; another comment\r\n0\t12\r\n90 , 25.5\r\n  200;8  \r\n\r\n'
+    expect(parseHorizon(text).points).toEqual(made)
+  })
+  test('turns directions over 360 or below 0 into the same compass direction', () => {
+    expect(parseHorizon('-160 8\n450 25.5\n720 12').points).toEqual(made)
+  })
+  test('keeps a different altitude at 360 just before north, as N.I.N.A. does', () => {
+    const { points } = parseHorizon('0 10\n180 20\n360 40')
+    expect(treeAltitude(points, 0)).toBe(10)
+    expect(treeAltitude(points, 359.99)).toBeCloseTo(40, 1)
+  })
+  test('rejects a file that could be direction first or altitude first', () => {
+    expect(() => parseHorizon('10 0\n20 45\n30 90')).toThrow(/either/i)
+    expect(() => parseHorizon('0,12\n90,25', { fileName: 'yard.txt' })).toThrow(/either/i)
+  })
+  test('names the line of a file that has the altitude first', () => {
+    expect(() => parseHorizon('# x\n12 0\n8 200')).toThrow(/line 3.*direction first/i)
+  })
+  test.each([
+    ['notes, not a horizon', 'Shopping list\n- milk', /line 1/i],
+    ['a header row', 'az,alt\n0,10', /line 1/i],
+    ['a third column', '0 10\n200 10 3', /line 2/i],
+    ['an empty field', '0,,10', /line 1/i],
+    ['only comments', '# nothing\n\n', /no horizon points/i],
+  ])('rejects %s', (_, text, error) => {
+    expect(() => parseHorizon(text)).toThrow(error)
+  })
+
+  const listed = '[landscape]\npolygonal_horizon_list = h.txt\n'
+  test.each([
+    ['azDeg_altDeg', '0 30\n180 60', 30, 60],
+    ['azDeg_zdDeg', '0 60\n180 30', 30, 60],
+    ['azRad_altRad', `0 ${Math.PI / 6}\n${Math.PI} ${Math.PI / 3}`, 30, 60],
+    ['azRad_zdRad', `0 ${Math.PI / 3}\n${Math.PI} ${Math.PI / 6}`, 30, 60],
+    ['azGrad_altGrad', '0 20\n200 50', 18, 45],
+    ['azGrad_zdGrad', '0 80\n200 50', 18, 45],
+  ])('reads a Stellarium list in %s', (mode, text, north, south) => {
+    const { points } = parseHorizon(text, { settings: `${listed}polygonal_horizon_list_mode = ${mode}\n` })
+    expect(points.map((p) => p.az)).toEqual([0, expect.closeTo(180)])
+    expect(points[0]?.alt).toBeCloseTo(north)
+    expect(points[1]?.alt).toBeCloseTo(south)
+  })
+  test('turns a Stellarium list by polygonal_angle_rotatez, and no other angle', () => {
+    const settings = `; comment\n${listed}angle_rotatez = 45\npolygonal_angle_rotatez=-90\n[location]\npolygonal_angle_rotatez=10\n`
+    expect(parseHorizon('0 30\n180 60', { settings }).points).toEqual([
+      { az: 90, alt: 60 },
+      { az: 270, alt: 30 },
+    ])
+  })
+  test('a landscape.ini settles the order, and lets further columns be ignored as Stellarium does', () => {
+    expect(parseHorizon('10 20 rock\n80 40 roof', { settings: listed }).points).toEqual([
+      { az: 10, alt: 20 },
+      { az: 80, alt: 40 },
+    ])
+  })
+  test.each([
+    ['a panorama with no horizon line', '[landscape]\ntype = spherical\n', /no horizon line/i],
+    ['an unknown mode', `${listed}polygonal_horizon_list_mode = altDeg_azDeg\n`, /altDeg_azDeg/],
+    ['a turn that is not a number', `${listed}polygonal_angle_rotatez = north\n`, /rotatez/],
+  ])('rejects a landscape.ini for %s', (_, settings, error) => {
+    expect(() => parseHorizon('0 10\n200 10', { settings })).toThrow(error)
+  })
+})
+
+describe('chooseHorizonFiles', () => {
+  const file = (/** @type {string} */ name) => ({ name })
+
+  test('takes one horizon file', () => {
+    const horizon = file('yard.hrz')
+    expect(chooseHorizonFiles([horizon])).toEqual({ horizon, settings: undefined })
+  })
+  test('takes a horizon file with its landscape.ini, in either order', () => {
+    const [horizon, settings] = [file('horizon.txt'), file('Landscape.INI')]
+    expect(chooseHorizonFiles([horizon, settings])).toEqual({ horizon, settings })
+    expect(chooseHorizonFiles([settings, horizon])).toEqual({ horizon, settings })
+  })
+  test.each([
+    [['landscape.zip'], /zip/i],
+    [['landscape.ini'], /together with/i],
+    [['a.hrz', 'b.hrz'], /one horizon file/i],
+    [['mask.png', 'landscape.ini'], /one horizon file/i],
+    [['a.ini', 'b.ini'], /one horizon file/i],
+    [['a.txt', 'b.ini', 'c.png'], /one horizon file/i],
+  ])('refuses %j', (names, error) => {
+    expect(() => chooseHorizonFiles(names.map(file))).toThrow(error)
   })
 })
 
