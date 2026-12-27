@@ -27,6 +27,8 @@ If a field is wrong, a message under it says why, and nothing is saved. If you r
 
 ## Import your tree line
 
+ZenithQueue reads Observer Pro's horizon files. Observer Pro's maker didn't make or endorse ZenithQueue.
+
 ![The Tonight screen's "Import your horizon mask" link opens the Horizon screen. After choosing a file with "Import mask", a chart of the example yard's trees appears.](media/import-mask.gif)
 
 1. In Observer Pro, share your horizon mask as a `.hzn` file or a PNG, and save it on this device. Use the `.hzn` file if you can, because it holds the exact heights.

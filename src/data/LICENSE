@@ -1,0 +1,17 @@
+Target data license
+
+This covers the target list in this folder, targets.json. It is not covered by
+the MIT license at the root of the repository.
+
+The list is shared under the Creative Commons Attribution-ShareAlike 4.0
+International license (CC BY-SA 4.0):
+https://creativecommons.org/licenses/by-sa/4.0/
+Full text: https://creativecommons.org/licenses/by-sa/4.0/legalcode
+
+It is adapted from OpenNGC by Mattia Verga, which is under CC BY-SA 4.0:
+https://github.com/mattiaverga/OpenNGC
+It has been changed: targets were chosen, sizes corrected and others added.
+
+Other positions and sizes come from the catalogs named under "Target list" in
+the README at the root of the repository, which also says what is known about
+their terms.

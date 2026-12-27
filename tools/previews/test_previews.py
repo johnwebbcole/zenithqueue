@@ -259,6 +259,19 @@ class WholeRun(unittest.TestCase):
             self.assertTrue(image["credit"])
             self.assertTrue(image["license"])
 
+    def test_the_digitized_sky_survey_carries_both_licenses(self):
+        # STScI's terms cover the plates, and CDS marks its color survey separately.
+        pack = self.pack(target(dec=-35.0))  # too far south for anything sharper
+        dss = pack["sources"]["dss"]
+        self.assertEqual(dss["license"], "CC BY-NC-SA 4.0 (STScI), ODbL 1.0 (CDS)")
+        self.assertEqual(dss["licenseUrl"], "https://creativecommons.org/licenses/by-nc-sa/4.0/")
+        self.assertEqual(dss["url"], "https://archive.stsci.edu/publishing/data-use")
+        self.assertIn("https://opendatacommons.org/licenses/odbl/1-0/", dss["credit"])
+        for holder in ("SERC/PPARC", "Anglo-Australian", "California Institute of Technology", "AURA"):
+            self.assertIn(holder, dss["credit"])
+        for image in pack["images"].values():
+            self.assertEqual((image["license"], image["credit"]), (dss["license"], dss["credit"]))
+
     def test_one_failure_does_not_stop_the_rest(self):
         with tempfile.TemporaryDirectory() as folder:
             source = MadeUpSource(sources.NARROWBAND)

@@ -272,7 +272,7 @@ ZenithQueue will be a free app, with no purchases, subscriptions or ads. That ke
 | Source | License | In a free app | What it gives |
 | --- | --- | --- | --- |
 | [Narrowband survey](https://www.simg.de/licensing.html) | CC BY-NC-SA 4.0 | Yes, with credit to Stefan Ziegenbalg, sharing the previews under the same license | True dual-band previews |
-| [Digitized Sky Survey](https://archive.stsci.edu/dss/copyright.html) | CC BY-NC-SA 4.0 | Yes, with credit, sharing derived images under the same license | Broadband framing images |
+| [Digitized Sky Survey](https://archive.stsci.edu/publishing/data-use), [colored by CDS](https://alasky.cds.unistra.fr/MocServer/query?ID=CDS%2FP%2FDSS2%2Fcolor&get=record&fmt=ascii) | CC BY-NC-SA 4.0 from STScI, and ODbL 1.0 on the CDS color survey | Yes, for non-profit use, with credit, sharing derived images under the same license | Broadband framing images |
 | [Pan-STARRS color](http://alasky.cds.unistra.fr/MocServer/query?ID=CDS%2FP%2FPanSTARRS%2FDR1%2Fcolor-i-r-g&get=record&fmt=html) | ODbL 1.0 | Yes, with credit and share-alike terms on the data | Sharp framing images, 76% of the sky |
 | [Sloan Digital Sky Survey](https://sdss.org/collaboration/image-use-policy/) | CC BY 4.0 | Yes, with credit | Framing images, mostly galaxies |
 | [Legacy Surveys](https://a.legacysurvey.org/acknowledgment) | CC BY 4.0 | Yes, with their exact credit line | Framing images, part of the sky |
@@ -446,6 +446,7 @@ Pages read on December 23, 2026. ASIAIR behavior comes from users and an indepen
 * [Observer Pro: horizons in SkySafari](http://observer.pro/blog/2019/8/20/using-observer-pro-horizons-in-skysafari) and its [App Store page](https://apps.apple.com/us/app/id462392803), read December 24, 2026
 * Your masks Back Yard 4, Backyard 5 and Backyard 6, measured from the PNG files
 
-- [Narrowband survey licensing](https://www.simg.de/licensing.html) and [Digitized Sky Survey copyright](https://archive.stsci.edu/dss/copyright.html), read December 24, 2026
+- [Narrowband survey licensing](https://www.simg.de/licensing.html), read December 24, 2026
+- STScI's [data use policy](https://archive.stsci.edu/publishing/data-use) and [DSS copyright page](https://archive.stsci.edu/dss/copyright.html), and the CDS [color survey record](https://alasky.cds.unistra.fr/MocServer/query?ID=CDS%2FP%2FDSS2%2Fcolor&get=record&fmt=ascii), read December 27, 2026 (STScI's as Internet Archive copies, since its site was answering with errors)
 
 * [Pan-STARRS color record](http://alasky.cds.unistra.fr/MocServer/query?ID=CDS%2FP%2FPanSTARRS%2FDR1%2Fcolor-i-r-g&get=record&fmt=html), [Sloan image policy](https://sdss.org/collaboration/image-use-policy/) and [Legacy Surveys credits](https://a.legacysurvey.org/acknowledgment), read December 24, 2026
