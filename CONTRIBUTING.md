@@ -23,11 +23,17 @@ The owner reads it. If the idea is accepted, the owner files a new issue that li
 ## Checks
 
 ```sh
-npm install
+npm install     # also turns on the pre-push hook
 npm test        # strict type check, then unit tests
 ```
 
-Both must pass before a commit. Some specs need a personal horizon file and skip themselves when it is absent.
+`npm test` must pass before a commit.
+
+`git push` runs the type check, unit tests, a build and the decisions check, all at once, and pushes nothing if one fails. It tests the files on disk, so it stops when tracked files have uncommitted changes, or when what you push isn't checked out. Untracked files are tested too, although they aren't pushed. The decisions check needs [`gh`](https://cli.github.com) signed in with access to the roadmap project. Without that it is skipped, and the push goes on.
+
+If `core.hooksPath` is already set, `npm install` leaves it alone and says so. Once the hook is on, git no longer runs hooks from `.git/hooks`.
+
+Some specs need a personal horizon file and skip themselves when it is absent.
 
 After changing `tools/previews/`, also run `npm run test:previews`. [Its README](tools/previews/README.md) says how to set up Python.
 
@@ -62,3 +68,5 @@ Never commit coordinates, horizon files or tree lines, and keep them out of issu
 Use one branch and one pull request per issue. Branch from an up-to-date `main` and name the branch `<number>-<short-slug>`, such as `12-moon-filter`.
 
 Put `Closes #N` in the pull request description, and note anything that differed from the issue's plan.
+
+No checks run on GitHub, so your pull request arrives untested. The owner reads the changes first, since running tests runs their code, then runs `npm test` before merging. Read them on GitHub before checking the branch out: with the hook on, git runs whatever that branch has in `scripts/hooks`.
