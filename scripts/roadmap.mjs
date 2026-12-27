@@ -13,21 +13,23 @@ import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 
+/** Whose repository and project this is, and the only person whose issues and pull requests count. */
 const OWNER = 'johnwebbcole'
 const REPO = 'zenithqueue'
 const PROJECT = 1
 const NOTHING_READY = 5
 
-/** @typedef {'ready' | 'needs detail' | 'in progress' | 'in review' | 'blocked' | 'owner' | 'deferred'} State */
+/** @typedef {'untriaged' | 'ready' | 'needs detail' | 'in progress' | 'in review' | 'blocked' | 'owner' | 'deferred'} State */
 /**
  * @typedef {object} Issue
  * @property {number} number
  * @property {string} title
+ * @property {string | null} author  login, or null when the account was deleted
  * @property {string} body
  * @property {string[]} labels
  * @property {{ number: number, title: string } | null} milestone
  * @property {number[]} openBlockers
- * @property {number[]} openPrs  open pull requests that will close it
+ * @property {number[]} openPrs  the owner's open pull requests that will close it
  */
 /**
  * @typedef {object} Item  one row of the roadmap project, in board order
@@ -39,7 +41,7 @@ const NOTHING_READY = 5
  */
 /** @typedef {Issue & { state: State, status: string | null }} Task */
 
-/** @typedef {Pick<Issue, 'number' | 'body'>} ClosedIssue */
+/** @typedef {Pick<Issue, 'number' | 'author' | 'body'>} ClosedIssue */
 /** @typedef {Map<string, boolean>} Decisions  every D- and Q- id in the design, and whether it is in force */
 
 const DESIGN_FILE = 'zenithqueue-design.md'
@@ -52,6 +54,14 @@ const SECTIONS = {
 }
 
 const PRIORITIES = ['high', 'medium', 'low']
+
+/**
+ * Whether the owner wrote it. Anyone can open an issue on a public repository, and its author can
+ * edit it later whatever labels it has, so nothing else makes an issue safe to act on.
+ * @param {Pick<Issue, 'author'>} issue
+ * @returns {boolean}
+ */
+const isOwners = (issue) => issue.author === OWNER
 
 /**
  * The value of a `name: value` label.
@@ -143,13 +153,15 @@ function staleCitations(body, decisions) {
 }
 
 /**
- * Closed issues whose code may follow a decision that has since changed.
+ * The owner's closed issues whose code may follow a decision that has since changed.
  * @param {ClosedIssue[]} closed
  * @param {Decisions} decisions
  * @returns {string[]}
  */
 export function finishedWork(closed, decisions) {
-  return closed.flatMap(({ number, body }) => staleCitations(body, decisions).map((s) => `#${number} ${s}`))
+  return closed
+    .filter(isOwners)
+    .flatMap(({ number, body }) => staleCitations(body, decisions).map((s) => `#${number} ${s}`))
 }
 
 /**
@@ -166,7 +178,7 @@ export function checkDecisions(before, after, issues, closed) {
   const failures = rewordedDecisions(before, after)
   /** @type {string[]} */
   const warnings = []
-  for (const issue of issues) {
+  for (const issue of issues.filter(isOwners)) {
     const already = missingDetail(issue, was)
     for (const lack of missingDetail(issue, now))
       (already.includes(lack) ? warnings : failures).push(`#${issue.number} ${lack}`)
@@ -204,6 +216,7 @@ export function missingDetail(issue, decisions) {
  * @returns {State}
  */
 export function stateOf(issue, status, decisions) {
+  if (!isOwners(issue)) return 'untriaged'
   if (issue.labels.includes('deferred')) return 'deferred'
   if (issue.labels.includes('owner')) return 'owner'
   if (issue.openPrs.length) return 'in review'
@@ -240,7 +253,17 @@ export function runOrder(issues, items, decisions) {
 }
 
 /**
- * Places where the issues and the project disagree with AGENTS.md or each other.
+ * The first issue that can be started.
+ * @param {Task[]} tasks  in run order
+ * @param {number[]} [skip]
+ * @returns {Task | undefined}
+ */
+export function nextReady(tasks, skip = []) {
+  return tasks.find((t) => t.state === 'ready' && !skip.includes(t.number))
+}
+
+/**
+ * Places where the owner's issues and the project disagree with AGENTS.md or each other.
  * @param {Issue[]} issues
  * @param {Item[]} items
  * @param {Decisions} decisions
@@ -249,7 +272,7 @@ export function runOrder(issues, items, decisions) {
 export function problems(issues, items, decisions) {
   const found = []
   const position = new Map(items.map((item, at) => [item.number, at]))
-  for (const issue of issues) {
+  for (const issue of issues.filter(isOwners)) {
     const at = position.get(issue.number)
     if (at === undefined) found.push(`#${issue.number} is not in the roadmap project`)
     if (!issue.milestone) found.push(`#${issue.number} has no milestone`)
@@ -306,39 +329,52 @@ function pages(query) {
   return JSON.parse(out).map((/** @type {any} */ page) => page.data)
 }
 
+/**
+ * An issue as GitHub's API returns it, in the form used here. Someone else's pull request can claim
+ * to close any issue, so only the owner's, from this repository, count.
+ * @param {any} node
+ * @returns {Issue}
+ */
+export function toIssue(node) {
+  return {
+    number: node.number,
+    title: node.title,
+    author: node.author?.login ?? null,
+    body: node.body,
+    labels: node.labels.nodes.map((/** @type {any} */ l) => l.name),
+    milestone: node.milestone,
+    openBlockers: node.blockedBy.nodes
+      .filter((/** @type {any} */ b) => b.state === 'OPEN')
+      .map((/** @type {any} */ b) => b.number),
+    openPrs: node.closedByPullRequestsReferences.nodes
+      .filter((/** @type {any} */ p) => p.state === 'OPEN' && !p.isCrossRepository && p.author?.login === OWNER)
+      .map((/** @type {any} */ p) => p.number),
+  }
+}
+
 /** @returns {Issue[]} every open issue */
 function readIssues() {
   const query = `query($endCursor: String) { repository(owner: "${OWNER}", name: "${REPO}") {
     issues(first: 100, after: $endCursor, states: OPEN) { pageInfo { hasNextPage endCursor } nodes {
-      number title body milestone { number title } labels(first: 30) { nodes { name } }
+      number title author { login } body milestone { number title } labels(first: 30) { nodes { name } }
       blockedBy(first: 50) { nodes { number state } }
-      closedByPullRequestsReferences(first: 10, includeClosedPrs: false) { nodes { number state } }
+      closedByPullRequestsReferences(first: 50, includeClosedPrs: false) { nodes {
+        number state isCrossRepository author { login } } }
     } } } }`
   return pages(query)
     .flatMap((data) => data.repository.issues.nodes)
-    .map((/** @type {any} */ n) => ({
-      number: n.number,
-      title: n.title,
-      body: n.body,
-      labels: n.labels.nodes.map((/** @type {any} */ l) => l.name),
-      milestone: n.milestone,
-      openBlockers: n.blockedBy.nodes
-        .filter((/** @type {any} */ b) => b.state === 'OPEN')
-        .map((/** @type {any} */ b) => b.number),
-      openPrs: n.closedByPullRequestsReferences.nodes
-        .filter((/** @type {any} */ p) => p.state === 'OPEN')
-        .map((/** @type {any} */ p) => p.number),
-    }))
+    .map(toIssue)
 }
 
 /** @returns {ClosedIssue[]} every issue that was finished, not dropped */
 function readClosed() {
   const query = `query($endCursor: String) { repository(owner: "${OWNER}", name: "${REPO}") {
     issues(first: 100, after: $endCursor, states: CLOSED) { pageInfo { hasNextPage endCursor }
-      nodes { number body stateReason } } } }`
+      nodes { number author { login } body stateReason } } } }`
   return pages(query)
     .flatMap((data) => data.repository.issues.nodes)
     .filter((/** @type {any} */ n) => n.stateReason === 'COMPLETED')
+    .map((/** @type {any} */ n) => ({ number: n.number, author: n.author?.login ?? null, body: n.body }))
 }
 
 /** @returns {string} the design in the working copy */
@@ -438,7 +474,7 @@ function describe(task) {
   const numbers = task.state === 'blocked' ? task.openBlockers : task.state === 'in review' ? task.openPrs : []
   const detail = numbers.length
     ? ` ${task.state === 'blocked' ? 'by' : 'as PR'} ${numbers.map((n) => `#${n}`).join(', ')}`
-    : ''
+    : task.state === 'untriaged' ? ` from ${task.author ?? 'a deleted account'}` : ''
   const tags = [labelValue(task, 'priority'), labelValue(task, 'model')].filter(Boolean).join(', ')
   return `  #${task.number} [${task.state}${detail}] ${task.title} (${tags})`
 }
@@ -466,7 +502,7 @@ function main(argv) {
   const tasks = runOrder(issues, items, decisions)
   if (command === 'next') {
     const skip = (flag('skip') ?? '').split(',').map(Number)
-    const next = tasks.find((t) => t.state === 'ready' && !skip.includes(t.number))
+    const next = nextReady(tasks, skip)
     console.log(next ? JSON.stringify({ ...next, model: labelValue(next, 'model') }) : 'nothing is ready')
     if (!next) process.exitCode = NOTHING_READY
     return

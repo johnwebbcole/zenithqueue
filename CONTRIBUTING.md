@@ -8,6 +8,12 @@ ZenithQueue is in early development. The [design and build plan](zenithqueue-des
 - Read the decisions the issue cites, in the design's Decisions table. They are settled, so raise a disagreement on the issue instead of building something different.
 - Leave issues labeled `owner` or `deferred`, and any issue that is blocked by an open one.
 
+## What happens to your issue
+
+Much of the work here is done by coding agents, and they act only on what the owner writes. The roadmap script lists an issue from anyone else as `untriaged`, and no agent builds it as it stands.
+
+The owner reads it. If the idea is accepted, the owner files a new issue that links to yours, and the work happens there. Comments and reviews are read the same way: they inform the owner, but agents don't act on them. Agents don't merge pull requests from other people either. The owner reviews those.
+
 ## Code
 
 - JavaScript and Svelte 5, strongly typed with JSDoc. There is no TypeScript source.
