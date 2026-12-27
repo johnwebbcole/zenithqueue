@@ -46,6 +46,38 @@ describe('treeAltitude', () => {
     expect(treeAltitude(points, 180)).toBeCloseTo(20)
     expect(treeAltitude(points, 370)).toBeCloseTo(10)
   })
+  test('takes the nearest point on each side of a long line, in any order of asking', () => {
+    const line = Array.from({ length: 90 }, (_, i) => ({ az: i * 4, alt: i % 2 ? 20 : 10 }))
+    expect(treeAltitude(line, 0)).toBe(10)
+    expect(treeAltitude(line, 201)).toBeCloseTo(12.5)
+    expect(treeAltitude(line, 4)).toBe(20)
+    expect(treeAltitude(line, 358)).toBeCloseTo(15)
+  })
+  test('a single point is the height all round, and a repeated direction takes the later one', () => {
+    expect(treeAltitude([{ az: 90, alt: 12 }], 300)).toBe(12)
+    const step = [
+      { az: 0, alt: 0 },
+      { az: 90, alt: 10 },
+      { az: 90, alt: 30 },
+      { az: 180, alt: 30 },
+    ]
+    expect(treeAltitude(step, 90)).toBe(30)
+    expect(treeAltitude(step, 45)).toBeCloseTo(5)
+  })
+  test('looks at only a few points of a long line, since every step of every target asks', () => {
+    let reads = 0
+    const line = new Proxy(
+      Array.from({ length: 360 }, (_, az) => ({ az, alt: 15 })),
+      {
+        get(target, key, receiver) {
+          if (typeof key === 'string' && /^\d+$/.test(key)) reads++
+          return Reflect.get(target, key, receiver)
+        },
+      },
+    )
+    treeAltitude(line, 200.5)
+    expect(reads).toBeLessThan(15)
+  })
   test('an empty mask is an open horizon', () => {
     expect(treeAltitude([], 123)).toBe(0)
   })
