@@ -17,6 +17,12 @@
     "bytes": 1161542,
     "seconds": 11.41
   },
+  "hit-the-trees.gif": {
+    "spec": "e2e/docs/next-up.docs.js",
+    "specHash": "820838777f5e6abf4f24d84c24383e22dcd3f12ac548eef1edf2f0e3e4a65690",
+    "bytes": 1156488,
+    "seconds": 11.58
+  },
   "hours.gif": {
     "spec": "e2e/docs/hours.docs.js",
     "specHash": "033c5f4ada60b20154708aac721688c8eb59e09bec50cfa5db18e7d91c794ec8",
@@ -37,8 +43,8 @@
   },
   "next-up.gif": {
     "spec": "e2e/docs/next-up.docs.js",
-    "specHash": "0f9865d7cb433206c970428dbb2ef55560208c72185009ce85d92a9d51b49b11",
-    "bytes": 1400234,
+    "specHash": "820838777f5e6abf4f24d84c24383e22dcd3f12ac548eef1edf2f0e3e4a65690",
+    "bytes": 1323530,
     "seconds": 13.25
   },
   "set-site.gif": {

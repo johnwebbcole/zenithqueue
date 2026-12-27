@@ -8,6 +8,7 @@ import {
   saveBackupRecord,
   toBackup,
 } from './backup.js'
+import { raiseTrees } from './horizon.js'
 
 const now = new Date('2027-01-08T12:00:00Z')
 
@@ -167,4 +168,11 @@ test('carries the chosen camera angles, and rejects ones that aren’t numbers',
   for (const angles of [{ 'f4:m76': 'north' }, { 'f4:m76': 180 }, [40], null]) {
     expect(fromBackup(file({ settings: { ...settings, angles } })).error).toMatch(/damaged/)
   }
+})
+
+test('a tree line raised by Hit the trees survives backup and restore', () => {
+  const raised = raiseTrees(mask.points, 1.25, 41.375)
+  const corrected = { ...settings, horizons: [{ ...mask, points: raised }], horizonId: mask.id }
+  expect(raised.length).toBeGreaterThan(mask.points.length)
+  expect(fromBackup(toBackup(corrected, now)).settings).toEqual(corrected)
 })

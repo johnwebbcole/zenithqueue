@@ -1,4 +1,5 @@
 <script>
+  import { compassName } from '../core/horizon.js'
   import { duration } from '../core/nextUp.js'
   import { MIN_BLOCK_MINUTES } from '../core/planner.js'
   import { clockTime } from '../core/tonight.js'
@@ -14,9 +15,13 @@
    *   minAltDeg: number,
    *   onpick: (targetId: string) => void,
    *   onundo: () => void,
+   *   hit: { az: number, alt: number, raised: boolean } | null,
+   *   resting: boolean,
+   *   onhit: () => void,
+   *   onunhit: () => void,
    * }}
    */
-  const { view, now, targets, filters, tz, minAltDeg, onpick, onundo } = $props()
+  const { view, now, targets, filters, tz, minAltDeg, onpick, onundo, hit, resting, onhit, onunhit } = $props()
 
   const current = $derived(view.current)
   const next = $derived(view.next)
@@ -68,7 +73,14 @@
     {#if view.picked}
       <button type="button" onclick={onundo}>Undo</button>
     {/if}
-    <!-- Hit the trees (#19) and Replan from now (#20) go here. -->
+    <button type="button" class="hit" disabled={!current || resting} onclick={onhit}>Hit the trees</button>
+    {#if hit?.raised}
+      <p class="note" role="status">Trees raised to {Math.round(hit.alt)}° in the {compassName(hit.az)}</p>
+      <button type="button" onclick={onunhit}>Undo</button>
+    {:else if hit}
+      <p class="note" role="status">The trees in the {compassName(hit.az)} were already that high. Nothing changed.</p>
+    {/if}
+    <!-- Replan from now (#20) goes here. -->
     {#if next}
       <p class="then">Then {nameOf(next.targetId)} at {clock(next.start)}</p>
     {:else if current}
@@ -153,6 +165,18 @@
     border-radius: 8px;
     cursor: pointer;
     touch-action: manipulation;
+  }
+  .hit {
+    min-height: 72px;
+    margin: 16px 0 4px;
+    font-size: 1.4rem;
+    font-weight: 700;
+    text-align: center;
+  }
+  button:disabled {
+    color: var(--muted);
+    border-color: var(--line);
+    cursor: default;
   }
   li button {
     display: flex;

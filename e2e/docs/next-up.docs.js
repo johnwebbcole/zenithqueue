@@ -22,13 +22,18 @@ const settings = JSON.stringify({
 
 test.use({ viewport: { width: 390, height: 600 } })
 
-test('next up', async ({ page }) => {
-  await page.clock.setFixedTime(new Date('2027-01-08T22:00:00-06:00'))
+/** Next up on the night of January 8, with the FLT 91 set up. */
+async function open(/** @type {import('@playwright/test').Page} */ page, time = '2027-01-08T22:00:00-06:00') {
+  await page.clock.setFixedTime(new Date(time))
   await page.addInitScript((saved) => {
     localStorage.setItem('zenithqueue.settings', saved)
     localStorage.setItem('zenithqueue.nights', '[{"date":"2027-01-08","rigId":"f4","seeing":"average"}]')
   }, settings)
   await page.goto('/#next')
+}
+
+test('next up', async ({ page }) => {
+  await open(page)
   const choices = page.getByRole('heading', { name: 'If you have to change' })
   await expect(choices).toBeVisible()
 
@@ -44,4 +49,22 @@ test('next up', async ({ page }) => {
   })
 
   await expect(page.getByRole('button', { name: 'Undo' })).toHaveCount(0)
+})
+
+test('hit the trees', async ({ page }) => {
+  // Late enough that the current target is low, where trees are.
+  await open(page, '2027-01-09T03:05:00-06:00')
+  const hit = page.getByRole('button', { name: 'Hit the trees' })
+  await expect(hit).toBeVisible()
+
+  await record(page, 'hit-the-trees', async () => {
+    await caption(page, 'The target fades into branches')
+    await click(page, hit)
+    await page.getByRole('button', { name: 'Undo' }).evaluate((undo) => undo.scrollIntoView({ block: 'center' }))
+    await caption(page, 'The trees are raised, and the plan follows')
+    await click(page, page.getByRole('button', { name: 'Undo' }))
+    await caption(page, 'Undo puts the tree line back')
+  })
+
+  await expect(page.getByText('Trees raised to')).toHaveCount(0)
 })
