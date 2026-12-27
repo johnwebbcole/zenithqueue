@@ -27,15 +27,44 @@ If a field is wrong, a message under it says why, and nothing is saved. If you r
 
 ## Import your tree line
 
-ZenithQueue reads Observer Pro's horizon files. Observer Pro's maker didn't make or endorse ZenithQueue.
+ZenithQueue reads horizons from Observer Pro, and the horizon files that Stellarium, N.I.N.A. and Telescopius use. Observer Pro's maker didn't make or endorse ZenithQueue.
 
 ![The Tonight screen's "Import your horizon mask" link opens the Horizon screen. After choosing a file with "Import mask", a chart of the example yard's trees appears.](media/import-mask.gif)
 
-1. In Observer Pro, share your horizon mask as a `.hzn` file or a PNG, and save it on this device. Use the `.hzn` file if you can, because it holds the exact heights.
+1. Get your horizon file and save it on this device:
+
+| From | Choose |
+| --- | --- |
+| Observer Pro | The `.hzn` file or the PNG you shared from it. Use the `.hzn` file if you can, because it holds the exact heights. |
+| N.I.N.A. | The `.hrz` file that N.I.N.A. uses as its horizon |
+| Stellarium | The horizon text file in your landscape's folder, **together with** its `landscape.ini`. Select both at once. |
+| Telescopius | The "AZ ALT" text you gave it for your location, saved as a text file |
+
 2. In ZenithQueue, open **Horizon** and choose **Import mask**.
-3. Choose the file. Your tree line appears, named after the file.
+3. Choose the file. Your tree line appears, named after the file, and a line under the button says what the file was read as.
 
 The mask is saved in this browser on this device and is never uploaded. For another browser or device, import it again or [restore a backup](#back-up-and-restore).
+
+### Horizon text files
+
+A horizon text file has one point to a line: the direction, then the height of the trees, both in degrees. Direction is clockwise from north, so east is 90. For example:
+
+```
+# Lines starting with # or ; are ignored
+0 12
+90 25.5
+200 8
+```
+
+The two numbers can be apart by spaces, tabs, a comma or a semicolon. A direction of 360 or more, or below 0, is turned into the same compass direction.
+
+N.I.N.A., Stellarium and Telescopius write these lines alike, so a plain text file is read as "direction and altitude pairs" without naming one. The name `.hrz` marks it as N.I.N.A.'s.
+
+A text file is refused if every number in both columns is from -90 to 90, because it could as well be height first. Observer Pro's `.hzn` files aren't affected. Add a point with a direction past 90, or for Stellarium choose its `landscape.ini` too, which says which way round it is.
+
+### Stellarium landscapes
+
+With `landscape.ini`, the app follows its `polygonal_angle_rotatez` and `polygonal_horizon_list_mode`, so lines that are turned, in radians or gradians, or give the angle down from straight up all read correctly. A landscape that is only a picture has no horizon line to import. A zip isn't opened: unzip it first, then choose the two files.
 
 ## Keep several masks
 
@@ -66,8 +95,15 @@ A message under the button says what went wrong, and any masks you already had s
 
 | The message says | What to do |
 | --- | --- |
-| Line 1 (or another number) is not a "direction,altitude" pair | This isn't a horizon file, or it has been edited. Share it from Observer Pro again. |
-| The file has no horizon points | The file is empty. Share it from Observer Pro again. |
+| Line 1 (or another number) is not a direction and an altitude | This isn't a horizon file, or it has been edited. A header row such as `az,alt` must start with `#`. |
+| Line 1 (or another number) is not a "direction,altitude" pair | The same, for a `.hzn` file. Share it from Observer Pro again. |
+| Line 1 (or another number) has an altitude past 90° | The height may be first. Swap the columns, so the direction is first. |
+| Both columns stay within 90 | The file could be either way round. See [Horizon text files](#horizon-text-files). |
+| The file has no horizon points | The file is empty. Export or share it again. |
+| Can't open a zip | Unzip it, then choose the horizon file and its `landscape.ini`. |
+| A landscape.ini holds only settings | Choose the horizon file it names at the same time. |
+| Choose one horizon file, or a Stellarium horizon file with its landscape.ini | Choose one mask at a time. |
+| The landscape.ini describes no horizon line | It is a picture landscape. Use another horizon file. |
 | Anything else, for a PNG | The browser couldn't read the image. Share it again, or use the `.hzn` file. |
 
 ## Import collected hours
