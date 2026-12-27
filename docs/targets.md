@@ -30,7 +30,7 @@ Saving also gives the app the brightness measured for each target, which changes
 - It shows the **Filter** named under it.
 - **Survey data** means it is worked out from sky survey maps, not photographed through your filter. Every picture of a line uses the same brightness scale, so a faint target looks faint.
 - **Broadband image** means an ordinary color picture. Broadband filters get one, and so does a target the narrowband survey doesn't cover: below −16° declination, or too small for it. The reason is written there.
-- The source and license are under each picture, and the full credits at the foot of the screen.
+- The source and license are under each picture, and the full credits at the foot of the screen. **All credits** there opens [the credits page](horizon-and-gear.md#credits-and-licenses).
 
 ## Find a target
 

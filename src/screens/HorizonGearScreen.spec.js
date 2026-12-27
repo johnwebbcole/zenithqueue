@@ -19,3 +19,7 @@ test('still says so once a tree line is imported', () => {
   settings.horizonId = 'a'
   expect(text()).toContain(disclaimer)
 })
+
+test('links to the credits page at the bottom (D-35)', () => {
+  expect(text().trim()).toMatch(/href="#credits">Credits and licenses<\/a><\/p>(<!--.*?-->|\s)*$/)
+})

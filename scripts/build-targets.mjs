@@ -5,7 +5,7 @@
  * Run with `npm run targets`. Edit PICKS, never the JSON.
  */
 import { writeFile } from 'node:fs/promises'
-import { CATALOGS, catalogRow, frameBox, parseVizier } from './target-catalogs.mjs'
+import { CATALOGS, catalogRow, frameBox, parseVizier, sourcesOf } from './target-catalogs.mjs'
 
 // The VizieR catalogs named below are at https://vizier.cfa.harvard.edu/viz-bin/VizieR, for example
 // ?-source=VII/9. CDS's own host is also fine when it is up.
@@ -28,6 +28,7 @@ const OPENNGC =
  * @property {string} [sizeFrom]  the catalog row whose size replaces the one at `at`
  * @property {[number, number]} [size]  replaces the catalog size
  * @property {SizeSource} [sizeSource]  defaults to 'published' when size is given
+ * @property {string} [sizeCites]  a work a typed `size` is taken from, by its id on the credits page
  */
 
 /** @type {Pick[]} */
@@ -74,6 +75,7 @@ const PICKS = [
     names: ['Western Veil Nebula', 'NGC 6960'],
     at: 'NGC6960',
     // Cederblad 1946 (VizieR VII/231), Ced 182a: 70' x 6'. OpenNGC's 210' x 160' is the whole Veil.
+    sizeCites: 'ced',
     size: [70, 6],
   },
   { id: 'ngc6992', type: 'snr', names: ['Eastern Veil Nebula', 'NGC 6992'], at: 'NGC6992' },
@@ -548,8 +550,11 @@ const pack = {
   credit:
     'Adapted from OpenNGC by Mattia Verga (https://github.com/mattiaverga/OpenNGC), with sizes corrected for framing. ' +
     'Other positions and sizes are from the catalogs of Sharpless (1959), Lynds (1965), van den Bergh (1966), ' +
-    'Rodgers, Campbell and Whiteoak (1960), Acker and others (1992), Dias and others (2002) and Green (2025), through VizieR, and from ' +
+    'Cederblad (1946), Rodgers, Campbell and Whiteoak (1960), Acker and others (1992), Dias and others (2002) and Green (2025), ' +
+    'through VizieR, and from ' +
     'SIMBAD, both at CDS, Strasbourg.',
+  // Who to credit: credits.js has an entry for each.
+  sources: sourcesOf(PICKS),
   targets,
 }
 await writeFile(new URL('../src/data/targets.json', import.meta.url), `${JSON.stringify(pack, null, 1)}\n`)
