@@ -154,6 +154,12 @@ test('carries the exposure length, and rejects one that makes no sense', () => {
   }
 })
 
+test('carries which times are left at their guess, and rejects a list that can’t be one', () => {
+  const chosen = { ...settings, guesses: ['setupMin'] }
+  expect(fromBackup(toBackup(chosen, now)).settings).toEqual(chosen)
+  expect(fromBackup(file({ settings: { ...settings, guesses: [4] } })).error).toMatch(/damaged/)
+})
+
 test('carries the hour goals, and rejects ones that can’t be goals', () => {
   const aimed = { ...settings, goals: { m76: 12 } }
   expect(fromBackup(toBackup(aimed, now)).settings).toEqual(aimed)

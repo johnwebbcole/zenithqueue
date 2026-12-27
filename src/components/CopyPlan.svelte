@@ -3,7 +3,7 @@
   import { OVERHEAD, shotsFor, waitMinutes } from '../core/frames.js'
   import { suggestedAngle } from '../core/framing.js'
   import { frameArcmin } from '../core/gear.js'
-  import { SWITCH_MINUTES } from '../core/planner.js'
+  import { GUESSES, overheadShare } from '../core/overhead.js'
   import { isDropC, isSubSec } from '../core/settings.js'
   import { clockTime } from '../core/tonight.js'
   import { FILTERS } from '../data/gear.js'
@@ -20,11 +20,26 @@
    *   onsubsec: (subSec: number) => void,
    *   ondrop: (dropC: number) => void,
    *   angleFor?: (targetId: string) => number | undefined,
+   *   from?: Date | null,
+   *   allowances?: import('../core/overhead.js').Allowances,
    * }}
    *
-   * `angleFor` gives the camera angle saved for a target with this scope.
+   * `angleFor` gives the camera angle saved for a target with this scope. `from` is when the night
+   * was replanned, if it was: a turn already under way is counted from then.
    */
-  const { blocks, targets, rig, tz, subSec, dropC, onsubsec, ondrop, angleFor = () => undefined } = $props()
+  const {
+    blocks: turns,
+    targets,
+    rig,
+    tz,
+    subSec,
+    dropC,
+    onsubsec,
+    ondrop,
+    angleFor = () => undefined,
+    from = null,
+    allowances = GUESSES,
+  } = $props()
 
   const uid = $props.id()
   const clock = (/** @type {Date} */ time) => clockTime(time, tz)
@@ -39,8 +54,20 @@
     return `${Math.round(fits) % 180}°, to fit the long side at ${target.angleDeg}°, north through east`
   }
 
+  const blocks = $derived(turns.map((block) => (from && block.start < from ? { ...block, start: from } : block)))
   const planText = $derived(toAsiairPlan(blocks, targets))
-  const shots = $derived(shotsFor(blocks, { subSec, dropC, rig, setupMin: SWITCH_MINUTES, overhead: OVERHEAD }))
+  const refocusMin = $derived(allowances.refocusMin ?? rig.refocusMin)
+  const options = $derived({
+    subSec,
+    dropC,
+    rig: { ...rig, refocusMin },
+    setupMin: allowances.setupMin,
+    overhead: overheadShare(allowances.gapSec, subSec),
+  })
+  const shots = $derived(shotsFor(turns, { ...options, from }))
+  /** The counts if a turn under way has to be set up again, as after a late start. */
+  const afresh = $derived(shotsFor(blocks, options))
+  const tenth = (/** @type {number} */ value) => Math.round(value * 10) / 10
   const waits = $derived(waitMinutes(blocks))
   const lines = $derived(
     blocks.map((block, i) => {
@@ -49,6 +76,7 @@
         block,
         target,
         frames: shots[i]?.frames ?? 0,
+        framesAfresh: afresh[i]?.frames ?? 0,
         filter: FILTERS.find(({ id }) => id === block.filter)?.name ?? block.filter,
         wait: waits[i] ?? 0,
         freeFrom: blocks[i - 1]?.end,
@@ -144,18 +172,27 @@
   </div>
   {#if error}<p class="error" role="alert">{error}</p>{/if}
   <p class="muted">
-    Frame counts allow {SWITCH_MINUTES} minutes of setup for each turn, {Math.round(100 * OVERHEAD)}% for dithering
-    and downloads, and a {rig.refocusMin}-minute refocus for each {rig.refocusEveryC} °C of drop.
+    Frame counts allow {tenth(allowances.setupMin)} minutes of setup for each turn,
+    {allowances.gapSec === null
+      ? `${Math.round(100 * OVERHEAD)}%`
+      : `${tenth(allowances.gapSec)} seconds after each frame`} for dithering and downloads, and a
+    {tenth(refocusMin)}-minute refocus for each {rig.refocusEveryC} °C of drop.
+    <a href="#setup">Horizon</a> shows which of these were measured.
   </p>
   <p>{@render copier('plan', planText, 'Copy plan', 'Copy plan')}</p>
 
   <h3>Checklist</h3>
   <p>
-    {#if blocks[0]}Start the ASIAIR plan at {clock(blocks[0].start)}, the site’s time.{/if}
+    {#if blocks[0] && from && blocks[0].start <= from}
+      Stop the ASIAIR’s old plan and start this one now. Its counts run from {clock(from)}, the site’s time.
+      If it is much later than that, replan again on Next up first.
+    {:else if blocks[0]}
+      Start the ASIAIR plan at {clock(blocks[0].start)}, the site’s time.
+    {/if}
     Pasting brings names and positions only, so set the rest for each line.
   </p>
   <ol>
-    {#each lines as { block, target, frames, filter, wait, freeFrom, first }, i (+block.start)}
+    {#each lines as { block, target, frames, framesAfresh, filter, wait, freeFrom, first }, i (+block.start)}
       <li>
         {#if wait && freeFrom}
           <div class="wait">
@@ -181,6 +218,12 @@
         <span class="muted">from {clock(block.start)}</span>
         <p>Filter: {filter}</p>
         <p>Exposure: {subSec} s × {frames} {frames === 1 ? 'frame' : 'frames'}</p>
+        {#if framesAfresh < frames}
+          <p class="muted">
+            This turn had begun, so the count leaves out setup already done. If it has to be set up now, take
+            {framesAfresh}.
+          </p>
+        {/if}
         <p>Camera angle: {cameraAngle(target)}</p>
         {#if first && target}
           <p>

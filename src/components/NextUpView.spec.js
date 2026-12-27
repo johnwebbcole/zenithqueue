@@ -1,5 +1,5 @@
 import { render } from 'svelte/server'
-import { expect, test } from 'vitest'
+import { describe, expect, test } from 'vitest'
 import NextUpView from './NextUpView.svelte'
 
 const at = (/** @type {string} */ time) => new Date(`2027-01-09T${time}:00-06:00`)
@@ -14,6 +14,7 @@ const turn = (/** @type {string} */ targetId, /** @type {string} */ end, endsBec
   filter: 'f',
   end: at(end),
   minutesLeft: 139,
+  since: at('00:00'),
   endsBecause: /** @type {import('../core/planner.js').Block['endsBecause']} */ (endsBecause),
 })
 const block = { targetId: 'b', filter: 'f', start: at('03:00'), end: at('05:00'), endsBecause: /** @type {const} */ ('dawn') }
@@ -34,6 +35,10 @@ const html = (/** @type {Partial<import('../core/nextUp.js').NextUp>} */ view, /
     resting: false,
     onhit: () => {},
     onunhit: () => {},
+    replan: null,
+    canReplan: true,
+    onreplan: () => {},
+    oncopy: () => {},
     ...more,
   }
   return render(NextUpView, { props }).body
@@ -111,4 +116,61 @@ test('says nothing changed, with nothing to undo, when the trees were already hi
   const body = text({}, { hit: { az: 224.6, alt: 40.7, raised: false } })
   expect(body).toContain('The trees in the southwest were already that high. Nothing changed.')
   expect(body).not.toContain('Undo')
+})
+
+describe('Replan from now', () => {
+  const current = { ...turn('a', '02:30'), manual: false }
+  const turnOf = (/** @type {string} */ targetId, /** @type {string} */ start, /** @type {string} */ end) => ({
+    ...block,
+    targetId,
+    start: at(start),
+    end: at(end),
+  })
+  /** @type {NonNullable<import('svelte').ComponentProps<typeof NextUpView>['replan']>} */
+  const replan = {
+    from: at('00:50'),
+    turns: [
+      { block: turnOf('a', '00:10', '02:30'), change: 'moved', was: turnOf('a', '00:10', '03:00') },
+      { block: turnOf('c', '02:30', '05:00'), change: 'new', was: null },
+    ],
+    dropped: [turnOf('b', '03:00', '05:00')],
+  }
+  const button = (/** @type {string} */ body) => body.match(/<button([^>]*)>Replan from now/)?.[1]
+
+  test('is offered at night when there is a plan, even in a gap', () => {
+    expect(button(html({ current }))).not.toContain('disabled')
+    expect(button(html({ next: block }))).not.toContain('disabled')
+    expect(button(html({}, { canReplan: false }))).toContain('disabled')
+    expect(button(html({ current }, { resting: true }))).toContain('disabled')
+    expect(button(html({ phase: 'before', next: block }))).toBeUndefined()
+    expect(button(html({ phase: 'after' }))).toBeUndefined()
+  })
+
+  test('shows the new sequence, what changed, and that the ASIAIR has the old plan', () => {
+    const body = text({ current }, { replan })
+    expect(body).toContain('Replanned at 12:50 AM')
+    expect(body).toContain('Heart Nebula until 2:30 AM Was until 3:00 AM')
+    expect(body).toContain('Rosette Nebula 2:30 AM to 5:00 AM New')
+    expect(body).toContain('No longer planned: Leo Triplet, 3:00 AM to 5:00 AM')
+    expect(body).toContain('The ASIAIR still follows the plan you gave it. Copy this one on Tonight')
+    expect(body).toContain('Undo replan')
+  })
+
+  test('says when nothing changed, or nothing fits', () => {
+    const same = { ...replan, turns: [{ block, change: 'same', was: block }], dropped: [] }
+    expect(text({ next: block }, { replan: same })).toContain('The rest of the night stays as it was.')
+    const none = text({}, { replan: { ...replan, turns: [], dropped: [] } })
+    expect(none).toContain('Nothing fits in the rest of the night.')
+    expect(none).not.toContain('Copy this one')
+  })
+
+  test('leaves out turns that are over', () => {
+    expect(text({}, { replan, now: at('04:00') })).not.toContain('Heart Nebula')
+  })
+
+  test('has one Undo at a time: of the target chosen by hand since, then of the replan', () => {
+    const body = text({ current: { ...current, manual: true }, picked: true }, { replan })
+    expect(body.match(/Undo/g)).toHaveLength(1)
+    expect(body).not.toContain('Undo replan')
+  })
 })

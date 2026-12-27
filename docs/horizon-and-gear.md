@@ -89,6 +89,8 @@ The script only reads your images, and only their headers. The file holds no sit
 
 **Each import replaces the hours before**, so importing the same file twice is safe, and you run the script on everything you want counted, not only on new nights. Hours stay on this device and are not in a [backup](#back-up-and-restore): import the file on each device. Goals are in the backup.
 
+The file also shows how long setup and dithering took, for [Measured times](#measured-times).
+
 How it counts:
 
 - A light frame counts for its exposure time. Darks, flats, bias frames, stacked images and `Preview_` files are skipped.
@@ -102,6 +104,26 @@ How it counts:
 | No light frames found. Nothing was written. | Check the folder. |
 | Some files couldn't be read | The share may have dropped. Run it again. |
 | This isn't a ZenithQueue hours file | In the app, pick the file the script wrote, not a backup. |
+
+## Measured times
+
+The frame counts on [Tonight](tonight.md#copy-the-plan-to-the-asiair) allow for time the camera isn't exposing. Each allowance starts as a guess. After you [import your hours](#import-collected-hours), the app measures it from when each frame began, and shows it beside the guess with the number of nights it comes from.
+
+| Time | Guess | Measured from |
+| --- | --- | --- |
+| Setup at each new target | 10 min | The gap between the last frame of one target and the first of the next |
+| Dithering and downloads, after each frame | 8% of the exposure | The gap between two frames of one target, in seconds |
+| Each refocus | 3 min | Much longer gaps within one target, less the usual gap |
+
+- A measured time replaces the guess once it comes from **3 nights**. Tap **Use the guess** to go back, and clear it to use the measured time again. That choice is in your [backup](#back-up-and-restore).
+- Gaps over 30 minutes are taken as clouds or a break and ignored. A planned wait shorter than that counts as setup.
+- The longest pause on a target in one go may be the meridian flip, so it isn't counted as a refocus. If the rest are too few, too common or too different, the app says no refocus could be told apart, and the guess stays.
+- The latest 30 nights in the file are used, for both scopes together, since the file doesn't say which scope took a frame.
+- If you imported a file before the app measured times, import it again.
+
+These change only the frame counts. The planner still allows 10 minutes for each change of target.
+
+For example, if your last frame of one target ends at 9:00 PM and the next target's first begins at 9:14 PM on most nights, setup is measured as 14 minutes, and each count makes room for it.
 
 ## Back up and restore
 

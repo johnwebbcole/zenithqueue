@@ -22,9 +22,9 @@ const first = listed(false)
 const galaxy = listed(true)
 
 /** The text on screen, with runs of white space closed up. */
-const text = (/** @type {import('../core/planner.js').Block[]} */ blocks, dropC = 0) => {
+const text = (/** @type {import('../core/planner.js').Block[]} */ blocks, dropC = 0, /** @type {object} */ more = {}) => {
   const props = { blocks, targets: TARGETS, rig, tz: 'America/Chicago', subSec: 300, dropC }
-  const body = render(CopyPlan, { props: { ...props, onsubsec: () => {}, ondrop: () => {} } }).body
+  const body = render(CopyPlan, { props: { ...props, onsubsec: () => {}, ondrop: () => {}, ...more } }).body
   return body.replace(/<!--.*?-->/g, '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ')
 }
 
@@ -84,4 +84,25 @@ test('takes refocuses out of the counts when a drop is expected', () => {
 
 test('says ZWO has no part in it', () => {
   expect(text([block(first.id, '01:00', '05:00')])).toContain('ZWO didn’t make or endorse')
+})
+
+test('after a replan, counts from then, and gives the count for setting up again', () => {
+  const body = text([block(first.id, '01:00', '05:05'), block(galaxy.id, '05:05', '07:00')], 0, { from: at('02:40') })
+  expect(body).toContain('start this one now. Its counts run from 8:40 PM')
+  // 145 minutes at 5.4 a frame, or 135 after setup.
+  expect(body).toContain('300 s × 26 frames')
+  expect(body).toContain('If it has to be set up now, take 25.')
+  expect(body.match(/set up now/g)).toHaveLength(1)
+})
+
+test('a replan that waits for its first target gives the time to start', () => {
+  expect(text([block(first.id, '03:00', '05:05')], 0, { from: at('02:40') })).toContain('Start the ASIAIR plan at 9:00 PM')
+})
+
+test('uses measured times, and says so', () => {
+  const body = text([block(first.id, '01:00', '05:05')], 4, { allowances: { setupMin: 15, gapSec: 15, refocusMin: 5 } })
+  // 245 minutes less 15 and two refocuses of 5, at 315 seconds a frame.
+  expect(body).toContain('300 s × 41 frames')
+  expect(body).toContain('15 minutes of setup for each turn, 15 seconds after each frame for dithering')
+  expect(body).toContain('5-minute refocus')
 })

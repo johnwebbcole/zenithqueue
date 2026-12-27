@@ -51,6 +51,25 @@ test('next up', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Undo' })).toHaveCount(0)
 })
 
+test('replan', async ({ page }) => {
+  await open(page, '2027-01-08T22:42:00-06:00')
+  const other = page.getByRole('listitem').nth(1).getByRole('button')
+  // Changing target has a movie of its own.
+  await other.click()
+  await expect(page.getByText('chosen by hand')).toBeVisible()
+
+  await record(page, 'replan', async () => {
+    await caption(page, 'After clouds, you changed target')
+    await click(page, page.getByRole('button', { name: 'Replan from now' }))
+    await page.getByRole('heading', { name: 'Replanned at' }).evaluate((title) => title.scrollIntoView())
+    await caption(page, 'The rest of the night, and what changed')
+    await click(page, page.getByRole('button', { name: 'Undo replan' }))
+    await caption(page, 'Undo brings the earlier plan back')
+  })
+
+  await expect(page.getByText('Replanned at')).toHaveCount(0)
+})
+
 test('hit the trees', async ({ page }) => {
   // Late enough that the current target is low, where trees are.
   await open(page, '2027-01-09T03:05:00-06:00')

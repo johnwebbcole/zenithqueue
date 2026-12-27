@@ -22,14 +22,15 @@ import { tonightAt } from './tonight.js'
  */
 /** @typedef {{ start: string, seconds: number, target: string | null, filter: string }} NightFrame */
 /** @typedef {Record<string, Record<string, number>>} TargetHours  by target id, then filter */
-/** @typedef {{ made: string, targets: TargetHours }} Imported  what the app keeps of a file */
+/** @typedef {{ date: string, frames: NightFrame[] }} NightFrames  one night, by the evening's date, in time order */
+/** @typedef {{ made: string, targets: TargetHours, nights: NightFrames[] }} Imported  what the app keeps of a file */
 /**
  * @typedef {object} ProgressFile
  * @property {typeof APP} app
  * @property {number} format
  * @property {string} made  ISO time
  * @property {TargetHours} targets  a filter is its id, else the name in the header, else `NO_FILTER`
- * @property {{ date: string, frames: NightFrame[] }[]} nights  by the evening's date, for measuring overhead
+ * @property {NightFrames[]} nights  for measuring overhead
  */
 
 const CARDS = /** @type {const} */ ([
@@ -48,6 +49,8 @@ const CARD_LENGTH = 80
 const APP = 'zenithqueue-progress'
 const FORMAT = 1
 const KEY = 'zenithqueue.progress'
+/** Enough to measure how long things take on the gear as it is now, without filling the device's storage. */
+export const NIGHTS_KEPT = 30
 /** The key for frames whose header names no filter. */
 export const NO_FILTER = 'none'
 
@@ -262,6 +265,31 @@ const isTargetHours = (value) =>
       Object.values(byFilter).every((hours) => typeof hours === 'number' && hours >= 0 && Number.isFinite(hours)),
   )
 
+/** @returns {value is NightFrame} */
+const isNightFrame = (/** @type {unknown} */ value) =>
+  isObject(value) &&
+  typeof value.start === 'string' &&
+  !Number.isNaN(Date.parse(value.start)) &&
+  typeof value.seconds === 'number' &&
+  value.seconds > 0 &&
+  (value.target === null || typeof value.target === 'string') &&
+  typeof value.filter === 'string'
+
+/**
+ * @param {unknown} value
+ * @returns {value is NightFrames[]}
+ */
+const isNights = (value) =>
+  Array.isArray(value) &&
+  value.every(
+    (night) =>
+      isObject(night) && typeof night.date === 'string' && Array.isArray(night.frames) && night.frames.every(isNightFrame),
+  )
+
+/** @returns {NightFrames[]} the latest few */
+const latest = (/** @type {NightFrames[]} */ nights) =>
+  nights.toSorted((a, b) => a.date.localeCompare(b.date)).slice(-NIGHTS_KEPT)
+
 /**
  * @param {string} text  what a chosen file holds
  * @returns {{ progress: Imported, error: null } | { progress: null, error: string }} the hours in
@@ -277,11 +305,12 @@ export function parseProgress(text) {
     return reject(NOT_HOURS)
   }
   if (!isObject(file) || file.app !== APP) return reject(NOT_HOURS)
-  const { format, made, targets } = file
+  const { format, made, targets, nights = [] } = file
   if (typeof format !== 'number') return reject(DAMAGED)
   if (format > FORMAT) return reject(NEWER)
   if (typeof made !== 'string' || Number.isNaN(Date.parse(made)) || !isTargetHours(targets)) return reject(DAMAGED)
-  return { progress: { made, targets }, error: null }
+  if (!isNights(nights)) return reject(DAMAGED)
+  return { progress: { made, targets, nights: latest(nights) }, error: null }
 }
 
 /**
@@ -293,8 +322,10 @@ export function loadProgress(store) {
     /** @type {unknown} */
     const saved = JSON.parse(store.getItem(KEY) ?? 'null')
     if (!isObject(saved)) return null
-    const { made, targets } = saved
-    return typeof made === 'string' && isTargetHours(targets) ? { made, targets } : null
+    // Hours saved before the app kept the nights have none.
+    const { made, targets, nights } = saved
+    if (typeof made !== 'string' || !isTargetHours(targets)) return null
+    return { made, targets, nights: isNights(nights) ? nights : [] }
   } catch {
     return null
   }

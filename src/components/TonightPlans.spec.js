@@ -1,17 +1,21 @@
 import { render } from 'svelte/server'
 import { expect, test } from 'vitest'
-import { RIGS } from '../data/gear.js'
+import { nextUp } from '../core/nextUp.js'
+import { nightOf } from '../core/sky.js'
+import { planForRig } from '../core/tonightPlan.js'
+import { FILTERS, RIGS } from '../data/gear.js'
+import { TARGETS } from '../data/targets.js'
 import TonightPlans from './TonightPlans.svelte'
 
 const huntsville = { name: 'Huntsville', lat: 34.7304, lon: -86.5861, elevM: 190, tz: 'America/Chicago' }
 
 /** The text on screen, with runs of white space closed up. */
 const text = (
-  /** @type {Partial<{ site: typeof huntsville, alt: number, date: string, rigId: string }>} */ options = {},
+  /** @type {Partial<{ site: typeof huntsville, alt: number, date: string, rigId: string, more: object }>} */ options = {},
 ) => {
-  const { site = huntsville, alt = 0, date = '2027-01-08', rigId = null } = options
+  const { site = huntsville, alt = 0, date = '2027-01-08', rigId = null, more = {} } = options
   const choice = { rigId, seeing: /** @type {const} */ ('average') }
-  const props = { site, trees: [{ az: 0, alt }], rigs: RIGS, date, choice, onchoose: () => {}, subSec: 300, onsubsec: () => {} }
+  const props = { site, trees: [{ az: 0, alt }], rigs: RIGS, date, choice, onchoose: () => {}, subSec: 300, onsubsec: () => {}, ...more }
   return render(TonightPlans, { props }).body.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ')
 }
 
@@ -40,4 +44,27 @@ test('says when there is no darkness, or nothing to plan', () => {
   expect(text({ alt: 89 })).toContain('nothing to plan for any scope')
   expect(text({ alt: 89, rigId: 'f4' })).toContain('Nothing to plan with this scope')
   expect(text({ date: '' })).toContain('Choose a date')
+})
+
+test('follows a replan made on Next up, and says so', () => {
+  const replanned = new Date('2027-01-08T23:02:00-06:00')
+  const body = text({ rigId: 'f4', more: { changes: [{ replanned, current: null }], now: replanned } })
+  expect(body).toContain('Replanned at 11:02 PM')
+  expect(body).toContain('Its counts run from 11:02 PM')
+  expect(text({ rigId: 'f4' })).not.toContain('Replanned')
+  // Minutes before dawn, with no target under way.
+  const late = new Date('2027-01-09T05:00:00-06:00')
+  expect(text({ rigId: 'f4', more: { changes: [{ replanned: late, current: null }] } })).toContain('Nothing fits in the rest')
+})
+
+test('says when Next up shows a target chosen by hand that the plan leaves out', () => {
+  const now = new Date('2027-01-08T23:00:00-06:00')
+  const said = (/** @type {string} */ targetId) =>
+    text({ rigId: 'f4', more: { changes: [{ targetId, since: now }], now } }).includes('chosen by hand')
+  const night = /** @type {import('../core/sky.js').Night} */ (nightOf('2027-01-08', huntsville))
+  const rig = /** @type {import('../core/gear.js').Rig} */ (RIGS.find(({ id }) => id === 'f4'))
+  const plan = planForRig(TARGETS, { site: huntsville, trees: [{ az: 0, alt: 0 }], rig, filters: FILTERS, night })
+  const { current, replacements } = nextUp(now, { night, blocks: plan.blocks }, plan.candidates)
+  expect(said(replacements[0]?.targetId ?? '')).toBe(true)
+  expect(said(current?.targetId ?? '')).toBe(false)
 })

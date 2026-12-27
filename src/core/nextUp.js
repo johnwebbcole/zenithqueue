@@ -8,6 +8,8 @@ import { MIN_BLOCK_MINUTES, SWITCH_MINUTES } from './planner.js'
 /** @typedef {import('./planner.js').Candidate} Candidate  what `clearTargets` returns */
 /** @typedef {import('./sky.js').ClearWindow} ClearWindow */
 /** @typedef {{ targetId: string, since: Date }} ManualPick  a target chosen by hand, and when */
+/** @typedef {{ replanned: Date, current: ManualPick | null }} Replan  when, and the target being shot then */
+/** @typedef {ManualPick | Replan} Change  what was done to the plan. Undo takes back the last one in force. */
 /**
  * @typedef {object} Turn
  * @property {string} targetId
@@ -20,7 +22,7 @@ import { MIN_BLOCK_MINUTES, SWITCH_MINUTES } from './planner.js'
 /**
  * @typedef {object} NextUp
  * @property {'before' | 'night' | 'after'} phase  before full dark, during it, or after it
- * @property {(Turn & { manual: boolean }) | null} current  `manual` when it was chosen by hand
+ * @property {(Turn & { manual: boolean, since: Date }) | null} current  `manual` when it was chosen by hand
  * @property {Block | null} next  the next planned turn
  * @property {Turn[]} replacements  best first, three at most
  * @property {boolean} picked  whether the last pick is in force, so there is something to undo
@@ -52,7 +54,7 @@ const flipDue = (/** @type {Date | null | undefined} */ flip, /** @type {Date} *
 /**
  * A pick holds while the window it was made in lasts. If the target comes back later in the night
  * (D-20), the plan decides again.
- * @returns {(Turn & { manual: boolean }) | null}
+ * @returns {NextUp['current']}
  */
 function pickedTurn(/** @type {ManualPick | undefined} */ pick, /** @type {Candidate[]} */ candidates, /** @type {Date} */ now) {
   const candidate = pick && candidates.find(({ target }) => target.id === pick.targetId)
@@ -62,6 +64,7 @@ function pickedTurn(/** @type {ManualPick | undefined} */ pick, /** @type {Candi
     ...turn(candidate.target.id, candidate.filter.id, window.end, window.endsBecause, now),
     ...flipDue(candidate.crossing, window.end, now),
     manual: true,
+    since: pick.since,
   }
 }
 
@@ -93,14 +96,32 @@ function replacementsAt(/** @type {Candidate[]} */ candidates, /** @type {Date} 
     .map((ranked) => ranked.turn)
 }
 
+/** @returns {change is Replan} */
+const isReplan = (/** @type {Change} */ change) => 'replanned' in change
+
+/**
+ * @param {Change[]} changes
+ * @returns {{ earlier: Change[], replan: Replan | null, picks: ManualPick[] }} the last replan, what
+ *   came before it, and the targets chosen by hand since, which are the only ones that still count
+ */
+export function lastReplan(changes) {
+  const at = changes.findLastIndex(isReplan)
+  const replan = changes[at]
+  return {
+    earlier: changes.slice(0, Math.max(0, at)),
+    replan: replan && isReplan(replan) ? replan : null,
+    picks: changes.slice(at + 1).flatMap((change) => (isReplan(change) ? [] : [change])),
+  }
+}
+
 /**
  * @param {Date} now
  * @param {{ night: import('./sky.js').Night, blocks: Block[] }} plan  one scope's night
  * @param {Candidate[]} candidates  the targets the plan was made from
- * @param {ManualPick[]} [picks]  chosen by hand, oldest first. Only the last counts.
+ * @param {Change[]} [changes]  oldest first. Only the last target chosen since the last replan counts.
  * @returns {NextUp}
  */
-export function nextUp(now, { night, blocks }, candidates, picks = []) {
+export function nextUp(now, { night, blocks }, candidates, changes = []) {
   const nothing = { current: null, next: null, replacements: [], picked: false }
   if (now >= night.end) return { phase: 'after', ...nothing }
   if (now < night.start) return { phase: 'before', ...nothing, next: blocks[0] ?? null }
@@ -111,9 +132,10 @@ export function nextUp(now, { night, blocks }, candidates, picks = []) {
         ...turn(block.targetId, block.filter, block.end, block.endsBecause, now),
         ...flipDue(block.flipAt, block.end, now),
         manual: false,
+        since: block.start,
       }
     : null
-  const byHand = pickedTurn(picks.at(-1), candidates, now)
+  const byHand = pickedTurn(lastReplan(changes).picks.at(-1), candidates, now)
   // Picking what the plan says to shoot now is going back to the plan.
   const current = byHand && byHand.targetId !== planned?.targetId ? byHand : planned
   const next = blocks.find(({ start, targetId }) => start > now && !(current?.manual && targetId === current.targetId))
@@ -126,50 +148,98 @@ export function nextUp(now, { night, blocks }, candidates, picks = []) {
   }
 }
 
+/** @returns {Change[]} the changes still in force: a pick whose window has ended is not */
+function inForce(/** @type {Change[]} */ changes, /** @type {{ picked: boolean }} */ { picked }) {
+  const { earlier, replan } = lastReplan(changes)
+  return picked ? changes : replan ? [...earlier, replan] : []
+}
+
 /**
- * The picks to keep after choosing a target. Undo is dropping the last one.
- * @param {ManualPick[]} picks
+ * The changes to keep after choosing a target.
+ * @param {Change[]} changes
  * @param {{ picked: boolean }} view
  * @param {string} targetId
  * @param {Date} now
- * @returns {ManualPick[]}
+ * @returns {Change[]}
  */
-export function withPick(picks, view, targetId, now) {
-  return [...(view.picked ? picks : []), { targetId, since: now }]
+export function withPick(changes, view, targetId, now) {
+  return [...inForce(changes, view), { targetId, since: now }]
+}
+
+/**
+ * The changes to keep after replanning from now. The target being shot, chosen by hand or not, is
+ * the one the new plan can stay on.
+ * @param {Change[]} changes
+ * @param {Pick<NextUp, 'picked' | 'current'>} view
+ * @param {Date} now
+ * @param {{ targetId: string, at: Date } | null} [raised]  the target shown when the trees were last
+ *   raised. If that put another in its place, the other has been shot only since then.
+ * @returns {Change[]}
+ */
+export function withReplan(changes, view, now, raised = null) {
+  const kept = inForce(changes, view)
+  if (!view.current) return [...kept, { replanned: now, current: null }]
+  const { targetId, since } = view.current
+  const swapped = raised && raised.targetId !== targetId && raised.at > since
+  return [...kept, { replanned: now, current: { targetId, since: swapped ? raised.at : since } }]
+}
+
+/**
+ * Undo the last pick in force, or else the last replan, which brings back the plan before it and any
+ * target chosen by hand then.
+ * @param {Change[]} changes
+ * @param {{ picked: boolean }} view
+ * @returns {Change[]}
+ */
+export function withoutLast(changes, view) {
+  return inForce(changes, view).slice(0, -1)
 }
 
 /** @typedef {{ date: string, rigId: string }} Outing  the evening's date and the scope set up */
 
+/** @returns {ManualPick | null} */
+function readPick(/** @type {unknown} */ saved) {
+  const { targetId, since } = /** @type {{ targetId?: unknown, since?: unknown }} */ (saved ?? {})
+  const time = new Date(typeof since === 'string' ? since : NaN)
+  return typeof targetId === 'string' && !Number.isNaN(+time) ? { targetId, since: time } : null
+}
+
+/** @returns {Change | null} */
+function readChange(/** @type {unknown} */ saved) {
+  const { replanned, current } = /** @type {{ replanned?: unknown, current?: unknown }} */ (saved ?? {})
+  if (typeof replanned !== 'string') return readPick(saved)
+  const time = new Date(replanned)
+  return Number.isNaN(+time) ? null : { replanned: time, current: readPick(current) }
+}
+
 /**
  * @param {import('./settings.js').Store} store
  * @param {Outing} outing
- * @returns {ManualPick[]} the picks saved for that night and scope
+ * @returns {Change[]} the changes saved for that night and scope
  */
-export function loadPicks(store, { date, rigId }) {
+export function loadChanges(store, { date, rigId }) {
   try {
     /** @type {{ date?: unknown, rigId?: unknown, picks?: unknown } | null} */
     const saved = JSON.parse(store.getItem(KEY) ?? 'null')
     if (saved?.date !== date || saved.rigId !== rigId || !Array.isArray(saved.picks)) return []
-    return saved.picks.flatMap((/** @type {{ targetId?: unknown, since?: unknown } | null} */ pick) => {
-      const since = new Date(typeof pick?.since === 'string' ? pick.since : NaN)
-      return typeof pick?.targetId === 'string' && !Number.isNaN(+since) ? [{ targetId: pick.targetId, since }] : []
-    })
+    return saved.picks.flatMap((change) => readChange(change) ?? [])
   } catch {
     return []
   }
 }
 
 /**
- * Keep the picks over a reload. A full or blocked store only means they are forgotten.
+ * Keep the changes over a reload. A full or blocked store only means they are forgotten.
  * @param {import('./settings.js').Store} store
  * @param {Outing} outing
- * @param {ManualPick[]} picks
+ * @param {Change[]} changes
  * @returns {void}
  */
-export function savePicks(store, { date, rigId }, picks) {
+export function saveChanges(store, { date, rigId }, changes) {
   try {
-    store.setItem(KEY, JSON.stringify({ date, rigId, picks }))
+    // Under the name used when a pick was the only change.
+    store.setItem(KEY, JSON.stringify({ date, rigId, picks: changes }))
   } catch {
-    // The screen still shows the pick.
+    // The screen still shows the change.
   }
 }

@@ -2,7 +2,8 @@
   import NeedsSetup from '../components/NeedsSetup.svelte'
   import NextUpView from '../components/NextUpView.svelte'
   import { raiseTrees } from '../core/horizon.js'
-  import { loadPicks, nextUp, savePicks, withPick } from '../core/nextUp.js'
+  import { loadChanges, nextUp, saveChanges, withPick, withReplan, withoutLast } from '../core/nextUp.js'
+  import { planAfter, whatChanged } from '../core/replan.js'
   import { choiceFor, maskInUse, replaceMask } from '../core/settings.js'
   import { altAz, nightOf } from '../core/sky.js'
   import { tonightAt } from '../core/tonight.js'
@@ -38,9 +39,17 @@
       : null,
   )
   const outing = $derived(rig ? { date, rigId: rig.id } : null)
-  let picks = $derived(outing ? loadPicks(localStorage, outing) : [])
+  let changes = $derived(outing ? loadChanges(localStorage, outing) : [])
+  // Hit the trees changes the candidates, so a replan is worked out again with the new trees, still
+  // from the time it was made.
+  const planned = $derived(night && rigPlan ? planAfter(changes, { ...rigPlan, night }) : null)
   const view = $derived(
-    night && rigPlan ? nextUp(now, { night, blocks: rigPlan.blocks }, rigPlan.candidates, picks) : null,
+    night && rigPlan && planned ? nextUp(now, { night, blocks: planned.blocks }, rigPlan.candidates, changes) : null,
+  )
+  const replan = $derived(
+    planned?.from && planned.earlier
+      ? { from: planned.from, ...whatChanged(planned.earlier, planned.blocks, planned.from) }
+      : null,
   )
 
   // What the last Hit the trees did, for as long as that mask is still as it left it.
@@ -68,11 +77,12 @@
     const shown = view?.current?.targetId
     const target = targets().find(({ id }) => id === shown)
     if (!target || !site || !mask) return
-    const { az, alt } = altAz(target, site, tick())
+    const at = tick()
+    const { az, alt } = altAz(target, site, at)
     if (alt <= 0) return
     const before = $state.snapshot(mask.points)
     const after = raiseTrees(before, az, alt)
-    correction.last = { maskId: mask.id, az, alt, raised: after !== before, before, after }
+    correction.last = { targetId: target.id, at, maskId: mask.id, az, alt, raised: after !== before, before, after }
     setTrees(after)
     resting = true
   }
@@ -82,24 +92,32 @@
     correction.last = null
   }
 
-  /** @param {typeof picks} kept */
+  /** @param {typeof changes} kept */
   function keep(kept) {
     // Undo of the trees lasts only until the next change.
     correction.last = null
-    picks = kept
-    if (outing) savePicks(localStorage, outing, kept)
+    changes = kept
+    if (outing) saveChanges(localStorage, outing, kept)
     window.scrollTo(0, 0)
   }
 
   /** @param {string} targetId */
   function pick(targetId) {
     const at = tick()
-    if (view) keep(withPick(picks, view, targetId, at))
+    if (view) keep(withPick(changes, view, targetId, at))
+  }
+
+  function replanNow() {
+    const at = tick()
+    // The night may have ended while the phone slept.
+    if (view?.phase !== 'night') return
+    keep(withReplan(changes, view, at, hit))
+    resting = true
   }
 
   function undo() {
     tick()
-    keep(picks.slice(0, -1))
+    if (view) keep(withoutLast(changes, view))
   }
 
   /** Tonight may be showing another date, where choosing a scope would not help here. */
@@ -134,6 +152,10 @@
     {resting}
     onhit={hitTrees}
     onunhit={unhitTrees}
+    {replan}
+    canReplan={!!rigPlan?.blocks.length}
+    onreplan={replanNow}
+    oncopy={showTonight}
   />
 {/if}
 

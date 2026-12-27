@@ -59,16 +59,20 @@ export function spreadByLength(total, lengths) {
  *   rig: Pick<import('./gear.js').Rig, 'refocusEveryC' | 'refocusMin'>,
  *   setupMin: number,
  *   overhead: number,
- * }} options  `dropC` is the drop expected overnight, in °C
+ *   from?: Date | null,
+ * }} options  `dropC` is the drop expected overnight, in °C. `from` is when a replan was made: a block
+ *   that began earlier is counted from then, and any minutes since it began are taken off its setup.
  * @returns {{ frames: number, refocuses: number }[]} in the order of the blocks
  */
-export function shotsFor(blocks, { subSec, dropC, rig, setupMin, overhead }) {
-  const lengths = blocks.map(({ start, end }) => (+end - +start) / 60_000)
+export function shotsFor(blocks, { subSec, dropC, rig, setupMin, overhead, from = null }) {
+  const spent = blocks.map(({ start }) => (from && from > start ? (+from - +start) / 60_000 : 0))
+  const lengths = blocks.map(({ start, end }, i) => (+end - +start) / 60_000 - (spent[i] ?? 0))
   const inNight = Math.max(0, Math.floor(dropC / rig.refocusEveryC + SLACK))
   const refocuses = spreadByLength(inNight, lengths)
   return lengths.map((minutes, i) => {
     const count = refocuses[i] ?? 0
-    const allowances = { subSec, setupMin, overhead, refocuses: count, refocusMin: rig.refocusMin }
+    const setupLeft = Math.max(0, setupMin - (spent[i] ?? 0))
+    const allowances = { subSec, setupMin: setupLeft, overhead, refocuses: count, refocusMin: rig.refocusMin }
     return { frames: frameCount(minutes, allowances), refocuses: count }
   })
 }
