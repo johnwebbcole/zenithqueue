@@ -37,21 +37,21 @@ test('targets', async ({ page }) => {
 
   await record(page, 'targets', async () => {
     await click(page, link)
-    await caption(page, 'Clear of your trees and the moon, best first')
+    await caption(page, 'Clear of trees and moon, best first')
     await click(page, page.getByRole('button', { name: /^Save previews/ }))
-    await caption(page, 'Save the pictures, to see them offline')
+    await caption(page, 'Save pictures for offline')
     // Far enough that the caption covers none of the parts.
     await page.mouse.wheel(0, 340)
     await click(page, page.getByRole('button', { name: /^Score/ }).first())
-    await caption(page, 'Tap a score to see its five parts')
+    await caption(page, 'Tap a score for its parts')
     await page.mouse.wheel(0, -340)
-    await caption(page, 'Choose the other scope')
-    await click(page, page.getByText('FLT 91 + 0.8x'))
-    await caption(page, 'Each scope has its own order')
+    const name = page.getByRole('searchbox', { name: 'Name' })
+    await click(page, name)
+    await name.pressSequentially('m31', { delay: 150 })
+    await caption(page, 'Find one by name')
   })
 
-  await expect(page.getByRole('radio', { name: 'FLT 91 + 0.8x' })).toBeChecked()
-  await expect(list).toBeVisible()
+  await expect(list.getByRole('heading')).toHaveText(['Andromeda Galaxy'])
 })
 
 test('target-detail', async ({ page }) => {
