@@ -134,6 +134,28 @@ export function missingFiles(pack, saved) {
 }
 
 /**
+ * A change only in pack.json, such as a new note or brightness, has no image to fetch, so nothing
+ * would ask for it to be saved.
+ * @param {Pack | null} saved
+ * @param {Pack | null} offered  null when the server's can't be fetched or read
+ * @param {ReadonlyMap<string, number>} sizes  the size of each image saved
+ * @returns {Pack | null} the offered pack, when it should replace the saved one now. null on a device
+ *   that saved none, while there is an image to fetch, and when the offered pack is older in shape or
+ *   lacks a picture the saved one has.
+ */
+export function packUpdate(saved, offered, sizes) {
+  if (!saved || !offered || JSON.stringify(saved) === JSON.stringify(offered)) return null
+  // Without a size, an image saved earlier can't be told from the one offered now.
+  const described = Object.values(offered.images).every(
+    ({ bytes, source }) => bytes !== undefined && source in offered.sources,
+  )
+  const complete = Object.entries(saved.targets).every(([id, { previews }]) =>
+    Object.keys(previews).every((key) => (offered.targets[id]?.previews?.[key] ?? '') in offered.images),
+  )
+  return described && complete && !missingFiles(offered, sizes).length ? offered : null
+}
+
+/**
  * The credits owed for the images on screen (D-35).
  * @param {Pack} pack
  * @param {string[]} files
