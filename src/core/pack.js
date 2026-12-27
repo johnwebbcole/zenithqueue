@@ -13,6 +13,7 @@
  * @property {number} height
  * @property {[number, number]} [covers]  the sky it spans, width and height in arcminutes. Without
  *   it, the image is the scope's frame.
+ * @property {string} [gap]  why part of the picture is empty
  * @property {number} [bytes]  added by whatever serves the pack
  */
 /**

@@ -335,6 +335,58 @@ class Widening(unittest.TestCase):
             self.assertEqual(fields.setdefault((name, line), field), field)
 
 
+class SouthOfALine(MadeUpSource):
+    """A survey with no data below one declination, or above it with `north`."""
+
+    def __init__(self, base, line, north=False):
+        super().__init__(base)
+        self.line, self.north = line, north
+
+    def fetch(self, name, field, line=None):
+        image = super().fetch(name, field, line)
+        rows, columns = np.indices(field.shape)
+        dec = field.wcs().pixel_to_world_values(columns, rows)[1]
+        image[dec > self.line if self.north else dec < self.line] = np.nan
+        return image
+
+
+class Gaps(unittest.TestCase):
+    """A picture that reaches past a survey's edge says so."""
+
+    def pack(self, t, source):
+        with tempfile.TemporaryDirectory() as folder:
+            maker = previews.Maker(
+                GEAR,
+                Path(folder) / "work",
+                Path(folder) / "pack",
+                narrowband=source,
+                broadband=[MadeUpSource(s) for s in sources.BROADBAND],
+            )
+            for stage in previews.STAGES:
+                self.assertEqual(maker.run(stage, [t]), [])
+            return json.loads((Path(folder) / "pack/pack.json").read_text())
+
+    def marks(self, pack, kind):
+        return {image.get("gap") for image in pack["images"].values() if image["kind"] == kind}
+
+    def test_marks_a_picture_with_no_data_south_of_the_survey(self):
+        pack = self.pack(target(dec=-15.6), SouthOfALine(sources.NARROWBAND, -16))
+        self.assertEqual(
+            self.marks(pack, "narrowband"),
+            {"The narrowband survey stops at -16° declination, so the bottom of this picture is empty."},
+        )
+        self.assertEqual(self.marks(pack, "broadband"), {None})
+
+    def test_a_gap_elsewhere_does_not_blame_the_edge(self):
+        pack = self.pack(target(), SouthOfALine(sources.NARROWBAND, 31, north=True))
+        self.assertEqual(self.marks(pack, "narrowband"), {"The narrowband survey has no data for part of this picture."})
+
+    def test_a_whole_picture_is_not_marked(self):
+        pack = self.pack(target(dec=-15.6), MadeUpSource(sources.NARROWBAND))
+        for image in pack["images"].values():
+            self.assertNotIn("gap", image)
+
+
 class Downloading(unittest.TestCase):
     def test_refuses_a_download_that_is_not_the_image_asked_for(self):
         field = Field(80, 30, 20, 10, 30.0)

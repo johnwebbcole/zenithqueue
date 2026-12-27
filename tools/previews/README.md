@@ -54,7 +54,7 @@ A host that serves the pack needs those `bytes` too, so copy it from `dist/previ
 - `targets.<id>.previews`: the image for each `scope:filter`, such as `f4:l-extreme`. Two filters used together are joined with `+`, such as `f4:l-extreme+askar-d2`. A filter that blocks all light has none.
 - `targets.<id>.signal`: brightness from 0 to 1 for `ha`, `oiii` and `sii`. `rayleighs` holds the same before scaling.
 - `targets.<id>.fallback`: why a target has only broadband images. It then has no `signal`.
-- `images.<file>`: `narrowband` or `broadband`, with its size in pixels, source, credit and license. `covers` is the width and height of sky it spans, in arcminutes, centered on the target, north up. The app takes an image with no `covers` to be the scope's frame.
+- `images.<file>`: `narrowband` or `broadband`, with its size in pixels, source, credit and license. `covers` is the width and height of sky it spans, in arcminutes, centered on the target, north up. The app takes an image with no `covers` to be the scope's frame. `gap` is there only on a picture with no data in part of it, and the app shows it as a line under the picture.
 - `sources`, `notes` and `scale`: links for each source, how to read the pack, and the brightness scales.
 
 ## How the images are made
