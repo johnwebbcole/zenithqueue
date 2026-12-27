@@ -5,6 +5,7 @@ import {
   NIGHTS_KEPT,
   collectedHours,
   frameFrom,
+  hoursByFilter,
   hoursText,
   loadProgress,
   matchFilter,
@@ -225,6 +226,35 @@ test.each([
   const { progress, error } = parseProgress(text)
   expect(progress).toBeNull()
   expect(error).toContain(why)
+})
+
+/** A wheel with a filter the script doesn't know. */
+const ownWheel = [...FILTERS, { id: 'filter-1', name: 'Baader Ha', passes: [] }]
+
+test('names hours listed under a header name after your filter of that name', () => {
+  const { progress } = totalHours([frame({ filter: 'HA' })], options)
+  expect(hoursByFilter(progress.targets.m76 ?? {}, ownWheel, FILTERS)).toEqual([
+    { key: 'filter-1', name: 'Baader Ha', hours: 300 / 3600 },
+  ])
+})
+
+test('adds together the hours that turn out to be one filter', () => {
+  expect(hoursByFilter({ 'filter-1': 1, Ha: 2, 'baader-ha': 0.5, 'l-pro': 4 }, ownWheel, FILTERS)).toEqual([
+    { key: 'filter-1', name: 'Baader Ha', hours: 3.5 },
+    { key: 'l-pro', name: 'Optolong L-Pro', hours: 4 },
+  ])
+})
+
+test('keeps the name in the header, or the example’s, where no filter in the wheel fits', () => {
+  expect(hoursByFilter({ OIII: 1, 'l-pro': 2 }, [], FILTERS)).toEqual([
+    { key: 'OIII', name: 'OIII', hours: 1 },
+    { key: 'l-pro', name: 'Optolong L-Pro', hours: 2 },
+  ])
+})
+
+test('never takes frames with no filter for one named “None”', () => {
+  const wheel = [{ id: 'filter-1', name: 'None', passes: [] }]
+  expect(hoursByFilter({ none: 1 }, wheel, FILTERS)).toEqual([{ key: 'none', name: 'No filter named', hours: 1 }])
 })
 
 test('adds up a target’s filters, and puts its goal beside them', () => {

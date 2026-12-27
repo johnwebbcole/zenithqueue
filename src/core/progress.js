@@ -363,6 +363,39 @@ export function filterName(key, filters) {
 }
 
 /**
+ * The script matches names against the example filters only, so one of your own is listed under the
+ * name in the header, and is matched here.
+ * @param {string} key  what a file lists hours under
+ * @param {Filter[]} wheel
+ * @returns {Filter | null} the filter in the wheel with that id, else of that name
+ */
+export function wheelFilter(key, wheel) {
+  if (key === NO_FILTER) return null
+  const id = wheel.some((filter) => filter.id === key) ? key : matchFilter(key, wheel)
+  return wheel.find((filter) => filter.id === id) ?? null
+}
+
+/**
+ * @param {Record<string, number>} byFilter  a target's hours, as the file lists them
+ * @param {Filter[]} wheel
+ * @param {Filter[]} examples  to name a filter that has left the wheel
+ * @returns {{ key: string, name: string, hours: number }[]} a line for each filter, adding together
+ *   what turns out to be one
+ */
+export function hoursByFilter(byFilter, wheel, examples) {
+  /** @type {Map<string, { key: string, name: string, hours: number }>} */
+  const lines = new Map()
+  for (const [listed, hours] of Object.entries(byFilter)) {
+    const filter = wheelFilter(listed, wheel)
+    const key = filter?.id ?? listed
+    const line = lines.get(key) ?? { key, name: filter?.name ?? filterName(listed, examples), hours: 0 }
+    line.hours += hours
+    lines.set(key, line)
+  }
+  return [...lines.values()]
+}
+
+/**
  * @param {Imported | null} imported
  * @param {Record<string, number>} [goals]  hours wanted, by target id
  * @returns {Record<string, Progress>} for each target with hours or a goal

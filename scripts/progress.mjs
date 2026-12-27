@@ -118,7 +118,8 @@ export function report({ progress, unmatched, strangeFilters, noObject, repeats 
     }
   }
   if (strangeFilters.length) {
-    lines.push('', `Filters not in the wheel, listed under the name in the file: ${some(strangeFilters)}`)
+    lines.push('', `Names that aren’t example filters, listed as written: ${some(strangeFilters)}`)
+    lines.push('The app shows them under your filter of that name, if you have one.')
   }
 
   const left = [...skipped, ['no object name', noObject], ['a repeat of a frame already counted', repeats]]

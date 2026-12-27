@@ -1,5 +1,5 @@
 <script>
-  import { filterName, hoursText, hoursToGo } from '../core/progress.js'
+  import { hoursByFilter, hoursText, hoursToGo } from '../core/progress.js'
   import { isGoal } from '../core/settings.js'
   import { FILTERS } from '../data/gear.js'
 
@@ -17,12 +17,11 @@
   const { filters, byFilter = {}, imported = false, goal, ongoal = () => {} } = $props()
 
   const uid = $props.id()
-  // Hours stay listed under an example filter's name once it has left the wheel.
-  const known = $derived([...filters, ...FILTERS])
   let wrong = $state(false)
-  const rows = $derived(Object.entries(byFilter))
+  // Hours stay listed under an example filter's name once it has left the wheel.
+  const rows = $derived(hoursByFilter(byFilter, filters, FILTERS))
   // To the whole second, as the score counts it.
-  const total = $derived(Math.round(rows.reduce((sum, [, hours]) => sum + hours, 0) * 3600) / 3600)
+  const total = $derived(Math.round(rows.reduce((sum, { hours }) => sum + hours, 0) * 3600) / 3600)
 
   /** @param {Event} event */
   function save(event) {
@@ -40,8 +39,8 @@
   {#if total > 0}
     <p>{hoursText(total)} h collected.</p>
     <ul>
-      {#each rows as [key, hours] (key)}
-        <li>{filterName(key, known)}: {hoursText(hours)} h</li>
+      {#each rows as { key, name, hours } (key)}
+        <li>{name}: {hoursText(hours)} h</li>
       {/each}
     </ul>
   {:else if imported}
