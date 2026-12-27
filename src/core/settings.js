@@ -10,6 +10,7 @@ import { DEFAULT_SEEING, SEEING } from './suggest.js'
  * @property {number} [subSec]  seconds of one exposure, once one has been entered
  * @property {Record<string, number>} [angles]  the camera angle chosen, in degrees, under "rig:target"
  * @property {Record<string, number>} [goals]  the hours wanted on a target, by its id
+ * @property {string[]} [guesses]  the timings to leave at their guess, though measured (D-31)
  */
 /** @typedef {Pick<Storage, 'getItem' | 'setItem'>} Store */
 /** @typedef {import('./suggest.js').Seeing} Seeing */
@@ -105,6 +106,31 @@ export function withGoal(settings, targetId, hours) {
   if (isGoal(hours)) goals[targetId] = hours
   else delete goals[targetId]
   return Object.keys(goals).length ? { ...rest, goals } : rest
+}
+
+/**
+ * @param {unknown} value
+ * @returns {value is string[]} whether it can be the timings left at their guess
+ */
+export const isGuesses = (value) => Array.isArray(value) && value.every((timing) => typeof timing === 'string')
+
+/**
+ * @param {Settings} settings
+ * @returns {string[]} the timings to leave at their guess
+ */
+export const guessesOf = (settings) => (isGuesses(settings.guesses) ? settings.guesses : [])
+
+/**
+ * @param {Settings} settings
+ * @param {import('./overhead.js').Timing} timing
+ * @param {boolean} guess  whether to use the guess, though there is a measured time
+ * @returns {Settings}
+ */
+export function withGuess(settings, timing, guess) {
+  const { guesses: _, ...rest } = settings
+  const guesses = guessesOf(settings).filter((other) => other !== timing)
+  if (guess) guesses.push(timing)
+  return guesses.length ? { ...rest, guesses } : rest
 }
 
 /**

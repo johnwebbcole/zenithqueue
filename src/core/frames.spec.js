@@ -55,6 +55,15 @@ describe('shotsFor', () => {
     const shots = shotsFor([block(100), block(300)], { ...night, dropC: 8 })
     expect(shots.map((shot) => shot.refocuses)).toEqual([1, 3])
   })
+
+  test('after a replan, counts a turn under way from then, with only the setup it still needs', () => {
+    const counts = (/** @type {number} */ minutes) =>
+      shotsFor([block(245)], { ...night, dropC: 0, from: new Date(minutes * 60_000) })[0]?.frames
+    // 5.4 minutes a frame: 145 minutes left and no setup, then 241 left with 6 of setup still to go.
+    expect(counts(100)).toBe(26)
+    expect(counts(4)).toBe(43)
+    expect(counts(-20)).toBe(43)
+  })
 })
 
 describe('waitMinutes', () => {

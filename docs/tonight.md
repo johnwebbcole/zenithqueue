@@ -79,7 +79,15 @@ After you choose a scope, **Copy to the ASIAIR** is under its plan. Run ZenithQu
 
 For example, for downtown Chicago, choose January 8, 2027 and the FLT 91, then enter a drop of 8. The frame counts go down, to leave time for four refocus runs.
 
-The ASIAIR has no stop time for each target, so the number of frames is what moves it to the next one. A count allows 10 minutes of setup, 8% for dithering and downloads, and a 3-minute refocus for each full 2 °C of the drop. These are estimates, so watch the first nights.
+The ASIAIR has no stop time for each target, so the number of frames is what moves it to the next one. A count allows 10 minutes of setup, 8% for dithering and downloads, and a 3-minute refocus for each full 2 °C of the drop. These are guesses, so watch the first nights. Once your own images show how long each really takes, the counts use [the measured times](horizon-and-gear.md#measured-times), and the line above **Copy plan** gives the ones in use.
+
+### After a replan
+
+When you choose [**Replan from now**](next-up.md#after-clouds-or-a-late-start) on Next up, this screen shows and copies that plan, and says **Replanned at** with the time. Stop the ASIAIR's old plan, then paste the new one and start it.
+
+- The counts run from the time of the replan. If it is much later when you paste, replan again first.
+- A turn already under way has no setup left to allow for. If you have to set it up again, use the smaller count given under it.
+- **Temperature drop** is still shared over the turns listed. Enter only the drop you expect from now on.
 
 ### When nothing is planned for a while
 

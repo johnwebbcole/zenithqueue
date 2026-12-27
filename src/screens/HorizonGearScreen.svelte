@@ -3,6 +3,7 @@
   import BackupSection from '../components/BackupSection.svelte'
   import HorizonChart from '../components/HorizonChart.svelte'
   import ImportHours from '../components/ImportHours.svelte'
+  import MeasuredTimes from '../components/MeasuredTimes.svelte'
   import MaskList from '../components/MaskList.svelte'
   import SiteForm from '../components/SiteForm.svelte'
   import { hasSettings } from '../core/backup.js'
@@ -11,6 +12,7 @@
   import {
     addMask,
     findMask,
+    guessesOf,
     maskInUse,
     removeMask,
     renameMask,
@@ -19,7 +21,7 @@
   } from '../core/settings.js'
   import { FILTERS, RIGS } from '../data/gear.js'
   import { offline } from '../offline.svelte.js'
-  import { backup, collected, importProgress, restoreSettings, settings } from '../state.svelte.js'
+  import { backup, collected, importProgress, measured, restoreSettings, setGuess, settings } from '../state.svelte.js'
 
   let error = $state('')
   /** An imported mask whose name is taken, until the person says what to do. @type {{ name: string, points: import('../core/horizon.js').HorizonPoint[] } | null} */
@@ -165,6 +167,14 @@
 </section>
 
 <ImportHours imported={collected.imported} onimport={importProgress} />
+
+<MeasuredTimes
+  measured={measured()}
+  imported={!!collected.imported}
+  guesses={guessesOf(settings)}
+  refocusGuess={RIGS.map(({ refocusMin }) => refocusMin)}
+  onguess={setGuess}
+/>
 
 <BackupSection
   canExport={hasSettings(settings)}

@@ -54,7 +54,7 @@ test('offers no “not shot yet” until there are hours', () => {
 })
 
 test('says when the imported file was made', () => {
-  const props = { imported: { made: '2027-01-08T12:00:00.000Z', targets: {} }, onimport: () => {} }
+  const props = { imported: { made: '2027-01-08T12:00:00.000Z', targets: {}, nights: [] }, onimport: () => {} }
   const body = plain(render(ImportHours, { props }).body)
   expect(body).toContain('Import hours')
   expect(body).toMatch(/Hours from a file made Jan 8, 2027/)

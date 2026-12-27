@@ -4,6 +4,8 @@
   import { MIN_BLOCK_MINUTES } from '../core/planner.js'
   import { clockTime } from '../core/tonight.js'
 
+  /** @typedef {import('../core/planner.js').Block} Block */
+
   /**
    * Next up, as read at the scope: big, one column, and every state said in words.
    * @type {{
@@ -19,9 +21,33 @@
    *   resting: boolean,
    *   onhit: () => void,
    *   onunhit: () => void,
+   *   replan: { from: Date, turns: import('../core/replan.js').ChangedTurn[], dropped: Block[] } | null,
+   *   canReplan: boolean,
+   *   onreplan: () => void,
+   *   oncopy: () => void,
    * }}
+   *
+   * `replan` is the last Replan from now in force, and what it changed. `oncopy` runs as the link to
+   * the new plan on Tonight is followed.
    */
-  const { view, now, targets, filters, tz, minAltDeg, onpick, onundo, hit, resting, onhit, onunhit } = $props()
+  const {
+    view,
+    now,
+    targets,
+    filters,
+    tz,
+    minAltDeg,
+    onpick,
+    onundo,
+    hit,
+    resting,
+    onhit,
+    onunhit,
+    replan,
+    canReplan,
+    onreplan,
+    oncopy,
+  } = $props()
 
   const current = $derived(view.current)
   const next = $derived(view.next)
@@ -29,6 +55,12 @@
   const clock = (/** @type {Date} */ time) => clockTime(time, tz)
   const nameOf = (/** @type {string} */ id) => targets.find((target) => target.id === id)?.names[0] ?? id
   const filterOf = (/** @type {string} */ id) => filters.find((filter) => filter.id === id)?.name ?? id
+
+  /** The turns of a replan that aren't over yet. */
+  const turns = $derived(replan?.turns.filter(({ block }) => block.end > now) ?? [])
+  const unchanged = $derived(!replan?.dropped.length && !!replan?.turns.every(({ change }) => change === 'same'))
+  const span = (/** @type {Block} */ { start, end }, /** @type {Date} */ from) =>
+    start > from ? `${clock(start)} to ${clock(end)}` : `until ${clock(end)}`
 
   /** What happens at the end of a turn, or of a clear window. */
   const ends = $derived({
@@ -80,13 +112,53 @@
     {:else if hit}
       <p class="note" role="status">The trees in the {compassName(hit.az)} were already that high. Nothing changed.</p>
     {/if}
-    <!-- Replan from now (#20) goes here. -->
+    <button type="button" class="replan" disabled={!canReplan || resting} onclick={onreplan}>Replan from now</button>
     {#if next}
       <p class="then">Then {nameOf(next.targetId)} at {clock(next.start)}</p>
     {:else if current}
       <p class="then">Nothing planned after this.</p>
     {/if}
   </section>
+
+  {#if replan}
+    <section aria-labelledby="replanned">
+      <h2 id="replanned">Replanned at {clock(replan.from)}</h2>
+      <div role="status">
+        {#if !replan.turns.length}
+          <p>Nothing fits in the rest of the night.</p>
+        {:else if unchanged}
+          <p>The rest of the night stays as it was.</p>
+        {/if}
+      </div>
+      {#if turns.length}
+        <ol>
+          {#each turns as { block, change, was } (+block.start)}
+            <li>
+              <strong>{nameOf(block.targetId)}</strong>
+              <span>{span(block, now)}</span>
+              {#if change === 'new'}
+                <span>New</span>
+              {:else if change === 'moved' && was}
+                <span>Was {span(was, replan.from)}</span>
+              {:else if !unchanged}
+                <span>As before</span>
+              {/if}
+            </li>
+          {/each}
+        </ol>
+      {/if}
+      {#if replan.dropped.length}
+        <p>No longer planned: {replan.dropped.map((block) => `${nameOf(block.targetId)}, ${span(block, replan.from)}`).join('; ')}</p>
+      {/if}
+      <p class="note">
+        The ASIAIR still follows the plan you gave it.
+        {#if replan.turns.length}<a href="#tonight" onclick={oncopy}>Copy this one on Tonight</a>{/if}
+      </p>
+      {#if !view.picked}
+        <button type="button" onclick={onundo}>Undo replan</button>
+      {/if}
+    </section>
+  {/if}
 
   {#if view.replacements.length}
     <h2>If you have to change</h2>
@@ -145,13 +217,24 @@
     font-size: 1.25rem;
     margin-top: 24px;
   }
-  ul {
+  ul,
+  ol {
     margin: 0;
     padding: 0;
     list-style: none;
   }
   li {
     margin-bottom: 12px;
+  }
+  ol li {
+    display: flex;
+    flex-direction: column;
+  }
+  .note a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    color: inherit;
   }
   button {
     min-height: 56px;
@@ -171,6 +254,10 @@
     margin: 16px 0 4px;
     font-size: 1.4rem;
     font-weight: 700;
+    text-align: center;
+  }
+  .replan {
+    margin: 8px 0 4px;
     text-align: center;
   }
   button:disabled {
