@@ -1,27 +1,46 @@
 <script>
   import { exportSettings } from '../backup.svelte.js'
   import BackupSection from '../components/BackupSection.svelte'
+  import FilterList from '../components/FilterList.svelte'
   import HorizonChart from '../components/HorizonChart.svelte'
   import ImportHours from '../components/ImportHours.svelte'
   import MeasuredTimes from '../components/MeasuredTimes.svelte'
   import MaskList from '../components/MaskList.svelte'
+  import ScopeList from '../components/ScopeList.svelte'
   import SiteForm from '../components/SiteForm.svelte'
   import { hasSettings } from '../core/backup.js'
-  import { frameArcmin, pixelScale } from '../core/gear.js'
+  import { filterUses, rigUses } from '../core/gearUses.js'
   import { horizonFromMask, parseHzn } from '../core/horizon.js'
   import {
     addMask,
     findMask,
     guessesOf,
     maskInUse,
+    movedFilter,
+    withExampleGear,
+    withFilter,
+    withRig,
+    withoutFilter,
+    withoutRig,
     removeMask,
     renameMask,
     replaceMask,
     unusedName,
   } from '../core/settings.js'
-  import { FILTERS, RIGS } from '../data/gear.js'
   import { offline } from '../offline.svelte.js'
-  import { backup, collected, importProgress, measured, restoreSettings, setGuess, settings } from '../state.svelte.js'
+  import { targets } from '../previews.svelte.js'
+  import {
+    backup,
+    collected,
+    gear,
+    importProgress,
+    measured,
+    nights,
+    restoreSettings,
+    setGear,
+    setGuess,
+    settings,
+  } from '../state.svelte.js'
 
   let error = $state('')
   /** An imported mask whose name is taken, until the person says what to do. @type {{ name: string, points: import('../core/horizon.js').HorizonPoint[] } | null} */
@@ -48,8 +67,12 @@
     clash = null
   }
 
-  /** @type {Record<import('../core/gear.js').Band, string>} */
-  const bandNames = { broadband: 'Broadband', ha: 'Ha', hb: 'Hb', oiii: 'OIII', sii: 'SII' }
+  const { rigs, filters } = $derived(gear())
+  const ownGear = $derived(!!settings.rigs || !!settings.filters)
+  let restoring = $state(false)
+
+  /** @param {(current: import('../core/settings.js').Settings) => import('../core/settings.js').Settings} change */
+  const changeGear = (change) => setGear(change($state.snapshot(settings)))
 
   /**
    * @param {File} file
@@ -130,40 +153,47 @@
 
 <section>
   <h2>Scopes</h2>
-  <div class="scroll">
-    <table>
-      <thead>
-        <tr>
-          <th>Scope</th>
-          <th>Focal length</th>
-          <th>Frame</th>
-          <th>Image scale</th>
-        </tr>
-      </thead>
-      <tbody>
-        {#each RIGS as rig (rig.id)}
-          <tr>
-            <td>{rig.name}</td>
-            <td>{rig.focalMm} mm</td>
-            <td>{frameArcmin(rig).map(Math.round).join(' × ')} arcmin</td>
-            <td>{pixelScale(rig).toFixed(2)} arcsec/pixel</td>
-          </tr>
-        {/each}
-      </tbody>
-    </table>
-  </div>
+  <ScopeList
+    {rigs}
+    uses={(id) => rigUses(settings, nights.choices, id)}
+    onsave={(spec, id) => changeGear((current) => withRig(current, spec, id))}
+    onremove={(id) => changeGear((current) => withoutRig(current, id))}
+  />
 </section>
 
 <section>
   <h2>Filter wheel</h2>
-  <ol>
-    {#each FILTERS as filter (filter.id)}
-      <li>
-        {filter.name}
-        <span class="muted">{filter.passes.map((b) => bandNames[b]).join(' + ') || 'blocks all light'}</span>
-      </li>
-    {/each}
-  </ol>
+  <p class="muted">Every scope uses this wheel, in slot order. Between filters that suit a target equally, the first wins.</p>
+  <FilterList
+    {filters}
+    uses={(id) => filterUses({ id, filters, targets: targets(), imported: collected.imported })}
+    onsave={(spec, id) => changeGear((current) => withFilter(current, spec, id))}
+    onremove={(id) => changeGear((current) => withoutFilter(current, id))}
+    onmove={(id, by) => changeGear((current) => movedFilter(current, id, by))}
+  />
+  <p class="muted">
+    Preview pictures were made for the example gear. A scope or filter of your own borrows one that fits, or shows an
+    empty frame.
+  </p>
+  {#if restoring}
+    <div class="ask" role="group" aria-labelledby="example-question">
+      <p id="example-question"><strong>Restore the example gear?</strong></p>
+      <p>Your scopes and filters are replaced by the two example scopes and five example filters.</p>
+      <div class="actions">
+        <button
+          type="button"
+          class="button"
+          onclick={() => {
+            changeGear(withExampleGear)
+            restoring = false
+          }}>Restore</button
+        >
+        <button type="button" class="button" onclick={() => (restoring = false)}>Cancel</button>
+      </div>
+    </div>
+  {:else if ownGear}
+    <button type="button" class="button" onclick={() => (restoring = true)}>Restore example gear</button>
+  {/if}
 </section>
 
 <ImportHours imported={collected.imported} onimport={importProgress} />
@@ -172,7 +202,7 @@
   measured={measured()}
   imported={!!collected.imported}
   guesses={guessesOf(settings)}
-  refocusGuess={RIGS.map(({ refocusMin }) => refocusMin)}
+  refocusGuess={rigs.map(({ refocusMin }) => refocusMin)}
   onguess={setGuess}
 />
 

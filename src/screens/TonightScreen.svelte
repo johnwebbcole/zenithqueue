@@ -5,8 +5,7 @@
   import { loadChanges } from '../core/nextUp.js'
   import { angleOf, choiceFor, maskInUse, subSecOf } from '../core/settings.js'
   import { tonightAt } from '../core/tonight.js'
-  import { RIGS } from '../data/gear.js'
-  import { allowances, choose, nights, plan, progress, settings } from '../state.svelte.js'
+  import { allowances, choose, gear, nights, plan, progress, settings } from '../state.svelte.js'
 
   const mask = $derived(maskInUse(settings))
   const date = $derived(plan.date ?? (settings.site ? tonightAt(new Date(), settings.site) : ''))
@@ -25,7 +24,8 @@
   <TonightPlans
     site={settings.site}
     trees={mask.points}
-    rigs={RIGS}
+    rigs={gear().rigs}
+    filters={gear().filters}
     {date}
     progress={hours}
     {choice}

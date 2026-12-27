@@ -4,7 +4,6 @@
   import { trackTarget } from '../core/sky.js'
   import { MARGIN_DEG, clockTime } from '../core/tonight.js'
   import { planRows } from '../core/tonightPlan.js'
-  import { FILTERS } from '../data/gear.js'
   import WindowBar from './WindowBar.svelte'
 
   /**
@@ -12,6 +11,7 @@
    * chart of its altitude against the trees in its direction, with the moon's (D-11).
    * @type {{
    *   plan: import('../core/tonightPlan.js').RigPlan,
+   *   filters: import('../core/gear.js').Filter[],
    *   night: import('../core/sky.js').Night,
    *   tz: string,
    *   detail?: {
@@ -21,7 +21,7 @@
    *   },
    * }}
    */
-  const { plan, night, tz, detail } = $props()
+  const { plan, filters, night, tz, detail } = $props()
 
   /** How tall a chart is, in pixels and in its own units, which run from 0° to 90°. */
   const height = 90
@@ -59,7 +59,7 @@
 
   /** @type {Record<import('../core/planner.js').Block['endsBecause'], string>} */
   const reasons = { trees: 'trees', low: 'too low', dawn: 'dawn', moon: 'moon', 'better target': 'next target' }
-  const filterName = (/** @type {string} */ id) => FILTERS.find((filter) => filter.id === id)?.name ?? id
+  const filterName = (/** @type {string} */ id) => filters.find((filter) => filter.id === id)?.name ?? id
   const clock = (/** @type {Date} */ time) => clockTime(time, tz)
 </script>
 

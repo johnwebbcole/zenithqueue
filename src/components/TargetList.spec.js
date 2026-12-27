@@ -3,7 +3,7 @@ import { expect, test } from 'vitest'
 import { examplePack } from '../core/fixtures/pack.js'
 import { NO_FILTERS } from '../core/gallery.js'
 import { toPack } from '../core/pack.js'
-import { RIGS } from '../data/gear.js'
+import { FILTERS, RIGS } from '../data/gear.js'
 import TargetList from './TargetList.svelte'
 
 const huntsville = { name: 'Huntsville', lat: 34.7304, lon: -86.5861, elevM: 190, tz: 'America/Chicago' }
@@ -14,7 +14,7 @@ const text = (
   /** @type {Partial<{ site: typeof huntsville, alt: number, date: string } & Record<string, unknown>>} */ options = {},
 ) => {
   const { site = huntsville, alt = 0, date = '2027-01-08', ...rest } = options
-  const props = { ...rest, site, trees: [{ az: 0, alt }], rig, date }
+  const props = { ...rest, site, trees: [{ az: 0, alt }], rig, filters: FILTERS, date }
   return render(TargetList, { props }).body.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ')
 }
 
@@ -123,7 +123,7 @@ test('finds a target by any of its names', () => {
 test('says when the target searched for isn’t clear that night, and links to it', () => {
   // M8 is near the sun in January.
   const chosen = { ...NO_FILTERS, name: 'lagoon' }
-  const props = { site: huntsville, trees: [{ az: 0, alt: 0 }], rig, date: '2027-01-08', chosen }
+  const props = { site: huntsville, trees: [{ az: 0, alt: 0 }], rig, filters: FILTERS, date: '2027-01-08', chosen }
   const { body } = render(TargetList, { props })
   expect(body).toContain('No target clear that night has “lagoon” in its name.')
   expect(body).toContain('Not clear for 90 minutes in one stretch that night:')

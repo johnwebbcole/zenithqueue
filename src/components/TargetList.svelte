@@ -1,10 +1,9 @@
 <script>
   import { NO_FILTERS, describeFilters, filterTargets, findByName } from '../core/gallery.js'
   import { wheelOf } from '../core/gear.js'
-  import { creditsFor, previewFor } from '../core/pack.js'
+  import { creditsFor, gearPreview } from '../core/pack.js'
   import { nightOf } from '../core/sky.js'
   import { MIN_WINDOW_MINUTES, clearTargets, clockTime } from '../core/tonight.js'
-  import { FILTERS } from '../data/gear.js'
   import { targets } from '../previews.svelte.js'
   import GalleryFilters from './GalleryFilters.svelte'
   import ImageCredits from './ImageCredits.svelte'
@@ -15,6 +14,7 @@
    *   site: import('../core/sky.js').Site,
    *   trees: import('../core/horizon.js').HorizonPoint[],
    *   rig: import('../core/gear.js').Rig,
+   *   filters: import('../core/gear.js').Filter[],
    *   date: string,
    *   pack?: import('../core/pack.js').Pack | null,
    *   sizes?: ReadonlyMap<string, number>,
@@ -29,6 +29,7 @@
     site,
     trees,
     rig,
+    filters,
     date,
     pack = null,
     sizes = new Map(),
@@ -38,17 +39,22 @@
   } = $props()
 
   const night = $derived(date ? nightOf(date, site) : null)
-  const rows = $derived(night ? clearTargets(targets(), { site, trees, rig, filters: FILTERS, night, progress }) : [])
+  const rows = $derived(night ? clearTargets(targets(), { site, trees, rig, filters, night, progress }) : [])
+  const wheel = $derived(wheelOf(rig, filters))
+  // A filter chosen earlier may have left the wheel since.
+  const applied = $derived(
+    !chosen.filterId || wheel.some(({ id }) => id === chosen.filterId) ? chosen : { ...chosen, filterId: '' },
+  )
   const cards = $derived(
-    filterTargets(rows, chosen).map((row) => {
-      const preview = previewFor(pack, row.target.id, rig.id, row.filter.id, sizes)
+    filterTargets(rows, applied).map((row) => {
+      const preview = gearPreview(pack, row.target.id, rig, row.filter, sizes)
       const source = preview ? (pack?.sources[preview.image.source]?.name ?? preview.image.source) : ''
       return { row, preview, source }
     }),
   )
-  const searched = $derived(chosen.name.trim())
+  const searched = $derived(applied.name.trim())
   /** A search with nothing else chosen. */
-  const searchOnly = $derived(!!searched && !chosen.filterId && !chosen.minHours && !chosen.type && !chosen.unshot)
+  const searchOnly = $derived(!!searched && !applied.filterId && !applied.minHours && !applied.type && !applied.unshot)
   /** Whether any hours are known, without which every target would be one not shot yet. */
   const hasHours = $derived(Object.values(progress).some(({ hours }) => hours > 0))
   /** Targets with the name searched for that the night's list doesn't have. */
@@ -82,7 +88,7 @@
 {:else if !rows.length}
   <p>Nothing is clear for {MIN_WINDOW_MINUTES} minutes in one stretch on that date, away from the trees and the moon.</p>
 {:else}
-  <GalleryFilters {chosen} {hasHours} wheel={wheelOf(rig, FILTERS)} onchange={onfilters} />
+  <GalleryFilters chosen={applied} {hasHours} {wheel} onchange={onfilters} />
   {#if cards.length}
     <p>
       {count}, {searched ? 'a whole name first, then ' : ''}highest score first. Each bar runs from dark at {clockTime(night.start, site.tz)} to dawn at
@@ -108,7 +114,7 @@
     {#if searchOnly}
       <p>No target clear that night has “{searched}” in its name.</p>
     {:else}
-      <p>No target matches these filters: {describeFilters(chosen, FILTERS).join(', ')}.</p>
+      <p>No target matches these filters: {describeFilters(applied, filters).join(', ')}.</p>
     {/if}
     <button class="button" type="button" onclick={() => onfilters(NO_FILTERS)}>
       Clear {searchOnly ? 'search' : 'filters'}

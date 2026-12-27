@@ -6,7 +6,6 @@
   import { GUESSES, overheadShare } from '../core/overhead.js'
   import { isDropC, isSubSec } from '../core/settings.js'
   import { clockTime } from '../core/tonight.js'
-  import { FILTERS } from '../data/gear.js'
 
   /**
    * A night's plan for the ASIAIR: the text to paste, and a checklist of what paste can't carry.
@@ -14,6 +13,7 @@
    *   blocks: import('../core/planner.js').Block[],
    *   targets: import('../core/target.js').Target[],
    *   rig: import('../core/gear.js').Rig,
+   *   filters: import('../core/gear.js').Filter[],
    *   tz: string,
    *   subSec: number,
    *   dropC: number,
@@ -31,6 +31,7 @@
     blocks: turns,
     targets,
     rig,
+    filters,
     tz,
     subSec,
     dropC,
@@ -77,7 +78,7 @@
         target,
         frames: shots[i]?.frames ?? 0,
         framesAfresh: afresh[i]?.frames ?? 0,
-        filter: FILTERS.find(({ id }) => id === block.filter)?.name ?? block.filter,
+        filter: filters.find(({ id }) => id === block.filter)?.name ?? block.filter,
         wait: waits[i] ?? 0,
         freeFrom: blocks[i - 1]?.end,
         first: blocks.findIndex(({ targetId }) => targetId === block.targetId) === i,

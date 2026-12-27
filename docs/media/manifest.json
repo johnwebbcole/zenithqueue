@@ -2,7 +2,7 @@
   "backup.gif": {
     "spec": "e2e/docs/horizon.docs.js",
     "specHash": "75d8f2649222160387cd76431f23cd340a95b6ff3fa6b146ff2e81ffa6eb4e95",
-    "bytes": 890149,
+    "bytes": 855129,
     "seconds": 13.66
   },
   "copy-plan.gif": {
@@ -10,6 +10,18 @@
     "specHash": "79df678bf2f9da4d23b0e5fec40e715b5c6a68bc21a5a07e01180b73459b359f",
     "bytes": 1165389,
     "seconds": 15.66
+  },
+  "edit-scope.gif": {
+    "spec": "e2e/docs/gear.docs.js",
+    "specHash": "7fd93e1da11df95df75168a9783a59f992e1fefd1dbf98fd8d9d4e6c92989ce3",
+    "bytes": 1420957,
+    "seconds": 13.25
+  },
+  "filter-wheel.gif": {
+    "spec": "e2e/docs/gear.docs.js",
+    "specHash": "7fd93e1da11df95df75168a9783a59f992e1fefd1dbf98fd8d9d4e6c92989ce3",
+    "bytes": 1133049,
+    "seconds": 12.75
   },
   "framing.gif": {
     "spec": "e2e/docs/framing.docs.js",
@@ -32,8 +44,8 @@
   "import-error.gif": {
     "spec": "e2e/docs/horizon.docs.js",
     "specHash": "75d8f2649222160387cd76431f23cd340a95b6ff3fa6b146ff2e81ffa6eb4e95",
-    "bytes": 1191806,
-    "seconds": 13.33
+    "bytes": 1142853,
+    "seconds": 13.41
   },
   "import-mask.gif": {
     "spec": "e2e/docs/horizon.docs.js",
@@ -62,8 +74,8 @@
   "switch-masks.gif": {
     "spec": "e2e/docs/horizon.docs.js",
     "specHash": "75d8f2649222160387cd76431f23cd340a95b6ff3fa6b146ff2e81ffa6eb4e95",
-    "bytes": 1494528,
-    "seconds": 14.16
+    "bytes": 1567739,
+    "seconds": 14.33
   },
   "target-detail.gif": {
     "spec": "e2e/docs/targets.docs.js",

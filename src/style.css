@@ -121,7 +121,7 @@ button.button:disabled {
   color: var(--muted);
   cursor: default;
 }
-.site {
+.entry {
   display: grid;
   gap: 12px;
   max-width: 360px;
@@ -133,10 +133,10 @@ button.button:disabled {
   display: block;
 }
 .field p,
-.site > p {
+.entry > p {
   margin: 4px 0 0;
 }
-.site input,
+.entry input,
 .signed button {
   font: inherit;
   color: var(--text);
@@ -145,11 +145,11 @@ button.button:disabled {
   border-radius: 6px;
   padding: 10px 12px;
 }
-.site input {
+.entry input {
   width: 100%;
   min-width: 0;
 }
-.site input[aria-invalid] {
+.entry input[aria-invalid] {
   border-color: #ff8f80;
 }
 .signed {
@@ -177,6 +177,24 @@ button.button:disabled {
   opacity: 0;
   width: 1px;
   height: 1px;
+}
+/* Scopes and filters, one below another. */
+.gear {
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+.gear > li {
+  padding: 8px 0 12px;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.gear > li > p {
+  margin: 0 0 6px;
+}
+.gear button {
+  min-width: 44px;
+  min-height: 44px;
 }
 /* The choices above a plan or a list: a few radio buttons as tap areas, and a date. */
 .choices {

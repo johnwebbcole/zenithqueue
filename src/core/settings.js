@@ -1,3 +1,5 @@
+import { FILTERS, RIGS } from '../data/gear.js'
+import { isStoredFilter, isStoredRig } from './gear.js'
 import { DEFAULT_SEEING, SEEING } from './suggest.js'
 
 /** @typedef {import('./horizon.js').HorizonPoint} HorizonPoint */
@@ -11,7 +13,11 @@ import { DEFAULT_SEEING, SEEING } from './suggest.js'
  * @property {Record<string, number>} [angles]  the camera angle chosen, in degrees, under "rig:target"
  * @property {Record<string, number>} [goals]  the hours wanted on a target, by its id
  * @property {string[]} [guesses]  the timings to leave at their guess, though measured (D-31)
+ * @property {import('./gear.js').StoredRig[]} [rigs]  your own scopes. Left out, the example ones (D-4).
+ * @property {Filter[]} [filters]  your own filter wheel, in slot order. Left out, the example one.
  */
+/** @typedef {import('./gear.js').Filter} Filter */
+/** @typedef {import('./gear.js').Rig} Rig */
 /** @typedef {Pick<Storage, 'getItem' | 'setItem'>} Store */
 /** @typedef {import('./suggest.js').Seeing} Seeing */
 /**
@@ -236,6 +242,122 @@ export function removeMask(settings, id) {
 }
 
 /**
+ * @param {Pick<Settings, 'rigs' | 'filters'>} settings
+ * @returns {{ rigs: Rig[], filters: Filter[] }} the scopes and filters to plan with. There is one
+ *   wheel, so every scope holds every filter.
+ */
+export function gearOf({ rigs = RIGS, filters = FILTERS }) {
+  const wheel = filters.map(({ id }) => id)
+  return { rigs: rigs.map((rig) => ({ ...rig, filters: wheel })), filters }
+}
+
+/** @returns {import('./gear.js').StoredRig[]} the scopes as they are saved */
+function storedRigs(/** @type {Settings} */ settings) {
+  return settings.rigs ?? RIGS.map(({ filters: _, ...rig }) => rig)
+}
+
+/** Random, so an id is never one that saved angles or hours still name from something removed. */
+function newId(/** @type {string} */ kind, /** @type {{ id: string }[]} */ taken) {
+  /** @type {string} */
+  let id
+  do id = `${kind}-${Math.random().toString(36).slice(2, 8)}`
+  while (taken.some((other) => other.id === id))
+  return id
+}
+
+/**
+ * @param {Settings} settings
+ * @param {import('./gear.js').RigSpec} spec
+ * @param {string | null} id  the scope to change, or null to add one
+ * @returns {Settings} a changed scope keeps its id, which previews and saved angles are keyed by
+ */
+export function withRig(settings, spec, id) {
+  const before = storedRigs(settings)
+  const rigs =
+    id === null
+      ? [...before, { ...spec, id: newId('rig', before) }]
+      : before.map((rig) => (rig.id === id ? { ...rig, ...spec } : rig))
+  return { ...settings, rigs }
+}
+
+/**
+ * @param {Settings} settings
+ * @param {string} id
+ * @returns {Settings}
+ * @throws {Error} when it is the only scope
+ */
+export function withoutRig(settings, id) {
+  const rigs = storedRigs(settings).filter((rig) => rig.id !== id)
+  if (!rigs.length) throw new Error('The last scope can’t be removed.')
+  return { ...settings, rigs }
+}
+
+/**
+ * @param {Settings} settings
+ * @param {import('./gear.js').FilterFields} spec
+ * @param {string | null} id  the filter to change, or null to add one at the end of the wheel
+ * @returns {Settings}
+ */
+export function withFilter(settings, spec, id) {
+  const before = gearOf(settings).filters
+  if (id === null) return { ...settings, filters: [...before, { ...spec, id: newId('filter', before) }] }
+  const filters = before.map((filter) => {
+    if (filter.id !== id) return filter
+    // What to search other people's images for named the filter as it was.
+    const { search, ...rest } = filter
+    return { ...rest, ...spec, ...(search !== undefined && spec.name === filter.name && { search }) }
+  })
+  return { ...settings, filters }
+}
+
+/**
+ * @param {Settings} settings
+ * @param {string} id
+ * @returns {Settings}
+ */
+export function withoutFilter(settings, id) {
+  return { ...settings, filters: gearOf(settings).filters.filter((filter) => filter.id !== id) }
+}
+
+/**
+ * @param {Settings} settings
+ * @param {string} id
+ * @param {-1 | 1} by  one slot earlier or later
+ * @returns {Settings}
+ */
+export function movedFilter(settings, id, by) {
+  const filters = [...gearOf(settings).filters]
+  const from = filters.findIndex((filter) => filter.id === id)
+  const to = from + by
+  const [one, other] = [filters[from], filters[to]]
+  if (!one || !other) return settings
+  filters[from] = other
+  filters[to] = one
+  return { ...settings, filters }
+}
+
+/**
+ * @param {Settings} settings
+ * @returns {Settings} back to the example scopes and filters
+ */
+export function withExampleGear(settings) {
+  const { rigs: _, filters: __, ...rest } = settings
+  return rest
+}
+
+/**
+ * @template {{ id: string }} T
+ * @param {unknown} saved
+ * @param {(value: unknown) => value is T} usable
+ * @returns {T[] | null} those that can be used, each id once, or null when the list itself can't be
+ */
+function toGear(saved, usable) {
+  if (!Array.isArray(saved)) return null
+  const kept = saved.filter(usable).filter((item, i, all) => all.findIndex((other) => other.id === item.id) === i)
+  return saved.length && !kept.length ? null : kept
+}
+
+/**
  * @param {unknown} saved
  * @returns {Mask[]} the usable masks, each with an id of its own and a name
  */
@@ -263,7 +385,10 @@ function toMasks(saved) {
 export function toSettings(value) {
   const saved = /** @type {Record<string, unknown>} */ (isObject(value) ? value : {})
   // Fields this version doesn't know are kept, so restoring a backup loses nothing.
-  const { site, horizon, horizons, horizonId, ...rest } = saved
+  const { site, horizon, horizons, horizonId, rigs: savedRigs, filters: savedFilters, ...rest } = saved
+  // A wheel can be emptied, but there is always a scope.
+  const rigs = toGear(savedRigs, isStoredRig)
+  const filters = toGear(savedFilters, isStoredFilter)
   const masks = toMasks(horizons)
   const chosen = masks.find((mask) => mask.id === horizonId) ?? masks[0]
   /** @type {Settings} */
@@ -272,6 +397,8 @@ export function toSettings(value) {
     site: /** @type {Settings['site']} */ (site ?? null),
     horizons: masks,
     horizonId: chosen?.id ?? null,
+    ...(rigs?.length && { rigs }),
+    ...(filters && { filters }),
   }
   // Older versions kept one tree line as `horizon`. One that opened newer data may have saved it
   // beside the list, so it is added to the list, and used, without dropping any other.

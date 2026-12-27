@@ -79,7 +79,7 @@ For example, for downtown Chicago on January 8, 2027, tap the Jellyfish Nebula's
 
 ## Hours and goals
 
-A target's page ends with **Collected hours**: how many you have in each filter, once you [import them](horizon-and-gear.md#import-collected-hours), and a box for the **Goal, in hours**. There is one goal for a target, counting every filter and both scopes. Leave it empty for none.
+A target's page ends with **Collected hours**: how many you have in each filter, once you [import them](horizon-and-gear.md#import-collected-hours), and a box for the **Goal, in hours**. There is one goal for a target, counting every filter and scope. Leave it empty for none.
 
 For example, with 4.5 hours on the Little Dumbbell Nebula, type `10`: it says **5.5 h to go**, and its card in the list says **Collected: 4.5 of 10 h**. Once you reach the goal, the target loses the 10 points for an unfinished project, on **Targets**, **Tonight** and **Next up**.
 

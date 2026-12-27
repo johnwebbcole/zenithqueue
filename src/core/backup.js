@@ -2,6 +2,7 @@
  * The one file that backs up the settings or moves them to another device (D-36). It carries the
  * whole settings object, so fields added later travel with it.
  */
+import { isStoredFilter, isStoredRig } from './gear.js'
 import { isAngle, isGoal, isGuesses, isSubSec, toSettings } from './settings.js'
 import { parseSite, siteFields } from './site.js'
 
@@ -71,6 +72,15 @@ function isMaskList(horizons, chosen) {
 }
 
 /**
+ * @param {unknown} list
+ * @param {(value: unknown) => value is { id: string }} usable
+ * @returns {boolean} whether every item can be used, each with an id of its own
+ */
+function isGearList(list, usable) {
+  return Array.isArray(list) && list.every(usable) && new Set(list.map(({ id }) => id)).size === list.length
+}
+
+/**
  * @param {Settings} settings
  * @param {Date} now
  * @returns {string} the text of the backup file
@@ -105,6 +115,11 @@ export function fromBackup(text) {
   if (!isObject(angles) || !Object.values(angles).every(isAngle)) return reject(DAMAGED)
   if (!isObject(goals) || !Object.values(goals).every(isGoal)) return reject(DAMAGED)
   if (!isGuesses(guesses)) return reject(DAMAGED)
+  // There is always a scope, but the wheel can be empty. An older app keeps both lists as it found
+  // them, so the format stays.
+  const { rigs, filters } = settings
+  if ('rigs' in settings && !(isGearList(rigs, isStoredRig) && /** @type {unknown[]} */ (rigs).length)) return reject(DAMAGED)
+  if ('filters' in settings && !isGearList(filters, isStoredFilter)) return reject(DAMAGED)
   return { settings: toSettings(settings), exported, error: null }
 }
 

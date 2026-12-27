@@ -3,7 +3,6 @@
   import { monthsFor } from '../core/months.js'
   import { nightOf } from '../core/sky.js'
   import { MARGIN_DEG, MIN_WINDOW_MINUTES, clockTime, targetNight } from '../core/tonight.js'
-  import { FILTERS } from '../data/gear.js'
   import { targets } from '../previews.svelte.js'
   import AltitudeChart from './AltitudeChart.svelte'
   import CollectedHours from './CollectedHours.svelte'
@@ -18,6 +17,7 @@
    *   site: import('../core/sky.js').Site,
    *   trees: import('../core/horizon.js').HorizonPoint[],
    *   rig: import('../core/gear.js').Rig,
+   *   filters: import('../core/gear.js').Filter[],
    *   date: string,
    *   pack?: import('../core/pack.js').Pack | null,
    *   sizes?: ReadonlyMap<string, number>,
@@ -31,12 +31,12 @@
    *
    * `pack` to `onangle` are passed to `TargetFraming`, and the rest to `CollectedHours`.
    */
-  const { id, site, trees, rig, date, pack = null, sizes, chosen, onangle, byFilter, imported, goal, ongoal } =
+  const { id, site, trees, rig, filters, date, pack = null, sizes, chosen, onangle, byFilter, imported, goal, ongoal } =
     $props()
 
   const target = $derived(targets().find((t) => t.id === id))
   const night = $derived(date ? nightOf(date, site) : null)
-  const view = $derived(target && night ? targetNight(target, { site, trees, rig, filters: FILTERS, night }) : null)
+  const view = $derived(target && night ? targetNight(target, { site, trees, rig, filters, night }) : null)
   const curve = $derived(view ? altitudeCurve(view.track, trees, view.limits) : [])
   // The year and month of the evening, so a date change within a year works nothing out again.
   const year = $derived(Number(date.slice(0, 4)))
@@ -98,11 +98,11 @@
     {/if}
   {/if}
   {#key `${target.id} ${rig.id}`}
-    <TargetFraming {target} {rig} {pack} {sizes} {chosen} {onangle}>
+    <TargetFraming {target} {rig} {filters} {pack} {sizes} {chosen} {onangle}>
       {#if months}<MonthStrip {months} current={month} />{/if}
     </TargetFraming>
   {/key}
   {#key target.id}
-    <CollectedHours {byFilter} {imported} {goal} {ongoal} />
+    <CollectedHours {filters} {byFilter} {imported} {goal} {ongoal} />
   {/key}
 {/if}

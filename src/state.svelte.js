@@ -3,6 +3,7 @@ import { parseHzn } from './core/horizon.js'
 import {
   addMask,
   choiceFor,
+  gearOf,
   guessesOf,
   loadChoices,
   loadSettings,
@@ -16,7 +17,6 @@ import {
 import { NO_FILTERS } from './core/gallery.js'
 import { allowancesFrom, measureOverhead } from './core/overhead.js'
 import { loadProgress, progressByTarget, saveProgress } from './core/progress.js'
-import { RIGS } from './data/gear.js'
 
 /** The site and tree lines, saved on this device whenever they change. */
 export const settings = $state(loadSettings(localStorage))
@@ -57,6 +57,24 @@ export function choose(date, changes) {
   if ('rigId' in changes) plan.rigId = null
 }
 
+// A plain copy, made again only when the gear changes. The calculations read a scope many
+// thousands of times, and reading through the reactive settings would slow every screen.
+const gearNow = $derived(gearOf($state.snapshot({ rigs: settings.rigs, filters: settings.filters })))
+
+/** @returns {{ rigs: import('./core/gear.js').Rig[], filters: import('./core/gear.js').Filter[] }} the scopes and wheel to plan with */
+export const gear = () => gearNow
+
+/**
+ * @param {import('./core/settings.js').Settings} next  whose scopes and filters to keep
+ * @returns {void}
+ */
+export function setGear({ rigs, filters }) {
+  if (rigs) settings.rigs = rigs
+  else delete settings.rigs
+  if (filters) settings.filters = filters
+  else delete settings.filters
+}
+
 /**
  * @param {string} date  the evening's
  * @returns {import('./core/gear.js').Rig | undefined} the scope being looked at, else the one chosen
@@ -64,7 +82,7 @@ export function choose(date, changes) {
  */
 export function rigFor(date) {
   const id = plan.rigId ?? choiceFor(nights.choices, date).rigId
-  return RIGS.find((rig) => rig.id === id) ?? RIGS[0]
+  return gearNow.rigs.find((rig) => rig.id === id) ?? gearNow.rigs[0]
 }
 
 // An effect also runs once at the start. Skip that run, so opening the app never overwrites

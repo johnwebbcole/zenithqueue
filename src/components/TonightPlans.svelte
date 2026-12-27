@@ -5,7 +5,6 @@
   import { SEEING, suggestRig, suggestionLine } from '../core/suggest.js'
   import { MIN_WINDOW_MINUTES, clockTime } from '../core/tonight.js'
   import { moonUp, planForRigs } from '../core/tonightPlan.js'
-  import { FILTERS } from '../data/gear.js'
   import { targets } from '../previews.svelte.js'
   import CopyPlan from './CopyPlan.svelte'
   import NightTimeline from './NightTimeline.svelte'
@@ -15,6 +14,7 @@
    *   site: import('../core/sky.js').Site,
    *   trees: import('../core/horizon.js').HorizonPoint[],
    *   rigs: import('../core/gear.js').Rig[],
+   *   filters: import('../core/gear.js').Filter[],
    *   date: string,
    *   choice: import('../core/settings.js').Choice,
    *   onchoose: (changes: Partial<import('../core/settings.js').Choice>) => void,
@@ -33,6 +33,7 @@
     site,
     trees,
     rigs,
+    filters,
     date,
     choice,
     onchoose,
@@ -48,7 +49,7 @@
   const uid = $props.id()
 
   const night = $derived(date ? nightOf(date, site) : null)
-  const plans = $derived(night ? planForRigs(targets(), rigs, { site, trees, filters: FILTERS, night, progress }) : [])
+  const plans = $derived(night ? planForRigs(targets(), rigs, { site, trees, filters, night, progress }) : [])
   const chosen = $derived(plans.find(({ rig }) => rig.id === choice.rigId))
   // What Next up shows is what is copied, so both start from the same replan.
   const planned = $derived(chosen && night ? planAfter(changes, { ...chosen, night }) : null)
@@ -94,13 +95,14 @@
   {/if}
   {#if planned.blocks.length}
     {@render key()}
-    <NightTimeline plan={{ ...chosen, blocks: planned.blocks }} {night} tz={site.tz} detail={moon ? { site, trees, moon } : undefined} />
+    <NightTimeline plan={{ ...chosen, blocks: planned.blocks }} {filters} {night} tz={site.tz} detail={moon ? { site, trees, moon } : undefined} />
     <CopyPlan
       blocks={planned.blocks}
       from={planned.from}
       {allowances}
       targets={targets()}
       rig={chosen.rig}
+      {filters}
       tz={site.tz}
       {subSec}
       dropC={choice.dropC ?? 0}
@@ -145,7 +147,7 @@
             {#if plan.rig.id === suggestion.rigId}<span class="badge">Suggested</span>{/if}
           </h2>
           {#if plan.blocks.length}
-            <NightTimeline {plan} {night} tz={site.tz} />
+            <NightTimeline {plan} {filters} {night} tz={site.tz} />
           {:else}
             <p>Nothing to plan: {nothing}.</p>
           {/if}

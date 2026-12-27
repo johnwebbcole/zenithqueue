@@ -1,6 +1,6 @@
 import { render } from 'svelte/server'
 import { expect, test } from 'vitest'
-import { RIGS } from '../data/gear.js'
+import { FILTERS, RIGS } from '../data/gear.js'
 import CollectedHours from './CollectedHours.svelte'
 import ImportHours from './ImportHours.svelte'
 import TargetDetail from './TargetDetail.svelte'
@@ -8,10 +8,10 @@ import TargetList from './TargetList.svelte'
 
 const huntsville = { name: 'Huntsville', lat: 34.7304, lon: -86.5861, elevM: 190, tz: 'America/Chicago' }
 const rig = /** @type {import('../core/gear.js').Rig} */ (RIGS[0])
-const night = { site: huntsville, trees: [{ az: 0, alt: 0 }], rig, date: '2027-01-08' }
+const night = { site: huntsville, trees: [{ az: 0, alt: 0 }], rig, filters: FILTERS, date: '2027-01-08' }
 
 const plain = (/** @type {string} */ body) => body.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ')
-const hours = (/** @type {Record<string, unknown>} */ props) => plain(render(CollectedHours, { props }).body)
+const hours = (/** @type {Record<string, unknown>} */ props) => plain(render(CollectedHours, { props: { filters: FILTERS, ...props } }).body)
 
 test('shows a target’s hours by filter, their total and what is left of the goal', () => {
   const body = hours({ byFilter: { 'l-extreme': 3, 'l-pro': 1.5, Ha: 0.5 }, imported: true, goal: 12 })
