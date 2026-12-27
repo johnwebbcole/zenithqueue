@@ -73,3 +73,12 @@ describe('the moon through a night', () => {
     expect(curve.length).toBeGreaterThan(100)
   })
 })
+
+// Both scopes, as Tonight plans them, on a long winter night with no trees to thin the list.
+test('the full target list is planned in under a second', () => {
+  const night = nightOf('2027-12-15', site)
+  if (!night) throw new Error('no darkness')
+  const began = performance.now()
+  for (const rig of RIGS) planForRig(TARGETS, { site, trees: [], rig, filters: FILTERS, night })
+  expect(performance.now() - began).toBeLessThan(1000)
+})
