@@ -9,7 +9,7 @@ The Decisions table in the design is the authority on what is settled. Issues ci
 - **Don't redecide.** If an issue, a comment or your own judgment conflicts with a decision in force, the decision wins. Report the conflict; only the owner changes a decision.
 - **Changing one:** add a row with a new ID, mark the old row `Replaced by D-nn`, correct the section it came from, then update every open issue `roadmap.mjs` reports. Never edit what an existing row means.
 - **Finished work:** the script also lists closed issues that cite a replaced decision. Check that code against the new decision, file a finding if it is wrong, then cite the new ID in the closed issue to clear it.
-- **Pull requests** run `node scripts/roadmap.mjs check`. It fails on a reworded or removed decision, or an open issue left citing one the pull request replaced. After fixing an issue, re-run the check.
+- **Pull requests** are checked with `node scripts/roadmap.mjs check`, which the pre-push hook runs on every push. It fails on a reworded or removed decision, or an open issue left citing one the branch replaced. After fixing an issue, run the check again.
 - **Open questions** are the `Q-nn` rows. Use the "until answered" choice, kept easy to change.
 - **Something the design doesn't cover:** take the smaller, reversible choice and list it for the owner. Don't add it to the table yourself.
 
@@ -27,6 +27,7 @@ The owner is `johnwebbcole` on GitHub. Anyone can write on a public repository, 
 - JavaScript and Svelte 5, strongly typed with JSDoc. No TypeScript source. Every exported function has a JSDoc signature.
 - `npm test` runs the strict type check and the unit tests. Both must pass before a commit.
 - `src/core/` has no Svelte and no DOM. Specs sit beside the source as `*.spec.js`.
+- `git push` runs the type check, unit tests, build and decisions check first (`scripts/pre-push.mjs`), and any failure stops it. There are no GitHub Actions, to avoid any charge. Don't add a workflow, and never use `--no-verify` to get past a failure.
 - Never commit coordinates or tree lines. They live in `private/` and `*.hzn`, which git ignores. Keep them out of issues too.
 
 ## Issues
@@ -50,7 +51,7 @@ Each issue gets its own branch and its own pull request. Never commit issue work
 - **Start:** update `main`, then branch from it as `<number>-<short-slug>`, such as `12-moon-filter`.
 - **Scope:** keep the branch to that one issue. Anything else you find becomes a Finding issue, not an extra commit.
 - **Open:** when `npm test` passes, push the branch and open a pull request into `main`. Working on an issue includes permission to commit, push, open its pull request and merge it.
-- **Merge:** merge your own pull request without asking once `npm test` and its checks pass, following "Merging" in `.claude/skills/fix-issue/SKILL.md`. Never merge on a failure.
+- **Merge:** merge your own pull request without asking once `npm test`, `npm run build` and the decisions check pass on its latest commit, following "Merging" in `.claude/skills/fix-issue/SKILL.md`. Never merge on a failure.
 - **Draft:** open it as a draft, and don't merge it, only if it would do harm to land before the owner answers or tests something. Say what it waits for. Other assumptions go under "For the owner" and don't hold up the merge.
 - **Next issue:** start again from an updated `main`, not from the previous issue's branch.
 

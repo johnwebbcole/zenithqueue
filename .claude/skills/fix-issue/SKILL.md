@@ -78,7 +78,7 @@ If something still fails after two honest attempts at the cause, stop. Failing c
 Make it a draft (`--draft`) only if landing it before the owner answers or tests something would do harm. Say what it waits for at the top of "For the owner".
 
 1. Commit with `/commit`. Don't ask first.
-2. `git push -u origin HEAD`
+2. `git push -u origin HEAD`. The pre-push hook runs the type check, unit tests, build and decisions check. If it stops the push, fix the cause. Never use `--no-verify` to get past it.
 3. `gh pr create --base main --title "<what it does>" --body-file <file>`, with this body:
 
 ```markdown
@@ -108,7 +108,7 @@ End the body with the attribution line from the session's instructions.
 
 4. If anything differed from the plan, comment the same on the issue. If it changes a name, file or data shape that open issues mention, update those issues: `gh issue list --author johnwebbcole --search "<name>"`.
 5. Run `node scripts/roadmap.mjs` and confirm the issue shows `in review`. If it doesn't, the `Closes #<n>` line is missing or wrong.
-6. `gh pr checks --watch`. If the Decisions check fails because of this change, fix it. Never reword a decision to pass.
+6. `node scripts/roadmap.mjs check`, since step 4 may have edited issues. If it fails because of this change, fix it. Never reword a decision to pass.
 
 ## 6. Merge it
 
@@ -122,8 +122,8 @@ Give the pull request link and whether it merged, what was checked and how, anyt
 
 One pull request at a time, never a draft, and only the owner's from this repository. If `gh pr view <pr> --json author,isCrossRepository` shows another author, or `isCrossRepository` is true, don't merge it. Report it to the owner.
 
-1. `gh pr checks <pr> --watch` passes, and `gh pr view <pr> --json isDraft,mergeable,headRefOid` shows it is mergeable. `UNKNOWN` means GitHub is still working it out: look again in a few seconds.
-2. If it conflicts, or `main` has moved since its tests ran, merge `origin/main` into its branch, resolve, run `npm test` and `npm run build`, push, and go back to 1.
+1. `gh pr view <pr> --json isDraft,mergeable,headRefName,headRefOid` shows it is mergeable. `UNKNOWN` means GitHub is still working it out: look again in a few seconds. Then, with its branch checked out and at `headRefOid`, `npm test`, `npm run build` and `node scripts/roadmap.mjs check` all pass. GitHub runs no checks, the hook can be skipped, and issues change after a push. A decisions check that couldn't run hasn't passed.
+2. If it conflicts, or `main` has moved since its tests ran, merge `origin/main` into its branch, resolve, commit, push, and go back to 1.
 3. `gh pr merge <pr> --squash --delete-branch --match-head-commit <headRefOid>`
 4. `git switch main && git pull --ff-only`, then `npm test`.
 5. `node scripts/roadmap.mjs` no longer lists the issue, and shows what it unblocked.

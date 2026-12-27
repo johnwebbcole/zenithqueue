@@ -46,7 +46,7 @@ Rank: whatever blocks the first ready issue, then whatever blocks the most work,
 Print these sections, leaving out empty ones:
 
 - **Where things stand:** one or two sentences, then a table of open phases: phase, closed/total, what remains. One line on the repo: branch, uncommitted files, unpushed commits.
-- **Open pull requests:** what each does, what it unblocks, checks, and whether it is a draft.
+- **Open pull requests:** what each does, what it unblocks, and whether it is a draft.
 - **Ready to run:** table in the script's order: issue, what it is, priority, model. Mark the first **next**.
 - **Blocked:** issue, what it is, what it waits on.
 - **Only you can do:** the `owner` issues, those that block other work first.
