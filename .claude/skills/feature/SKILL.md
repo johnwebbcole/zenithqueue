@@ -9,7 +9,7 @@ Turn an idea into a GitHub issue complete enough that someone else could build i
 
 ## 1. Check what exists
 
-Search `gh issue list --state all --search "<words>"` and `zenithqueue-design.md`. If an issue covers it, say which, and offer to change that one instead. If a decision in the design's Decisions table rules it out, name the ID and say so before going further.
+Search `gh issue list --state all --search "<words>" --json number,title,state,author` and `zenithqueue-design.md`. If one of the owner's issues covers it, say which, and offer to change that one instead. If someone else's does, leave theirs alone: plan a new issue in our own words, from the owner's answers, that links to it. If a decision in the design's Decisions table rules it out, name the ID and say so before going further.
 
 Read the code it would touch, so your questions are about real choices.
 
