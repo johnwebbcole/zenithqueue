@@ -1,6 +1,6 @@
 # Horizon and gear
 
-The **Horizon** screen holds your site, which is where you observe from, and your tree lines, also called masks: how high the trees reach in every direction from your imaging spot. It also lists the scopes and filters the app plans for, imports the hours you have collected, and backs up your settings.
+The **Horizon** screen holds your site, which is where you observe from, and your tree lines, also called masks: how high the trees reach in every direction from your imaging spot. It is also where you describe your [scopes, cameras and filters](#scopes-and-filters), imports the hours you have collected, and backs up your settings.
 
 ## Set your site
 
@@ -113,12 +113,12 @@ The frame counts on [Tonight](tonight.md#copy-the-plan-to-the-asiair) allow for 
 | --- | --- | --- |
 | Setup at each new target | 10 min | The gap between the last frame of one target and the first of the next |
 | Dithering and downloads, after each frame | 8% of the exposure | The gap between two frames of one target, in seconds |
-| Each refocus | 3 min | Much longer gaps within one target, less the usual gap |
+| Each refocus | The scope's own, 3 min in the example | Much longer gaps within one target, less the usual gap |
 
 - A measured time replaces the guess once it comes from **3 nights**. Tap **Use the guess** to go back, and clear it to use the measured time again. That choice is in your [backup](#back-up-and-restore).
 - Gaps over 30 minutes are taken as clouds or a break and ignored. A planned wait shorter than that counts as setup.
 - The longest pause on a target in one go may be the meridian flip, so it isn't counted as a refocus. If the rest are too few, too common or too different, the app says no refocus could be told apart, and the guess stays.
-- The latest 30 nights in the file are used, for both scopes together, since the file doesn't say which scope took a frame.
+- The latest 30 nights in the file are used, for all scopes together, since the file doesn't say which scope took a frame.
 - If you imported a file before the app measured times, import it again.
 
 These change only the frame counts. The planner still allows 10 minutes for each change of target.
@@ -129,7 +129,7 @@ For example, if your last frame of one target ends at 9:00 PM and the next targe
 
 ![On a phone, "Export settings" under Backup saves a file and shows the date of the backup. Choosing it with "Restore from a file" lists the site Chicago and the example tree line, and "Replace my settings" brings them back.](media/backup.gif)
 
-Your settings are saved only in this browser, which can clear them. One file holds them all, including the [camera angles](targets.md#frame-it) and [hour goals](targets.md#hours-and-goals) you set, but not [your own images](targets.md#keep-your-own-images-beside-it). With it you can get them back or move them to another device. **Backup** is at the bottom of the **Horizon** screen.
+Your settings are saved only in this browser, which can clear them. One file holds them all, including your scopes and filters, and the [camera angles](targets.md#frame-it) and [hour goals](targets.md#hours-and-goals) you set, but not [your own images](targets.md#keep-your-own-images-beside-it). With it you can get them back or move them to another device. **Backup** is at the bottom of the **Horizon** screen.
 
 **The file holds your site's location and your tree lines.** Keep it somewhere private.
 
@@ -138,13 +138,13 @@ To export:
 1. Choose **Export settings**. A phone or tablet opens its share sheet, where it can; anything else downloads the file.
 2. Keep the file. It is named for the day, such as `zenithqueue-2027-01-08.zenithqueue.json`.
 
-After you change your site or tree lines, or switch masks, a reminder reads **Not backed up since your last change**, with its own **Export settings** button. It shows on every screen except **Next up**, until you export. **Last backup** under **Backup** shows the date of the last one. The app can't tell whether you kept the file.
+After you change your site, tree lines, scopes or filters, or switch masks, a reminder reads **Not backed up since your last change**, with its own **Export settings** button. It shows on every screen except **Next up**, until you export. **Last backup** under **Backup** shows the date of the last one. The app can't tell whether you kept the file.
 
 To restore, on this device or another:
 
 1. Open **Horizon**, go to **Backup** and choose **Restore from a file**.
-2. Choose your `.zenithqueue.json` file. The app lists what is in it, such as "Site: Chicago" and the name of each tree line.
-3. Choose **Replace my settings** to replace everything saved on this device, or **Cancel** to change nothing. A mask that isn't in the file is removed.
+2. Choose your `.zenithqueue.json` file. The app lists what is in it, such as "Site: Chicago", the name of each tree line, and your scopes and filters.
+3. Choose **Replace my settings** to replace everything saved on this device, or **Cancel** to change nothing. A mask, scope or filter that isn't in the file is removed.
 
 A backup made before the app kept several masks still restores, with its one tree line. A newer backup can't be restored by an older copy of the app, which asks you to update it.
 
@@ -158,11 +158,57 @@ A file that can't be restored changes nothing:
 
 ## Scopes and filters
 
-**Scopes** shows how much sky each scope captures. **Frame** is the width and height of one picture in arcminutes; the full moon is about 30 across. **Image scale** is how much sky each pixel covers, in arcseconds.
+The app starts with an example: two scopes, one camera and a wheel of five filters. Change them to match your gear, or replace them completely. Frames, scores, plans, frame counts and the ASIAIR checklist all follow.
 
-**Filter wheel** lists the filters in slot order, with the light each one passes. The dark filter blocks all light.
+### Scopes
 
-Both lists are fixed examples for now. You can't edit them in the app yet.
+![Under "Scopes", editing the EdgeHD 8 and typing a 0.7 reducer changes the frame shown below the form. After "Save", the list shows the new focal length and frame.](media/edit-scope.gif)
+
+Each scope is listed with its focal length and focal ratio, its **frame**, which is the width and height of one picture in arcminutes (the full moon is about 30 across), and its **image scale**, how much sky each pixel covers in arcseconds.
+
+1. Under **Scopes**, choose **Edit** beside a scope, **Copy** to start from one, or **Add a scope**.
+2. Fill in the fields. The frame and image scale below update as you type.
+
+| Field | What to type |
+| --- | --- |
+| Name | What you call this setup |
+| Focal length, mm | The scope's own focal length |
+| Reducer or Barlow | What it multiplies the focal length by, such as 0.8 for a reducer or 2 for a Barlow. 1 is none. |
+| Aperture, mm | The width of the lens or mirror |
+| Camera | The camera's name |
+| Sensor width and height, pixels | From the camera's specifications, the longer side as the width |
+| Pixel size, µm | From the camera's specifications |
+| Minimum altitude, degrees | From 30 to 89. Nothing lower above the horizon is planned. |
+| Refocus for each drop of, °C | How much cooling calls for a refocus |
+| Each refocus takes, minutes | 0 to 120 |
+
+3. Choose **Save**. A message under a field says what is wrong with it.
+
+For example, an 8-inch scope of 2032 mm with a 0.7 reducer is saved as 1422.4 mm. Editing it later shows 1422.4 with a multiplier of 1.
+
+**Remove** says first what uses the scope, such as the nights it was chosen for and camera angles saved for it. The last scope can't be removed.
+
+### Filter wheel
+
+![In the "New filter" form, a filter named "Narrow Ha" that passes Ha is saved to the end of the wheel. The up button moves it one slot earlier.](media/filter-wheel.gif)
+
+The list is in slot order, and every scope uses it. When two filters suit a target equally, the earlier one is picked.
+
+- **Add a filter** asks for its name and the light it passes: **All colors (broadband)**, or any of Ha, Hb, OIII and SII. A filter that passes nothing, such as a dark filter, is fine and is never picked for a target.
+- **Edit** and **Copy** change one or start from it. The arrows move it up or down a slot.
+- **Remove** says first how many targets it is picked for, and how many would be left with no filter that suits them.
+
+If no filter lets light through, a message says so, and **Targets** and **Tonight** have nothing to show.
+
+### Preview pictures and your own gear
+
+The preview pictures were made for the example gear. A scope of your own borrows a picture that holds its whole frame, and a line marks the frame on it. A filter of your own borrows the picture of an example filter that passes the same light. When nothing fits, such as a frame wider than every picture, or a filter for Ha alone, the box says **No preview**.
+
+### Go back to the example
+
+After any change, **Restore example gear** appears under the wheel. It asks, then replaces your scopes and filters with the example ones. Your site, tree lines and goals stay.
+
+Your scopes and filters are saved in this browser and go in a [backup](#back-up-and-restore). The script that [imports collected hours](#import-collected-hours) knows only the example filters: hours from another filter are listed under the name in your image files, and still count.
 
 ## Credits and licenses
 

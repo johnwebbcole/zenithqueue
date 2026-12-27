@@ -4,10 +4,9 @@
   import PreviewSave from '../components/PreviewSave.svelte'
   import TargetList from '../components/TargetList.svelte'
   import { tonightAt } from '../core/tonight.js'
-  import { RIGS } from '../data/gear.js'
   import { maskInUse } from '../core/settings.js'
   import { checkOffered, previews, savePreviews } from '../previews.svelte.js'
-  import { gallery, plan, progress, rigFor, settings } from '../state.svelte.js'
+  import { gallery, gear, plan, progress, rigFor, settings } from '../state.svelte.js'
 
   const mask = $derived(maskInUse(settings))
   const date = $derived(plan.date ?? (settings.site ? tonightAt(new Date(), settings.site) : ''))
@@ -24,7 +23,7 @@
   <div class="choices">
     <fieldset>
       <legend>Scope</legend>
-      {#each RIGS as { id, name } (id)}
+      {#each gear().rigs as { id, name } (id)}
         <label>
           <input type="radio" name="scope" value={id} checked={id === rig?.id} onchange={() => (plan.rigId = id)} />{name}
         </label>
@@ -43,6 +42,7 @@
     site={settings.site}
     trees={mask.points}
     {rig}
+    filters={gear().filters}
     {date}
     pack={previews.saved}
     sizes={previews.sizes}

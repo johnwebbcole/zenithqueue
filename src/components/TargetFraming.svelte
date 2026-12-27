@@ -2,9 +2,8 @@
   import { astrobinSearch } from '../core/astrobin.js'
   import { frameCorners, normalizeAngle, suggestedAngle } from '../core/framing.js'
   import { frameArcmin, wheelOf } from '../core/gear.js'
-  import { coversTurns, creditsFor, previewFor } from '../core/pack.js'
+  import { coversTurns, creditsFor, gearPreview } from '../core/pack.js'
   import { bestFilter } from '../core/score.js'
-  import { FILTERS } from '../data/gear.js'
   import ImageCredits from './ImageCredits.svelte'
   import OwnImages from './OwnImages.svelte'
   import PreviewPicture from './PreviewPicture.svelte'
@@ -15,6 +14,7 @@
    * @type {{
    *   target: import('../core/target.js').Target,
    *   rig: import('../core/gear.js').Rig,
+   *   filters: import('../core/gear.js').Filter[],
    *   pack?: import('../core/pack.js').Pack | null,
    *   sizes?: ReadonlyMap<string, number>,
    *   chosen?: number,
@@ -26,19 +26,19 @@
    * camera angle saved for this target and scope, and `onangle` saves one, or null to forget it.
    * `children` goes between the framing and the picture credits.
    */
-  const { target, rig, pack = null, sizes = new Map(), chosen, onangle = () => {}, children } = $props()
+  const { target, rig, filters, pack = null, sizes = new Map(), chosen, onangle = () => {}, children } = $props()
 
   const uid = $props.id()
   const name = $derived(target.names[0] ?? target.id)
   const frame = $derived(frameArcmin(rig))
   const diagonal = $derived(Math.hypot(...frame))
   // A filter that passes nothing is a cover, not a choice.
-  const wheel = $derived(wheelOf(rig, FILTERS).filter(({ passes }) => passes.length))
+  const wheel = $derived(wheelOf(rig, filters).filter(({ passes }) => passes.length))
   const best = $derived(bestFilter(target, wheel))
   let filterId = $derived(best?.id ?? wheel[0]?.id ?? '')
   const filter = $derived(wheel.find(({ id }) => id === filterId))
 
-  const preview = $derived(previewFor(pack, target.id, rig.id, filterId, sizes))
+  const preview = $derived(filter ? gearPreview(pack, target.id, rig, filter, sizes) : null)
   const saved = $derived(!!preview && sizes.has(preview.file))
   const source = $derived(preview ? (pack?.sources[preview.image.source]?.name ?? preview.image.source) : '')
 
@@ -101,7 +101,9 @@
     />
     <p class="muted">
       North is up and east is left. The mark is the top of the frame.
-      {#if saved && !coversTurns(preview?.image.covers, frame)}The picture covers only the frame at 0°.{/if}
+      {#if saved && !coversTurns(preview?.image.covers, frame)}
+        {preview?.borrowed ? 'The picture doesn’t reach every angle of the frame.' : 'The picture covers only the frame at 0°.'}
+      {/if}
     </p>
 
     <label class="field">

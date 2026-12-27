@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  gearPreview,
   coversTurns,
   creditsFor,
   missingFiles,
@@ -11,6 +12,8 @@ import {
   withSignals,
 } from './pack.js'
 import { examplePack } from './fixtures/pack.js'
+import { FILTERS, RIGS } from '../data/gear.js'
+import { frameArcmin } from './gear.js'
 
 const pack = /** @type {import('./pack.js').Pack} */ (toPack(examplePack))
 
@@ -192,5 +195,58 @@ describe('packUpdate', () => {
     ]),
   )('keeps the saved one when the offered pack %s', (_, change) => {
     expect(packUpdate(pack, offered(change), all)).toBeNull()
+  })
+})
+
+describe('previews for your own gear', () => {
+  const [f10, f4] = /** @type {[import('./gear.js').Rig, import('./gear.js').Rig]} */ (/** @type {unknown} */ (RIGS))
+  const lExtreme = /** @type {import('./gear.js').Filter} */ (FILTERS.find(({ id }) => id === 'l-extreme'))
+  /** A scope of a given focal length, with the example camera. */
+  const scope = (/** @type {number} */ focalMm) => ({ ...f10, id: `rig-${focalMm}`, focalMm })
+  const image = (/** @type {[number, number] | undefined} */ covers) => ({
+    kind: /** @type {const} */ ('narrowband'),
+    source: 'narrow',
+    credit: 'x',
+    license: 'x',
+    width: 10,
+    height: 10,
+    ...(covers && { covers }),
+  })
+  const pack = /** @type {import('./pack.js').Pack} */ ({
+    version: 1,
+    sources: {},
+    images: { 'images/long.webp': image([49, 49]), 'images/short.webp': image([225, 225]) },
+    targets: { a: { previews: { 'f10:l-extreme': 'images/long.webp', 'f4:l-extreme': 'images/short.webp' } } },
+  })
+
+  it('gives the example scopes their own pictures', () => {
+    expect(gearPreview(pack, 'a', f10, lExtreme)).toEqual(previewFor(pack, 'a', 'f10', 'l-extreme'))
+    expect(gearPreview(pack, 'a', f4, lExtreme)?.borrowed).toBeUndefined()
+  })
+
+  it('borrows the narrowest picture that holds a new frame', () => {
+    // 3000 mm is narrower than the f/10 frame, 900 mm only fits in the wide picture.
+    expect(gearPreview(pack, 'a', scope(3000), lExtreme)).toMatchObject({ file: 'images/long.webp', borrowed: true })
+    expect(gearPreview(pack, 'a', scope(900), lExtreme)).toMatchObject({ file: 'images/short.webp', borrowed: true })
+  })
+
+  it('follows a changed focal length, though the id stays', () => {
+    expect(gearPreview(pack, 'a', { ...f10, focalMm: 900 }, lExtreme)?.file).toBe('images/short.webp')
+  })
+
+  it('has none for a frame wider than every picture', () => {
+    expect(gearPreview(pack, 'a', scope(100), lExtreme)).toBeNull()
+  })
+
+  it('goes by the lines a filter passes, not its id or name', () => {
+    const own = { id: 'filter-1', name: 'My dual band', passes: /** @type {const} */ (['oiii', 'ha']) }
+    expect(gearPreview(pack, 'a', f10, { ...own, passes: [...own.passes] })?.file).toBe('images/long.webp')
+    expect(gearPreview(pack, 'a', f10, { ...lExtreme, passes: ['ha'] })).toBeNull()
+  })
+
+  it('takes a picture without a coverage as the frame it was made for', () => {
+    const bare = { ...pack, images: { 'images/long.webp': image(undefined), 'images/short.webp': image(undefined) } }
+    const [width, height] = frameArcmin(f4)
+    expect(gearPreview(bare, 'a', scope(900), lExtreme)?.image.covers).toEqual([width, height])
   })
 })

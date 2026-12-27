@@ -15,7 +15,7 @@ const text = (
 ) => {
   const { site = huntsville, alt = 0, date = '2027-01-08', rigId = null, more = {} } = options
   const choice = { rigId, seeing: /** @type {const} */ ('average') }
-  const props = { site, trees: [{ az: 0, alt }], rigs: RIGS, date, choice, onchoose: () => {}, subSec: 300, onsubsec: () => {}, ...more }
+  const props = { site, trees: [{ az: 0, alt }], rigs: RIGS, filters: FILTERS, date, choice, onchoose: () => {}, subSec: 300, onsubsec: () => {}, ...more }
   return render(TonightPlans, { props }).body.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ')
 }
 

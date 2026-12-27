@@ -8,10 +8,9 @@
   import { altAz, nightOf } from '../core/sky.js'
   import { tonightAt } from '../core/tonight.js'
   import { planForRig } from '../core/tonightPlan.js'
-  import { FILTERS, RIGS } from '../data/gear.js'
   import { targets } from '../previews.svelte.js'
   import { keepAwake } from '../platform/wakeLock.js'
-  import { correction, nights, plan, progress, settings } from '../state.svelte.js'
+  import { correction, gear, nights, plan, progress, settings } from '../state.svelte.js'
 
   const REFRESH_MS = 30_000
   /** A second tap would land on whatever the new plan puts up, and undo can't reach past it. */
@@ -30,12 +29,13 @@
   const mask = $derived(maskInUse(settings))
   // The night going on now, whatever date Tonight was left showing.
   const date = $derived(site ? tonightAt(now, site) : '')
-  const rig = $derived(RIGS.find(({ id }) => id === choiceFor(nights.choices, date).rigId))
+  const filters = $derived(gear().filters)
+  const rig = $derived(gear().rigs.find(({ id }) => id === choiceFor(nights.choices, date).rigId))
   const night = $derived(site && date ? nightOf(date, site) : null)
   const hours = $derived(progress())
   const rigPlan = $derived(
     site && mask && rig && night
-      ? planForRig(targets(), { site, trees: mask.points, rig, filters: FILTERS, night, progress: hours })
+      ? planForRig(targets(), { site, trees: mask.points, rig, filters, night, progress: hours })
       : null,
   )
   const outing = $derived(rig ? { date, rigId: rig.id } : null)
@@ -143,7 +143,7 @@
     {view}
     {now}
     targets={targets()}
-    filters={FILTERS}
+    {filters}
     tz={site.tz}
     minAltDeg={rig.minAltDeg}
     onpick={pick}

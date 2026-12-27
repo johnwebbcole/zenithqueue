@@ -1,6 +1,6 @@
 import { render } from 'svelte/server'
 import { expect, test } from 'vitest'
-import { RIGS } from '../data/gear.js'
+import { FILTERS, RIGS } from '../data/gear.js'
 import NightTimeline from './NightTimeline.svelte'
 
 const at = (/** @type {string} */ time) => new Date(`2027-01-09T${time}:00-06:00`)
@@ -16,7 +16,7 @@ const show = (/** @type {string} */ end, flip = '') => {
       candidates: [{ target: { id: 'a', names: ['Crab Nebula'] }, windows: [], mosaic: false }],
     })
   )
-  const { body } = render(NightTimeline, { props: { plan, night, tz: 'America/Chicago' } })
+  const { body } = render(NightTimeline, { props: { plan, filters: FILTERS, night, tz: 'America/Chicago' } })
   return { body, text: body.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ') }
 }
 

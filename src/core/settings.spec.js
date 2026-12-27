@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest'
+import { describe, expect, test } from 'vitest'
 import {
   addMask,
   choiceFor,
@@ -21,7 +21,15 @@ import {
   withGoal,
   guessesOf,
   withGuess,
+  gearOf,
+  movedFilter,
+  withExampleGear,
+  withFilter,
+  withoutFilter,
+  withoutRig,
+  withRig,
 } from './settings.js'
+import { FILTERS, RIGS } from '../data/gear.js'
 
 /** @param {Record<string, string>} [items] */
 const memoryStore = (items = {}) => ({
@@ -273,4 +281,89 @@ test('a measured time can go back to its guess, and be used again', () => {
 test('loads saved goals', () => {
   const saved = JSON.stringify({ goals: { m76: 12 } })
   expect(loadSettings({ getItem: () => saved, setItem: () => {} }).goals).toEqual({ m76: 12 })
+})
+
+describe('scopes and filters', () => {
+  /** What a version before this one saved. */
+  const older = { site: null, horizons: [], horizonId: null, subSec: 180 }
+  const spec = () => {
+    const { id: _, filters: __, ...rest } = /** @type {import('./gear.js').Rig} */ (RIGS[0])
+    return { ...rest, name: 'Made-up refractor', focalMm: 500 }
+  }
+
+  test('settings saved before this change load, with the example gear', () => {
+    const settings = toSettings(older)
+    expect(settings).toEqual(older)
+    expect(gearOf(settings)).toEqual({ rigs: RIGS, filters: FILTERS })
+  })
+
+  test('adds a scope with an id of its own and the whole wheel', () => {
+    const settings = withRig(toSettings(older), spec(), null)
+    const { rigs } = gearOf(settings)
+    expect(rigs.map((rig) => rig.name)).toEqual(['EdgeHD 8', 'FLT 91 + 0.8x', 'Made-up refractor'])
+    const id = rigs[2]?.id ?? ''
+    expect(id).toMatch(/^rig-[a-z0-9]+$/)
+    expect(rigs[2]?.filters).toEqual(FILTERS.map((f) => f.id))
+  })
+
+  test('renaming keeps the id, which previews and saved angles are keyed by', () => {
+    const settings = withRig(toSettings(older), spec(), 'f10')
+    expect(gearOf(settings).rigs.map(({ id, name }) => [id, name])).toEqual([
+      ['f10', 'Made-up refractor'],
+      ['f4', 'FLT 91 + 0.8x'],
+    ])
+    const renamed = withFilter(settings, { name: 'Mine', passes: ['ha', 'oiii'] }, 'l-extreme')
+    // What to search for named the old filter, so it goes with the old name.
+    expect(gearOf(renamed).filters[2]).toEqual({ id: 'l-extreme', name: 'Mine', passes: ['ha', 'oiii'] })
+    expect(gearOf(withFilter(settings, { name: 'Optolong L-eXtreme', passes: ['ha'] }, 'l-extreme')).filters[2]?.search).toBe(
+      'L-eXtreme',
+    )
+  })
+
+  test('replaces the example gear completely', () => {
+    let settings = withRig(toSettings(older), spec(), null)
+    settings = withoutRig(withoutRig(settings, 'f10'), 'f4')
+    settings = withFilter(settings, { name: 'Clear', passes: ['broadband'] }, null)
+    for (const { id } of FILTERS) settings = withoutFilter(settings, id)
+    const { rigs, filters } = gearOf(settings)
+    expect(rigs.map((rig) => rig.name)).toEqual(['Made-up refractor'])
+    expect(filters.map((filter) => filter.name)).toEqual(['Clear'])
+    expect(rigs[0]?.filters).toEqual([filters[0]?.id])
+  })
+
+  test('keeps the last scope', () => {
+    const one = withoutRig(toSettings(older), 'f10')
+    expect(() => withoutRig(one, 'f4')).toThrow('last scope')
+  })
+
+  test('moves a filter one place, and no further than the ends', () => {
+    const ids = (/** @type {import('./settings.js').Settings} */ settings) => gearOf(settings).filters.map((f) => f.id)
+    const settings = toSettings(older)
+    expect(ids(movedFilter(settings, 'l-pro', -1))).toEqual(['l-pro', 'dark', 'l-extreme', 'antlia-hb-sii', 'askar-d2'])
+    expect(ids(movedFilter(settings, 'l-pro', 1))).toEqual(['dark', 'l-extreme', 'l-pro', 'antlia-hb-sii', 'askar-d2'])
+    expect(ids(movedFilter(settings, 'dark', -1))).toEqual(ids(settings))
+    expect(ids(movedFilter(settings, 'askar-d2', 1))).toEqual(ids(settings))
+  })
+
+  test('restoring the example gear removes both lists and nothing else', () => {
+    const settings = withFilter(withRig(toSettings(older), spec(), null), { name: 'x', passes: [] }, null)
+    expect(withExampleGear(settings)).toEqual(older)
+  })
+
+  test('saved gear survives a reload, with an emptied wheel left empty', () => {
+    const store = memoryStore()
+    let settings = withRig(toSettings(older), spec(), null)
+    for (const { id } of FILTERS) settings = withoutFilter(settings, id)
+    saveSettings(store, settings)
+    expect(loadSettings(store)).toEqual(settings)
+    expect(gearOf(loadSettings(store)).filters).toEqual([])
+  })
+
+  test('drops damaged gear, and falls back to the examples when none is usable', () => {
+    const [f10] = gearOf(toSettings(older)).rigs
+    const settings = toSettings({ ...older, rigs: [f10, f10, { id: 'bad' }], filters: [{ id: 'bad' }] })
+    expect(settings.rigs?.map((rig) => rig.id)).toEqual(['f10'])
+    expect(settings).not.toHaveProperty('filters')
+    expect(toSettings({ ...older, rigs: [], filters: 'all' })).toEqual(older)
+  })
 })
