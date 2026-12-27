@@ -2,12 +2,18 @@ import { describe, expect, test } from 'vitest'
 import { existsSync, readFileSync } from 'node:fs'
 import { PNG } from 'pngjs'
 import {
+  addPoint,
   chooseHorizonFiles,
   compassName,
+  forEditing,
   horizonFromMask,
   parseHorizon,
+  movePoint,
+  openHorizon,
   parseHzn,
   raiseTrees,
+  removePoint,
+  simplify,
   treeAltitude,
 } from './horizon.js'
 import { clearWindows, trackTarget } from './sky.js'
@@ -342,5 +348,161 @@ describe('compassName', () => {
     [-45, 'northwest'],
   ])('%i° is %s', (az, name) => {
     expect(compassName(az)).toBe(name)
+  })
+})
+
+// Made-up trees only.
+/** The largest gap between two lines, looking every tenth of a degree. */
+function apart(
+  /** @type {import('./horizon.js').HorizonPoint[]} */ a,
+  /** @type {import('./horizon.js').HorizonPoint[]} */ b,
+) {
+  return Math.max(...Array.from({ length: 3600 }, (_, i) => Math.abs(treeAltitude(a, i / 10) - treeAltitude(b, i / 10))))
+}
+
+test('a line with a single direction runs a whole turn from one height to the other', () => {
+  const step = [{ az: 90, alt: 30 }, { az: 90, alt: 10 }]
+  expect(treeAltitude(step, 90)).toBe(10)
+  expect(treeAltitude(step, 270)).toBe(20)
+})
+
+describe('simplify', () => {
+  const wavy = Array.from({ length: 360 }, (_, az) => ({
+    az,
+    alt: 24 + 12 * Math.sin(((az + 200) * Math.PI) / 180) + 3 * Math.sin((az * 7 * Math.PI) / 180),
+  }))
+
+  test('keeps far fewer points, all within the tolerance of the original, including across north', () => {
+    const kept = simplify(wavy, 0.5)
+    expect(kept.length).toBeLessThan(90)
+    expect(apart(kept, wavy)).toBeLessThanOrEqual(0.5 + 1e-9)
+    expect(kept.map((p) => p.az)).toEqual(kept.map((p) => p.az).toSorted((a, b) => a - b))
+    for (const point of kept) expect(wavy).toContain(point)
+  })
+  test('drops points on a straight line that runs across north', () => {
+    const points = [
+      { az: 10, alt: 20 },
+      { az: 180, alt: 5 },
+      { az: 350, alt: 16 },
+      { az: 0, alt: 18 },
+    ].sort((a, b) => a.az - b.az)
+    expect(simplify(points, 0.5).map((p) => p.az)).toEqual([10, 180, 350])
+  })
+  test('makes a flat mask a single point', () => {
+    const flat = Array.from({ length: 360 }, (_, az) => ({ az, alt: 12 }))
+    expect(simplify(flat, 0.5)).toHaveLength(1)
+    expect(apart(simplify(flat, 0.5), flat)).toBe(0)
+  })
+  test('keeps a step where two points share a direction, at north and elsewhere', () => {
+    const { points } = parseHorizon('0 10\n90 10\n90 30\n180 20\n360 40')
+    const kept = simplify(points, 0.5)
+    expect(kept).toEqual(points)
+    expect(apart(kept, points)).toBe(0)
+  })
+  test('copes with no points, one point and every point in one direction', () => {
+    expect(simplify([], 0.5)).toEqual([])
+    expect(simplify([{ az: 90, alt: 5 }], 0.5)).toEqual([{ az: 90, alt: 5 }])
+    const pillar = [{ az: 90, alt: 5 }, { az: 90, alt: 30 }]
+    expect(apart(simplify(pillar, 0.5), pillar)).toBe(0)
+  })
+})
+
+const yard = [
+  { az: 0, alt: 10 },
+  { az: 90, alt: 20 },
+  { az: 180, alt: 30 },
+  { az: 270, alt: 40 },
+]
+
+describe('movePoint', () => {
+  test('returns a new line and leaves the old one alone', () => {
+    const before = structuredClone(yard)
+    const { points, index } = movePoint(yard, 1, { az: 100, alt: 25 })
+    expect(points[index]).toEqual({ az: 100, alt: 25 })
+    expect(yard).toEqual(before)
+  })
+  test('stops a degree short of a neighbor, from either side', () => {
+    expect(movePoint(yard, 1, { az: 180, alt: 20 }).points[1]).toEqual({ az: 179, alt: 20 })
+    expect(movePoint(yard, 1, { az: 250, alt: 20 }).points[1]).toEqual({ az: 179, alt: 20 })
+    expect(movePoint(yard, 1, { az: 340, alt: 20 }).points[1]).toEqual({ az: 1, alt: 20 })
+  })
+  test('carries a point across north, keeping the line sorted', () => {
+    const back = movePoint(yard, 0, { az: -5, alt: 12 })
+    expect(back.index).toBe(3)
+    expect(back.points.map((p) => p.az)).toEqual([90, 180, 270, 355])
+    const forward = movePoint(back.points, 3, { az: 365, alt: 12 })
+    expect(forward.index).toBe(0)
+    expect(forward.points.map((p) => p.az)).toEqual([5, 90, 180, 270])
+  })
+  test('keeps the altitude from 0° to 90°', () => {
+    expect(movePoint(yard, 1, { az: 90, alt: -7 }).points[1]?.alt).toBe(0)
+    expect(movePoint(yard, 1, { az: 90, alt: 130 }).points[1]?.alt).toBe(90)
+  })
+  test('moves the only point anywhere, and one of two points past the other side', () => {
+    expect(movePoint([{ az: 10, alt: 5 }], 0, { az: 200, alt: 6 }).points).toEqual([{ az: 200, alt: 6 }])
+    const two = [{ az: 10, alt: 5 }, { az: 20, alt: 5 }]
+    expect(movePoint(two, 0, { az: 200, alt: 5 }).points.map((p) => p.az)).toEqual([20, 200])
+  })
+  test('moves either half of a step at north without swapping them', () => {
+    const { points } = parseHorizon('0 10\n180 20\n360 40')
+    expect(points.map((p) => p.alt)).toEqual([40, 10, 20])
+    expect(movePoint(points, 0, { az: 0, alt: 50 }).points.map((p) => p.alt)).toEqual([50, 10, 20])
+    expect(movePoint(points, 0, { az: 350, alt: 40 }).points.map((p) => p.alt)).toEqual([10, 20, 40])
+    expect(movePoint(points, 0, { az: 30, alt: 40 }).points[0]).toEqual({ az: 0, alt: 40 })
+    expect(movePoint(points, 1, { az: 30, alt: 10 }).points.map((p) => p.az)).toEqual([0, 30, 180])
+  })
+  test('never carries a point further past a neighbor already closer than a degree', () => {
+    const close = [{ az: 10, alt: 5 }, { az: 10.4, alt: 6 }, { az: 200, alt: 7 }]
+    expect(movePoint(close, 0, { az: 12, alt: 5 }).points[0]?.az).toBe(10)
+    expect(movePoint(close, 0, { az: 8, alt: 5 }).points[0]?.az).toBe(8)
+  })
+})
+
+describe('addPoint', () => {
+  test('adds on the line when no altitude is given, so the line is unchanged', () => {
+    const { points, index } = addPoint(yard, 45)
+    expect(points[index]).toEqual({ az: 45, alt: 15 })
+    expect(points).toHaveLength(5)
+    expect(apart(points, yard)).toBeCloseTo(0, 9)
+  })
+  test('takes a typed pair, turned into a compass direction and kept from 0° to 90°', () => {
+    const { points, index } = addPoint(yard, -30, 95)
+    expect(points[index]).toEqual({ az: 330, alt: 90 })
+    expect(index).toBe(4)
+  })
+  test('changes the point already there, rather than adding one within a degree of it', () => {
+    expect(addPoint(yard, 90.4, 55)).toEqual({ points: yard.map((p, i) => (i === 1 ? { az: 90, alt: 55 } : p)), index: 1 })
+    expect(addPoint(yard, 359.6)).toEqual({ points: yard, index: 0 })
+  })
+  test('starts a line from nothing', () => {
+    expect(addPoint([], 90, 20)).toEqual({ points: [{ az: 90, alt: 20 }], index: 0 })
+    expect(addPoint([], 90)).toEqual({ points: [{ az: 90, alt: 0 }], index: 0 })
+  })
+})
+
+describe('removePoint', () => {
+  test('returns a new line without the point', () => {
+    expect(removePoint(yard, 1).map((p) => p.az)).toEqual([0, 180, 270])
+    expect(yard).toHaveLength(4)
+  })
+  test('keeps the last point, since a mask with none isn’t saved', () => {
+    const one = [{ az: 0, alt: 10 }]
+    expect(removePoint(one, 0)).toEqual(one)
+  })
+})
+
+describe('forEditing', () => {
+  test('simplifies only a line with too many points to drag', () => {
+    const every = (/** @type {number} */ step) => Array.from({ length: 360 / step }, (_, i) => ({ az: i * step, alt: 10 }))
+    expect(forEditing(every(1))).toHaveLength(1)
+    const byHand = every(5)
+    expect(forEditing(byHand)).toBe(byHand)
+  })
+})
+
+describe('openHorizon', () => {
+  test('is flat at the ground, with a point in each compass direction to drag', () => {
+    expect(openHorizon().map((p) => p.az)).toEqual([0, 45, 90, 135, 180, 225, 270, 315])
+    expect(openHorizon().every((p) => p.alt === 0)).toBe(true)
   })
 })
