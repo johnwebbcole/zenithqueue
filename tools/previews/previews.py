@@ -35,6 +35,7 @@ GLOWING = {"emission", "planetary", "snr"}  # types that always shine in at leas
 LEAST_RAYLEIGHS = 1  # less than this in every line is nothing
 SKY_ROOM = 1.3  # the widest view spans at least this many target lengths, to show empty sky
 QUALITY = 60  # a square picture has twice the frame's pixels, and this holds the pack's size down
+SOME_MISSING = 0.001  # a smaller share of a picture without data is not worth mentioning
 
 NOTES = [
     "Previews are survey data, not photos through these filters.",
@@ -151,7 +152,7 @@ class Maker:
             cut = crop(fetched, self.fetched_for_drawing(target, rig, line), self.picture(target, rig, line))
             np.save(folder / f"{rig['id']}-{line or 'broadband'}.npy", cut.astype(np.float32))
             missing = np.isnan(cut).mean()
-            if missing > 0.001:
+            if missing > SOME_MISSING:
                 gaps.append(f"{missing:.0%} of {rig['id']} {line or 'broadband'} has no data")
         return "; ".join(gaps) or "done"
 
@@ -216,6 +217,20 @@ class Maker:
                 self.saved(target, file)
         return "ready"
 
+    def gap(self, target, rig, channels):
+        """What to say under a narrowband picture that the survey has no data for in part, or None."""
+        lines = {"ha" if line == "hb" else line for line in channels}  # Hb is drawn from Ha
+        cut = [np.load(self.saved(target, f"{rig['id']}-{line}.npy"), allow_pickle=False) for line in lines]
+        missing = np.logical_or.reduce(np.isnan(cut))
+        if missing.mean() <= SOME_MISSING:
+            return None
+        grid = self.picture(target, rig, "ha")
+        south_edge = target["dec"] - grid.height * grid.arcsec / 3600 / 2
+        # Rows start in the south, so the upper half of the array is the top of the picture.
+        if not self.narrowband.covers(south_edge) and not missing[grid.height // 2 :].any():
+            return "The narrowband survey stops at -16° declination, so the bottom of this picture is empty."
+        return "The narrowband survey has no data for part of this picture."
+
     def write_pack(self, targets):
         """Replace the pack with one holding just these targets."""
         folder = self.pack / "images"
@@ -254,6 +269,8 @@ class Maker:
                         "height": height,
                         "covers": covers,
                     }
+                    if channels and (gap := self.gap(target, rig, channels)):
+                        images[name]["gap"] = gap
         used = {image["source"] for image in images.values()}
         pack = {
             "version": 1,
