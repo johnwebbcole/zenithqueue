@@ -24,6 +24,13 @@ test('shows a target’s hours by filter, their total and what is left of the go
   expect(hours({ byFilter: { 'l-pro': 31 / 6 }, imported: true, goal: 10 })).toContain('4.9 h to go')
 })
 
+test('names a header name after your filter, on one line with its other hours', () => {
+  const filters = [...FILTERS, { id: 'filter-1', name: 'Baader Ha', passes: [] }]
+  const body = hours({ filters, byFilter: { 'filter-1': 1, Ha: 0.5 }, imported: true })
+  expect(body).toContain('Baader Ha: 1.5 h')
+  expect(body.match(/Ha:/g)).toHaveLength(1)
+})
+
 test('says a goal is reached, or that there is none', () => {
   expect(hours({ byFilter: { 'l-pro': 4 }, imported: true, goal: 4 })).toContain('Goal reached')
   expect(hours({ byFilter: { 'l-pro': 4 }, imported: true })).toContain('With no goal, it counts as unfinished')

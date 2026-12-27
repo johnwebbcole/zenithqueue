@@ -1,4 +1,5 @@
 /** What uses a scope or a filter, said before it is removed. */
+import { wheelFilter } from './progress.js'
 import { bestFilter } from './score.js'
 
 /** @typedef {import('./gear.js').Filter} Filter */
@@ -43,7 +44,9 @@ export function filterUses({ id, filters, targets, imported }) {
         : `${stranded} of them would have no filter that suits them, and drop off the lists and plans.`,
     )
   } else if (picked.length) uses.push('Lists and plans will use another for them.')
-  const collected = Object.values(imported?.targets ?? {}).filter((byFilter) => id in byFilter).length
+  const collected = Object.values(imported?.targets ?? {}).filter((byFilter) =>
+    Object.keys(byFilter).some((key) => wheelFilter(key, filters)?.id === id),
+  ).length
   if (collected) {
     uses.push(`Collected hours on ${count(collected, 'target')} are listed under it. They still count.`)
   }

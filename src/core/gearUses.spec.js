@@ -32,3 +32,11 @@ test('counts the targets with collected hours under a filter', () => {
     'Collected hours on 1 target are listed under it. They still count.',
   ])
 })
+
+test('counts hours listed under the header name of a filter', () => {
+  const filters = [...FILTERS, { id: 'filter-1', name: 'Baader Ha', passes: [] }]
+  const imported = { made: '', nights: [], targets: { m31: { Ha: 1 }, m42: { 'filter-1': 2, HA: 1 } } }
+  expect(filterUses({ id: 'filter-1', filters, targets: TARGETS, imported })).toContain(
+    'Collected hours on 2 targets are listed under it. They still count.',
+  )
+})

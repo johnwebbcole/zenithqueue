@@ -104,6 +104,14 @@ test('totals a folder, without changing it or letting the site out', async () =>
   for (const secret of SECRETS) expect(all).not.toContain(secret)
 })
 
+test('says which filter names aren’t examples, and lists their hours under them', async () => {
+  await put('a.fit', fits({ IMAGETYP: 'Light', OBJECT: 'M 76', FILTER: 'My Ha', EXPTIME: 300 }))
+  const { printed } = await go(['images'])
+  expect(printed).toContain('Names that aren’t example filters, listed as written: My Ha')
+  expect(printed).toContain('The app shows them under your filter of that name, if you have one.')
+  expect(parseProgress(await written()).progress?.targets).toEqual({ m76: { 'My Ha': 300 / 3600 } })
+})
+
 test('writes no file when there are no light frames', async () => {
   await put('Dark_1.fit', fits({ IMAGETYP: 'Dark', EXPTIME: 300 }))
   const { code, printed } = await go(['images'])
