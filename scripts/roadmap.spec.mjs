@@ -3,12 +3,14 @@ import {
   checkDecisions,
   finishedWork,
   missingDetail,
+  nextReady,
   placeAfter,
   problems,
   readDecisions,
   rewordedDecisions,
   runOrder,
   stateOf,
+  toIssue,
 } from './roadmap.mjs'
 
 /** @typedef {import('./roadmap.mjs').Issue} Issue */
@@ -35,6 +37,7 @@ function issue(number, { phase = 1, priority = 'high', ...over } = {}) {
   return {
     number,
     title: `Issue ${number}`,
+    author: 'johnwebbcole',
     body: BODY,
     labels: ['kind: feature', 'category: core', `priority: ${priority}`, 'model: sonnet'],
     milestone: { number: phase, title: `Phase ${phase}` },
@@ -84,6 +87,71 @@ describe('stateOf', () => {
     expect(stateOf(issue(1, { openPrs: [3] }), 'In Progress', decisions)).toBe('in review')
     expect(stateOf(issue(1, { labels: ['owner'] }), 'Todo', decisions)).toBe('owner')
     expect(stateOf(issue(1, { labels: ['owner', 'deferred'] }), 'Todo', decisions)).toBe('deferred')
+  })
+})
+
+describe('issues by other people', () => {
+  const theirs = issue(1, { author: 'someone-else' })
+  const orphan = issue(2, { author: null })
+
+  it('are untriaged, however complete, and so is one whose author is gone', () => {
+    expect(stateOf(theirs, 'Todo', decisions)).toBe('untriaged')
+    expect(stateOf(orphan, 'Todo', decisions)).toBe('untriaged')
+    expect(stateOf({ ...theirs, author: 'johnwebbcole' }, 'Todo', decisions)).toBe('ready')
+  })
+
+  it('stay untriaged whatever else is true of them', () => {
+    expect(stateOf({ ...theirs, labels: ['owner'] }, 'Todo', decisions)).toBe('untriaged')
+    expect(stateOf({ ...theirs, labels: ['deferred'] }, 'Todo', decisions)).toBe('untriaged')
+    expect(stateOf({ ...theirs, openPrs: [3] }, 'In Progress', decisions)).toBe('untriaged')
+    expect(stateOf({ ...theirs, body: 'Do it' }, 'Todo', decisions)).toBe('untriaged')
+  })
+
+  it('are never next', () => {
+    const tasks = runOrder([theirs, orphan, issue(3), issue(4)], [], decisions)
+    expect(nextReady(tasks)?.number).toBe(3)
+    expect(nextReady(tasks, [3])?.number).toBe(4)
+    expect(nextReady(tasks, [3, 4])).toBeUndefined()
+  })
+
+  it('are not reported for repair', () => {
+    const thin = { ...theirs, body: 'See D-2', labels: [], milestone: null }
+    expect(problems([thin], [], decisions)).toEqual([])
+  })
+})
+
+describe('toIssue', () => {
+  const pr = { number: 5, state: 'OPEN', isCrossRepository: false, author: { login: 'johnwebbcole' } }
+  const node = {
+    number: 1,
+    title: 'Issue 1',
+    body: BODY,
+    author: { login: 'johnwebbcole' },
+    milestone: null,
+    labels: { nodes: [{ name: 'kind: feature' }] },
+    blockedBy: { nodes: [{ number: 2, state: 'OPEN' }, { number: 3, state: 'CLOSED' }] },
+    closedByPullRequestsReferences: { nodes: [pr] },
+  }
+
+  it('reads the author, or null when the account was deleted', () => {
+    expect(toIssue(node)).toMatchObject({
+      author: 'johnwebbcole',
+      labels: ['kind: feature'],
+      openBlockers: [2],
+      openPrs: [5],
+    })
+    expect(toIssue({ ...node, author: null }).author).toBeNull()
+  })
+
+  it("counts only the owner's open pull requests from this repository", () => {
+    const nodes = [
+      { ...pr, number: 6, author: { login: 'someone-else' } },
+      { ...pr, number: 7, author: null },
+      { ...pr, number: 8, isCrossRepository: true },
+      { ...pr, number: 9, state: 'MERGED' },
+      pr,
+    ]
+    expect(toIssue({ ...node, closedByPullRequestsReferences: { nodes } }).openPrs).toEqual([5])
   })
 })
 
@@ -210,9 +278,10 @@ describe('rewordedDecisions', () => {
 describe('finishedWork', () => {
   it('lists closed issues built on a decision no longer in force', () => {
     const closed = [
-      { number: 1, body: 'Follows D-1 and D-3.' },
-      { number: 2, body: 'Follows D-2, and D-2 again.' },
-      { number: 3, body: 'Cites nothing.' },
+      { number: 1, author: 'johnwebbcole', body: 'Follows D-1 and D-3.' },
+      { number: 2, author: 'johnwebbcole', body: 'Follows D-2, and D-2 again.' },
+      { number: 3, author: 'johnwebbcole', body: 'Cites nothing.' },
+      { number: 4, author: 'someone-else', body: 'Follows D-2.' },
     ]
     expect(finishedWork(closed, decisions)).toEqual(['#2 cites D-2, which has been replaced or answered'])
   })
@@ -221,7 +290,7 @@ describe('finishedWork', () => {
 describe('checkDecisions', () => {
   it('fails for what the change caused, and only warns about the rest', () => {
     const issues = [issue(7), issue(8, { body: BODY.replace('D-1', 'D-2') })]
-    expect(checkDecisions(BEFORE, REPLACED, issues, [{ number: 6, body: 'Follows D-1.' }])).toEqual({
+    expect(checkDecisions(BEFORE, REPLACED, issues, [{ number: 6, author: 'johnwebbcole', body: 'Follows D-1.' }])).toEqual({
       failures: [
         '#7 cites D-1, which has been replaced or answered',
         '#8 cites D-1, which has been replaced or answered',
@@ -231,6 +300,12 @@ describe('checkDecisions', () => {
         '#6 is finished, but cites D-1, which has been replaced or answered. Check the code',
       ],
     })
+  })
+
+  it("ignores other people's issues, which nobody may repair", () => {
+    const issues = [issue(7, { author: 'someone-else' })]
+    const closed = [{ number: 6, author: null, body: 'Follows D-1.' }]
+    expect(checkDecisions(BEFORE, REPLACED, issues, closed)).toEqual({ failures: [], warnings: [] })
   })
 
   it('passes a change that leaves the decisions alone', () => {
