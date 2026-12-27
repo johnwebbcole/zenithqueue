@@ -4,28 +4,33 @@ import { caption, chooseFile, click, exampleHzn, record } from './support.js'
 
 const mask = { name: 'Example yard.hzn', mimeType: 'text/plain', buffer: exampleHzn() }
 
-test('set-site', async ({ page }) => {
-  await page.goto('/#setup')
-  const field = (/** @type {string} */ name) => page.getByLabel(name, { exact: true })
-  await expect(field('Name')).toBeVisible()
+test.describe('the site form', () => {
+  // Tall enough for the whole form, so nothing scrolls. Scrolling costs the most bytes.
+  test.use({ viewport: { width: 720, height: 840 } })
 
-  await record(page, 'set-site', async () => {
-    await caption(page, 'Where you observe from')
-    // A city center. Never record a real site.
-    for (const [name, text] of [['Name', 'Chicago'], ['Latitude', '41.88'], ['Longitude', '87.63'], ['Elevation', '182']]) {
-      await click(page, field(String(name)))
-      await field(String(name)).pressSequentially(String(text), { delay: 80 })
-    }
-    await caption(page, 'West is negative: ± adds the minus sign')
-    await click(page, page.getByRole('button', { name: 'Change the sign of longitude' }))
-    await page.waitForTimeout(500)
-    await click(page, page.getByRole('button', { name: 'Save' }))
-    await page.getByRole('heading', { name: 'Site' }).scrollIntoViewIfNeeded()
-    await caption(page, 'Saved on this device')
-    await page.waitForTimeout(800)
+  test('set-site', async ({ page }) => {
+    await page.goto('/#setup')
+    // Only the site is the subject. The sections below keep their room but aren't drawn.
+    await page.addStyleTag({ content: 'main section:first-of-type ~ * { visibility: hidden }' })
+    const field = (/** @type {string} */ name) => page.getByLabel(name, { exact: true })
+    await expect(field('Name')).toBeVisible()
+
+    await record(page, 'set-site', async () => {
+      await caption(page, 'Where you observe from')
+      // A city center. Never record a real site.
+      for (const [name, text] of [['Name', 'Chicago'], ['Latitude', '41.88'], ['Longitude', '87.63'], ['Elevation', '182']]) {
+        await click(page, field(String(name)))
+        await field(String(name)).pressSequentially(String(text), { delay: 80 })
+      }
+      await caption(page, 'West is negative: ± adds the minus sign')
+      await click(page, page.getByRole('button', { name: 'Change the sign of longitude' }))
+      await click(page, page.getByRole('button', { name: 'Save' }))
+      // The GIF holds its last frame, so no pause is needed here. Every moving second costs bytes.
+      await caption(page, 'Saved on this device')
+    })
+
+    await expect(page.getByText('Saved: Chicago')).toBeVisible()
   })
-
-  await expect(page.getByText('Saved: Chicago')).toBeVisible()
 })
 
 test('import-mask', async ({ page }) => {
