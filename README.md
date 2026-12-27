@@ -55,4 +55,4 @@ The preview pictures aren't in this repository or covered by its license. They a
 
 ## Target list
 
-`src/data/targets.json` is adapted from [OpenNGC](https://github.com/mattiaverga/OpenNGC) by Mattia Verga and shared under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Positions of objects outside OpenNGC are from SIMBAD, CDS, Strasbourg. To change the list, edit `scripts/build-targets.mjs` and run `npm run targets`.
+`src/data/targets.json` is adapted from [OpenNGC](https://github.com/mattiaverga/OpenNGC) by Mattia Verga and shared under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Other positions and sizes are from the catalogs of Sharpless (1959), Lynds (1965), van den Bergh (1966), Rodgers, Campbell and Whiteoak (1960), Acker and others (1992), Dias and others (2002) and Green (2025), through [VizieR](https://vizier.cds.unistra.fr/), and from SIMBAD, both at CDS, Strasbourg. CDS states that VizieR data is free to use for science, and that commercial use depends on each catalog's origin. To change the list, edit `scripts/build-targets.mjs` and run `npm run targets`.

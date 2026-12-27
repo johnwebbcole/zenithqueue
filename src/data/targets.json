@@ -1,6 +1,6 @@
 {
  "license": "CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/",
- "credit": "Adapted from OpenNGC by Mattia Verga (https://github.com/mattiaverga/OpenNGC), with sizes corrected for framing. Positions of objects outside OpenNGC are from SIMBAD, CDS, Strasbourg.",
+ "credit": "Adapted from OpenNGC by Mattia Verga (https://github.com/mattiaverga/OpenNGC), with sizes corrected for framing. Other positions and sizes are from the catalogs of Sharpless (1959), Lynds (1965), van den Bergh (1966), Rodgers, Campbell and Whiteoak (1960), Acker and others (1992), Dias and others (2002) and Green (2025), through VizieR, and from SIMBAD, both at CDS, Strasbourg.",
  "targets": [
   {
    "id": "m27",
@@ -319,8 +319,8 @@
     "IC 2177"
    ],
    "type": "emission",
-   "ra": 106.15379,
-   "dec": -10.47106,
+   "ra": 106.5885,
+   "dec": -11.0781,
    "sizeArcmin": [
     150,
     20
@@ -777,6 +777,3811 @@
    "sizeArcmin": [
     120,
     120
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "sh2-54",
+   "names": [
+    "Sh2-54"
+   ],
+   "type": "emission",
+   "ra": 274.47152,
+   "dec": -11.73003,
+   "sizeArcmin": [
+    140,
+    140
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "sh2-46",
+   "names": [
+    "Sh2-46"
+   ],
+   "type": "emission",
+   "ra": 271.54646,
+   "dec": -14.15855,
+   "sizeArcmin": [
+    30,
+    20
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "sh2-82",
+   "names": [
+    "Little Cocoon Nebula",
+    "Sh2-82"
+   ],
+   "type": "emission",
+   "ra": 292.58659,
+   "dec": 18.2755,
+   "sizeArcmin": [
+    10,
+    10
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "sh2-86",
+   "names": [
+    "Sh2-86",
+    "NGC 6820"
+   ],
+   "type": "emission",
+   "ra": 295.79121,
+   "dec": 23.29994,
+   "sizeArcmin": [
+    40,
+    30
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "sh2-108",
+   "names": [
+    "Sadr Region",
+    "Sh2-108"
+   ],
+   "type": "emission",
+   "ra": 305.64799,
+   "dec": 40.25423,
+   "sizeArcmin": [
+    180,
+    180
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "sh2-112",
+   "names": [
+    "Sh2-112"
+   ],
+   "type": "emission",
+   "ra": 308.46001,
+   "dec": 45.65973,
+   "sizeArcmin": [
+    13,
+    13
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "sh2-115",
+   "names": [
+    "Sh2-115"
+   ],
+   "type": "emission",
+   "ra": 308.64185,
+   "dec": 46.87786,
+   "sizeArcmin": [
+    60,
+    40
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "sh2-119",
+   "names": [
+    "Sh2-119"
+   ],
+   "type": "emission",
+   "ra": 319.2168,
+   "dec": 43.71,
+   "sizeArcmin": [
+    150,
+    60
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "sh2-124",
+   "names": [
+    "Sh2-124"
+   ],
+   "type": "emission",
+   "ra": 324.59063,
+   "dec": 50.3512,
+   "sizeArcmin": [
+    70,
+    70
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "sh2-126",
+   "names": [
+    "Sh2-126"
+   ],
+   "type": "emission",
+   "ra": 338.36473,
+   "dec": 38.58212,
+   "sizeArcmin": [
+    160,
+    160
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "sh2-132",
+   "names": [
+    "Lion Nebula",
+    "Sh2-132"
+   ],
+   "type": "emission",
+   "ra": 334.966,
+   "dec": 55.9183,
+   "sizeArcmin": [
+    80,
+    70
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "sh2-134",
+   "names": [
+    "Sh2-134"
+   ],
+   "type": "emission",
+   "ra": 332.87465,
+   "dec": 59.41022,
+   "sizeArcmin": [
+    160,
+    160
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "sh2-140",
+   "names": [
+    "Sh2-140"
+   ],
+   "type": "emission",
+   "ra": 334.78282,
+   "dec": 63.28527,
+   "sizeArcmin": [
+    35,
+    25
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "sh2-154",
+   "names": [
+    "Sh2-154"
+   ],
+   "type": "emission",
+   "ra": 342.85274,
+   "dec": 61.1805,
+   "sizeArcmin": [
+    55,
+    20
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "sh2-157",
+   "names": [
+    "Lobster Claw Nebula",
+    "Sh2-157"
+   ],
+   "type": "emission",
+   "ra": 349.01496,
+   "dec": 60.04543,
+   "sizeArcmin": [
+    80,
+    40
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "sh2-161",
+   "names": [
+    "Sh2-161"
+   ],
+   "type": "emission",
+   "ra": 348.87289,
+   "dec": 61.86184,
+   "sizeArcmin": [
+    90,
+    50
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "sh2-170",
+   "names": [
+    "Little Rosette Nebula",
+    "Sh2-170"
+   ],
+   "type": "emission",
+   "ra": 0.42664,
+   "dec": 64.62332,
+   "sizeArcmin": [
+    20,
+    20
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "sh2-171",
+   "names": [
+    "NGC 7822",
+    "Sh2-171"
+   ],
+   "type": "emission",
+   "ra": 0.6445,
+   "dec": 67.2783,
+   "sizeArcmin": [
+    180,
+    150
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "sh2-173",
+   "names": [
+    "Sh2-173"
+   ],
+   "type": "emission",
+   "ra": 5.46627,
+   "dec": 61.73806,
+   "sizeArcmin": [
+    25,
+    20
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "sh2-205",
+   "names": [
+    "Sh2-205"
+   ],
+   "type": "emission",
+   "ra": 59.03395,
+   "dec": 53.19433,
+   "sizeArcmin": [
+    120,
+    120
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "sh2-232",
+   "names": [
+    "Sh2-232"
+   ],
+   "type": "emission",
+   "ra": 85.61119,
+   "dec": 36.20076,
+   "sizeArcmin": [
+    40,
+    40
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "sh2-261",
+   "names": [
+    "Lower’s Nebula",
+    "Sh2-261"
+   ],
+   "type": "emission",
+   "ra": 92.23838,
+   "dec": 15.80191,
+   "sizeArcmin": [
+    42,
+    30
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "sh2-280",
+   "names": [
+    "Sh2-280"
+   ],
+   "type": "emission",
+   "ra": 98.58062,
+   "dec": 2.53989,
+   "sizeArcmin": [
+    40,
+    40
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "sh2-282",
+   "names": [
+    "Sh2-282"
+   ],
+   "type": "emission",
+   "ra": 99.49575,
+   "dec": 1.51438,
+   "sizeArcmin": [
+    40,
+    15
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "sh2-284",
+   "names": [
+    "Sh2-284"
+   ],
+   "type": "emission",
+   "ra": 101.25849,
+   "dec": 0.23077,
+   "sizeArcmin": [
+    80,
+    80
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "sh2-302",
+   "names": [
+    "Sh2-302"
+   ],
+   "type": "emission",
+   "ra": 112.92463,
+   "dec": -16.97848,
+   "sizeArcmin": [
+    20,
+    20
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "sh2-308",
+   "names": [
+    "Dolphin Head Nebula",
+    "Sh2-308"
+   ],
+   "type": "emission",
+   "ra": 103.54065,
+   "dec": -23.94209,
+   "sizeArcmin": [
+    35,
+    35
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "ic63",
+   "names": [
+    "Gamma Cassiopeiae Nebula",
+    "IC 59 and IC 63"
+   ],
+   "type": "emission",
+   "ra": 14.61969,
+   "dec": 61.02768,
+   "sizeArcmin": [
+    24.6,
+    23.9
+   ],
+   "sizeSource": "published",
+   "angleDeg": 90
+  },
+  {
+   "id": "ic1795",
+   "names": [
+    "Fish Head Nebula",
+    "IC 1795"
+   ],
+   "type": "emission",
+   "ra": 36.63317,
+   "dec": 62.04164,
+   "sizeArcmin": [
+    12,
+    12
+   ],
+   "sizeSource": "catalog"
+  },
+  {
+   "id": "ic5068",
+   "names": [
+    "IC 5068"
+   ],
+   "type": "emission",
+   "ra": 312.624,
+   "dec": 42.47769,
+   "sizeArcmin": [
+    40,
+    30
+   ],
+   "sizeSource": "catalog"
+  },
+  {
+   "id": "ic5146",
+   "names": [
+    "Cocoon Nebula",
+    "IC 5146"
+   ],
+   "type": "emission",
+   "ra": 328.36983,
+   "dec": 47.26692,
+   "sizeArcmin": [
+    10,
+    10
+   ],
+   "sizeSource": "catalog"
+  },
+  {
+   "id": "ngc1491",
+   "names": [
+    "NGC 1491"
+   ],
+   "type": "emission",
+   "ra": 60.8065,
+   "dec": 51.31608,
+   "sizeArcmin": [
+    9,
+    6
+   ],
+   "sizeSource": "catalog"
+  },
+  {
+   "id": "ngc1931",
+   "names": [
+    "Spider and Fly Nebulae",
+    "IC 417 and NGC 1931"
+   ],
+   "type": "emission",
+   "ra": 82.39894,
+   "dec": 34.35692,
+   "sizeArcmin": [
+    50.1,
+    18
+   ],
+   "sizeSource": "published",
+   "angleDeg": 90
+  },
+  {
+   "id": "ngc1977",
+   "names": [
+    "Running Man Nebula",
+    "NGC 1977"
+   ],
+   "type": "emission",
+   "ra": 83.81811,
+   "dec": -4.76561,
+   "sizeArcmin": [
+    19.6,
+    10.8
+   ],
+   "sizeSource": "published",
+   "angleDeg": 0
+  },
+  {
+   "id": "ngc2024",
+   "names": [
+    "Flame Nebula",
+    "NGC 2024"
+   ],
+   "type": "emission",
+   "ra": 85.42737,
+   "dec": -1.85628,
+   "sizeArcmin": [
+    30,
+    30
+   ],
+   "sizeSource": "catalog"
+  },
+  {
+   "id": "ngc6514",
+   "names": [
+    "Trifid Nebula",
+    "M20",
+    "NGC 6514"
+   ],
+   "type": "emission",
+   "ra": 270.67546,
+   "dec": -22.97189,
+   "sizeArcmin": [
+    28,
+    28
+   ],
+   "sizeSource": "catalog"
+  },
+  {
+   "id": "ngc6559",
+   "names": [
+    "NGC 6559"
+   ],
+   "type": "emission",
+   "ra": 272.48687,
+   "dec": -24.10639,
+   "sizeArcmin": [
+    15,
+    10
+   ],
+   "sizeSource": "catalog"
+  },
+  {
+   "id": "ngc6618",
+   "names": [
+    "Omega Nebula",
+    "M17",
+    "NGC 6618"
+   ],
+   "type": "emission",
+   "ra": 275.19629,
+   "dec": -16.17153,
+   "sizeArcmin": [
+    40,
+    30
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "ngc7380",
+   "names": [
+    "Wizard Nebula",
+    "NGC 7380"
+   ],
+   "type": "emission",
+   "ra": 341.83754,
+   "dec": 58.13242,
+   "sizeArcmin": [
+    25,
+    20
+   ],
+   "sizeSource": "catalog"
+  },
+  {
+   "id": "ngc7538",
+   "names": [
+    "NGC 7538"
+   ],
+   "type": "emission",
+   "ra": 348.41096,
+   "dec": 61.51239,
+   "sizeArcmin": [
+    8,
+    7
+   ],
+   "sizeSource": "catalog"
+  },
+  {
+   "id": "ic2872",
+   "names": [
+    "IC 2872"
+   ],
+   "type": "emission",
+   "ra": 172.03346,
+   "dec": -62.98894,
+   "sizeArcmin": [
+    50,
+    50
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "ic2944",
+   "names": [
+    "Running Chicken Nebula",
+    "IC 2944"
+   ],
+   "type": "emission",
+   "ra": 173.94554,
+   "dec": -63.01983,
+   "sizeArcmin": [
+    80,
+    80
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "ic4628",
+   "names": [
+    "Prawn Nebula",
+    "IC 4628"
+   ],
+   "type": "emission",
+   "ra": 254.24346,
+   "dec": -40.45097,
+   "sizeArcmin": [
+    89.13,
+    58.88
+   ],
+   "sizeSource": "catalog"
+  },
+  {
+   "id": "ngc2070",
+   "names": [
+    "Tarantula Nebula",
+    "NGC 2070"
+   ],
+   "type": "emission",
+   "ra": 84.6765,
+   "dec": -69.10089,
+   "sizeArcmin": [
+    16,
+    16
+   ],
+   "sizeSource": "catalog"
+  },
+  {
+   "id": "ngc2467",
+   "names": [
+    "Skull and Crossbones Nebula",
+    "NGC 2467"
+   ],
+   "type": "emission",
+   "ra": 118.09763,
+   "dec": -26.44333,
+   "sizeArcmin": [
+    33,
+    33
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "ngc3199",
+   "names": [
+    "NGC 3199"
+   ],
+   "type": "emission",
+   "ra": 154.35179,
+   "dec": -57.92222,
+   "sizeArcmin": [
+    20,
+    15
+   ],
+   "sizeSource": "catalog"
+  },
+  {
+   "id": "ngc3372",
+   "names": [
+    "Carina Nebula",
+    "NGC 3372"
+   ],
+   "type": "emission",
+   "ra": 161.28554,
+   "dec": -59.86669,
+   "sizeArcmin": [
+    120,
+    120
+   ],
+   "sizeSource": "catalog"
+  },
+  {
+   "id": "ngc3576",
+   "names": [
+    "Statue of Liberty Nebula",
+    "NGC 3576"
+   ],
+   "type": "emission",
+   "ra": 168.6643,
+   "dec": -61.2061,
+   "sizeArcmin": [
+    170,
+    40
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "ngc6188",
+   "names": [
+    "Rim Nebula",
+    "NGC 6188"
+   ],
+   "type": "emission",
+   "ra": 250.02433,
+   "dec": -48.66228,
+   "sizeArcmin": [
+    20,
+    12
+   ],
+   "sizeSource": "catalog"
+  },
+  {
+   "id": "ngc6334",
+   "names": [
+    "Cat’s Paw Nebula",
+    "NGC 6334"
+   ],
+   "type": "emission",
+   "ra": 260.0885,
+   "dec": -35.8499,
+   "sizeArcmin": [
+    50,
+    25
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "ngc6357",
+   "names": [
+    "War and Peace Nebula",
+    "NGC 6357"
+   ],
+   "type": "emission",
+   "ra": 261.3285,
+   "dec": -34.344,
+   "sizeArcmin": [
+    170,
+    55
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "rcw27",
+   "names": [
+    "RCW 27"
+   ],
+   "type": "emission",
+   "ra": 129.5831,
+   "dec": -40.3765,
+   "sizeArcmin": [
+    100,
+    100
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "rcw33",
+   "names": [
+    "RCW 33"
+   ],
+   "type": "emission",
+   "ra": 132.8312,
+   "dec": -42.0884,
+   "sizeArcmin": [
+    95,
+    80
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "rcw49",
+   "names": [
+    "RCW 49"
+   ],
+   "type": "emission",
+   "ra": 155.9605,
+   "dec": -57.7038,
+   "sizeArcmin": [
+    90,
+    35
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "rcw59",
+   "names": [
+    "RCW 59"
+   ],
+   "type": "emission",
+   "ra": 174.3465,
+   "dec": -56.9436,
+   "sizeArcmin": [
+    180,
+    150
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "rcw104",
+   "names": [
+    "RCW 104"
+   ],
+   "type": "emission",
+   "ra": 246.0088,
+   "dec": -51.5153,
+   "sizeArcmin": [
+    20,
+    20
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "rcw105",
+   "names": [
+    "RCW 105"
+   ],
+   "type": "emission",
+   "ra": 242.4993,
+   "dec": -49.1306,
+   "sizeArcmin": [
+    45,
+    35
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "rcw119",
+   "names": [
+    "RCW 119"
+   ],
+   "type": "emission",
+   "ra": 256.1768,
+   "dec": -38.0685,
+   "sizeArcmin": [
+    180,
+    145
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "rcw129",
+   "names": [
+    "RCW 129"
+   ],
+   "type": "emission",
+   "ra": 249.2791,
+   "dec": -28.1003,
+   "sizeArcmin": [
+    180,
+    180
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "rcw132",
+   "names": [
+    "RCW 132"
+   ],
+   "type": "emission",
+   "ra": 263.3183,
+   "dec": -32.7344,
+   "sizeArcmin": [
+    110,
+    80
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "ngc7023",
+   "names": [
+    "Iris Nebula",
+    "NGC 7023"
+   ],
+   "type": "reflection",
+   "ra": 315.39842,
+   "dec": 68.16956,
+   "sizeArcmin": [
+    17,
+    17
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "m78",
+   "names": [
+    "M78",
+    "NGC 2068"
+   ],
+   "type": "reflection",
+   "ra": 86.69092,
+   "dec": 0.07931,
+   "sizeArcmin": [
+    13.6,
+    13.6
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "ngc1909",
+   "names": [
+    "Witch Head Nebula",
+    "NGC 1909",
+    "IC 2118"
+   ],
+   "type": "reflection",
+   "ra": 76.231,
+   "dec": -7.26564,
+   "sizeArcmin": [
+    180,
+    60
+   ],
+   "sizeSource": "catalog"
+  },
+  {
+   "id": "ngc1333",
+   "names": [
+    "NGC 1333"
+   ],
+   "type": "reflection",
+   "ra": 52.23,
+   "dec": 31.37,
+   "sizeArcmin": [
+    19.5,
+    19.5
+   ],
+   "sizeSource": "catalog"
+  },
+  {
+   "id": "ngc1579",
+   "names": [
+    "Northern Trifid",
+    "NGC 1579"
+   ],
+   "type": "reflection",
+   "ra": 67.5575,
+   "dec": 35.26944,
+   "sizeArcmin": [
+    10.2,
+    10.2
+   ],
+   "sizeSource": "catalog"
+  },
+  {
+   "id": "ngc2023",
+   "names": [
+    "NGC 2023"
+   ],
+   "type": "reflection",
+   "ra": 85.40996,
+   "dec": -2.25903,
+   "sizeArcmin": [
+    10,
+    8
+   ],
+   "sizeSource": "catalog"
+  },
+  {
+   "id": "ngc2261",
+   "names": [
+    "Hubble’s Variable Nebula",
+    "NGC 2261"
+   ],
+   "type": "reflection",
+   "ra": 99.78963,
+   "dec": 8.74433,
+   "sizeArcmin": [
+    2,
+    1
+   ],
+   "sizeSource": "catalog"
+  },
+  {
+   "id": "ngc6727",
+   "names": [
+    "Corona Australis Nebula",
+    "NGC 6727"
+   ],
+   "type": "reflection",
+   "ra": 285.42612,
+   "dec": -36.87625,
+   "sizeArcmin": [
+    80,
+    80
+   ],
+   "sizeSource": "catalog"
+  },
+  {
+   "id": "ngc6914",
+   "names": [
+    "NGC 6914"
+   ],
+   "type": "reflection",
+   "ra": 306.18042,
+   "dec": 42.48264,
+   "sizeArcmin": [
+    5.6,
+    5.6
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "ngc7129",
+   "names": [
+    "NGC 7129"
+   ],
+   "type": "reflection",
+   "ra": 325.74596,
+   "dec": 66.11297,
+   "sizeArcmin": [
+    9,
+    9
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "ic348",
+   "names": [
+    "IC 348"
+   ],
+   "type": "reflection",
+   "ra": 56.14246,
+   "dec": 32.16283,
+   "sizeArcmin": [
+    10,
+    10
+   ],
+   "sizeSource": "catalog"
+  },
+  {
+   "id": "ic1287",
+   "names": [
+    "IC 1287"
+   ],
+   "type": "reflection",
+   "ra": 277.85704,
+   "dec": -10.79581,
+   "sizeArcmin": [
+    20,
+    10
+   ],
+   "sizeSource": "catalog"
+  },
+  {
+   "id": "ic2220",
+   "names": [
+    "Toby Jug Nebula",
+    "IC 2220"
+   ],
+   "type": "reflection",
+   "ra": 119.21229,
+   "dec": -59.12578,
+   "sizeArcmin": [
+    5,
+    5
+   ],
+   "sizeSource": "catalog"
+  },
+  {
+   "id": "ic4592",
+   "names": [
+    "Blue Horsehead Nebula",
+    "IC 4592"
+   ],
+   "type": "reflection",
+   "ra": 242.99446,
+   "dec": -19.45467,
+   "sizeArcmin": [
+    60,
+    40
+   ],
+   "sizeSource": "catalog"
+  },
+  {
+   "id": "ic4604",
+   "names": [
+    "Rho Ophiuchi Nebula",
+    "IC 4604"
+   ],
+   "type": "reflection",
+   "ra": 246.37988,
+   "dec": -23.43658,
+   "sizeArcmin": [
+    60,
+    25
+   ],
+   "sizeSource": "catalog"
+  },
+  {
+   "id": "vdb1",
+   "names": [
+    "vdB 1"
+   ],
+   "type": "reflection",
+   "ra": 2.69319,
+   "dec": 58.76952,
+   "sizeArcmin": [
+    8.6,
+    8.6
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "vdb14",
+   "names": [
+    "vdB 14"
+   ],
+   "type": "reflection",
+   "ra": 52.26722,
+   "dec": 59.94033,
+   "sizeArcmin": [
+    46,
+    46
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "vdb15",
+   "names": [
+    "vdB 15"
+   ],
+   "type": "reflection",
+   "ra": 52.4781,
+   "dec": 58.87875,
+   "sizeArcmin": [
+    54,
+    54
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "vdb30",
+   "names": [
+    "vdB 30"
+   ],
+   "type": "reflection",
+   "ra": 73.51254,
+   "dec": 66.34268,
+   "sizeArcmin": [
+    46,
+    46
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "vdb49",
+   "names": [
+    "vdB 49"
+   ],
+   "type": "reflection",
+   "ra": 84.79644,
+   "dec": 4.12147,
+   "sizeArcmin": [
+    42,
+    42
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "vdb129",
+   "names": [
+    "vdB 129"
+   ],
+   "type": "reflection",
+   "ra": 302.82619,
+   "dec": -0.82146,
+   "sizeArcmin": [
+    96,
+    96
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "vdb134",
+   "names": [
+    "vdB 134"
+   ],
+   "type": "reflection",
+   "ra": 307.51475,
+   "dec": 48.95157,
+   "sizeArcmin": [
+    22,
+    22
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "vdb140",
+   "names": [
+    "vdB 140"
+   ],
+   "type": "reflection",
+   "ra": 319.32829,
+   "dec": 58.61148,
+   "sizeArcmin": [
+    20,
+    20
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "vdb141",
+   "names": [
+    "Ghost Nebula",
+    "vdB 141"
+   ],
+   "type": "reflection",
+   "ra": 319.1097,
+   "dec": 68.26015,
+   "sizeArcmin": [
+    8.4,
+    8.4
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "vdb152",
+   "names": [
+    "Wolf’s Cave Nebula",
+    "vdB 152"
+   ],
+   "type": "reflection",
+   "ra": 333.3522,
+   "dec": 70.25141,
+   "sizeArcmin": [
+    13.6,
+    13.6
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "ngc246",
+   "names": [
+    "Skull Nebula",
+    "NGC 246"
+   ],
+   "type": "planetary",
+   "ra": 11.76603,
+   "dec": -11.87272,
+   "sizeArcmin": [
+    4.08,
+    4.08
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "ngc1360",
+   "names": [
+    "Robin’s Egg Nebula",
+    "NGC 1360"
+   ],
+   "type": "planetary",
+   "ra": 53.31403,
+   "dec": -25.87013,
+   "sizeArcmin": [
+    6.42,
+    6.42
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "ngc5189",
+   "names": [
+    "Spiral Planetary Nebula",
+    "NGC 5189"
+   ],
+   "type": "planetary",
+   "ra": 203.42477,
+   "dec": -65.97466,
+   "sizeArcmin": [
+    2.33,
+    2.33
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "ngc6781",
+   "names": [
+    "NGC 6781"
+   ],
+   "type": "planetary",
+   "ra": 289.61798,
+   "dec": 6.53984,
+   "sizeArcmin": [
+    1.8,
+    1.8
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "ic5148",
+   "names": [
+    "IC 5148"
+   ],
+   "type": "planetary",
+   "ra": 329.88221,
+   "dec": -39.37678,
+   "sizeArcmin": [
+    1.88,
+    1.88
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "sh2-71",
+   "names": [
+    "Sh2-71"
+   ],
+   "type": "planetary",
+   "ra": 285.25042,
+   "dec": 2.15647,
+   "sizeArcmin": [
+    1.67,
+    1.67
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "sh2-176",
+   "names": [
+    "Sh2-176"
+   ],
+   "type": "planetary",
+   "ra": 7.9731,
+   "dec": 57.37581,
+   "sizeArcmin": [
+    12,
+    12
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "sh2-188",
+   "names": [
+    "Sh2-188"
+   ],
+   "type": "planetary",
+   "ra": 22.66395,
+   "dec": 58.36665,
+   "sizeArcmin": [
+    9,
+    9
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "sh2-216",
+   "names": [
+    "Sh2-216"
+   ],
+   "type": "planetary",
+   "ra": 71.23759,
+   "dec": 46.82081,
+   "sizeArcmin": [
+    80,
+    80
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "abell7",
+   "names": [
+    "Abell 7"
+   ],
+   "type": "planetary",
+   "ra": 75.78351,
+   "dec": -15.60363,
+   "sizeArcmin": [
+    12.67,
+    12.67
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "abell13",
+   "names": [
+    "Abell 13"
+   ],
+   "type": "planetary",
+   "ra": 91.19479,
+   "dec": 3.94081,
+   "sizeArcmin": [
+    2.55,
+    2.55
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "abell24",
+   "names": [
+    "Abell 24"
+   ],
+   "type": "planetary",
+   "ra": 117.91051,
+   "dec": 3.00751,
+   "sizeArcmin": [
+    5.92,
+    5.92
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "abell28",
+   "names": [
+    "Abell 28"
+   ],
+   "type": "planetary",
+   "ra": 130.39407,
+   "dec": 58.23177,
+   "sizeArcmin": [
+    4.5,
+    4.5
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "abell29",
+   "names": [
+    "Abell 29"
+   ],
+   "type": "planetary",
+   "ra": 130.05933,
+   "dec": -20.89477,
+   "sizeArcmin": [
+    6.67,
+    6.67
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "abell31",
+   "names": [
+    "Abell 31"
+   ],
+   "type": "planetary",
+   "ra": 133.55481,
+   "dec": 8.89969,
+   "sizeArcmin": [
+    16.17,
+    16.17
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "abell33",
+   "names": [
+    "Abell 33"
+   ],
+   "type": "planetary",
+   "ra": 144.7876,
+   "dec": -2.80902,
+   "sizeArcmin": [
+    4.5,
+    4.5
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "abell34",
+   "names": [
+    "Abell 34"
+   ],
+   "type": "planetary",
+   "ra": 146.39629,
+   "dec": -13.17046,
+   "sizeArcmin": [
+    4.83,
+    4.83
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "abell35",
+   "names": [
+    "Abell 35"
+   ],
+   "type": "planetary",
+   "ra": 193.42252,
+   "dec": -22.8617,
+   "sizeArcmin": [
+    12.83,
+    12.83
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "abell36",
+   "names": [
+    "Abell 36"
+   ],
+   "type": "planetary",
+   "ra": 205.17187,
+   "dec": -19.88236,
+   "sizeArcmin": [
+    6.17,
+    6.17
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "abell39",
+   "names": [
+    "Abell 39"
+   ],
+   "type": "planetary",
+   "ra": 246.88929,
+   "dec": 27.90965,
+   "sizeArcmin": [
+    2.9,
+    2.9
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "abell61",
+   "names": [
+    "Abell 61"
+   ],
+   "type": "planetary",
+   "ra": 289.79244,
+   "dec": 46.24341,
+   "sizeArcmin": [
+    3.33,
+    3.33
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "abell66",
+   "names": [
+    "Abell 66"
+   ],
+   "type": "planetary",
+   "ra": 299.38255,
+   "dec": -21.61026,
+   "sizeArcmin": [
+    4.45,
+    4.45
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "abell71",
+   "names": [
+    "Abell 71"
+   ],
+   "type": "planetary",
+   "ra": 308.09683,
+   "dec": 47.35094,
+   "sizeArcmin": [
+    2.62,
+    2.62
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "abell72",
+   "names": [
+    "Abell 72"
+   ],
+   "type": "planetary",
+   "ra": 312.50851,
+   "dec": 13.55785,
+   "sizeArcmin": [
+    2.12,
+    2.12
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "abell74",
+   "names": [
+    "Abell 74"
+   ],
+   "type": "planetary",
+   "ra": 319.21817,
+   "dec": 24.14752,
+   "sizeArcmin": [
+    13.83,
+    13.83
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "jn1",
+   "names": [
+    "Jones 1",
+    "PK 104-29.1"
+   ],
+   "type": "planetary",
+   "ra": 353.97317,
+   "dec": 30.46716,
+   "sizeArcmin": [
+    5.33,
+    5.33
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "ctb1",
+   "names": [
+    "CTB 1",
+    "Abell 85"
+   ],
+   "type": "snr",
+   "ra": 359.7917,
+   "dec": 62.4333,
+   "sizeArcmin": [
+    34,
+    34
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "cta1",
+   "names": [
+    "CTA 1"
+   ],
+   "type": "snr",
+   "ra": 1.6667,
+   "dec": 72.75,
+   "sizeArcmin": [
+    90,
+    90
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "hb9",
+   "names": [
+    "HB 9"
+   ],
+   "type": "snr",
+   "ra": 75.25,
+   "dec": 46.6667,
+   "sizeArcmin": [
+    140,
+    120
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "w63",
+   "names": [
+    "W63"
+   ],
+   "type": "snr",
+   "ra": 304.75,
+   "dec": 45.5,
+   "sizeArcmin": [
+    95,
+    65
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "g206",
+   "names": [
+    "PKS 0646+06",
+    "G206.9+2.3"
+   ],
+   "type": "snr",
+   "ra": 102.1667,
+   "dec": 6.4333,
+   "sizeArcmin": [
+    60,
+    40
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "puppis-a",
+   "names": [
+    "Puppis A"
+   ],
+   "type": "snr",
+   "ra": 125.5417,
+   "dec": -43,
+   "sizeArcmin": [
+    60,
+    50
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "rcw86",
+   "names": [
+    "RCW 86"
+   ],
+   "type": "snr",
+   "ra": 220.75,
+   "dec": -62.5,
+   "sizeArcmin": [
+    42,
+    42
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "sn1006",
+   "names": [
+    "SN 1006 Remnant"
+   ],
+   "type": "snr",
+   "ra": 225.7083,
+   "dec": -41.9333,
+   "sizeArcmin": [
+    30,
+    30
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "ngc2736",
+   "names": [
+    "Pencil Nebula",
+    "NGC 2736"
+   ],
+   "type": "snr",
+   "ra": 135.07058,
+   "dec": -45.94806,
+   "sizeArcmin": [
+    30,
+    7
+   ],
+   "sizeSource": "catalog"
+  },
+  {
+   "id": "ic342",
+   "names": [
+    "Hidden Galaxy",
+    "IC 342"
+   ],
+   "type": "galaxy",
+   "ra": 56.70208,
+   "dec": 68.09636,
+   "sizeArcmin": [
+    19.77,
+    18.79
+   ],
+   "sizeSource": "catalog",
+   "angleDeg": 0
+  },
+  {
+   "id": "ic1613",
+   "names": [
+    "IC 1613"
+   ],
+   "type": "galaxy",
+   "ra": 16.19912,
+   "dec": 2.11778,
+   "sizeArcmin": [
+    18.32,
+    17.14
+   ],
+   "sizeSource": "catalog",
+   "angleDeg": 50
+  },
+  {
+   "id": "ic2574",
+   "names": [
+    "Coddington’s Nebula",
+    "IC 2574"
+   ],
+   "type": "galaxy",
+   "ra": 157.09783,
+   "dec": 68.41214,
+   "sizeArcmin": [
+    12.91,
+    5.57
+   ],
+   "sizeSource": "catalog",
+   "angleDeg": 48
+  },
+  {
+   "id": "ngc55",
+   "names": [
+    "NGC 55"
+   ],
+   "type": "galaxy",
+   "ra": 3.72333,
+   "dec": -39.19664,
+   "sizeArcmin": [
+    29.85,
+    3.05
+   ],
+   "sizeSource": "catalog",
+   "angleDeg": 101
+  },
+  {
+   "id": "ngc134",
+   "names": [
+    "NGC 134"
+   ],
+   "type": "galaxy",
+   "ra": 7.59154,
+   "dec": -33.24403,
+   "sizeArcmin": [
+    8.38,
+    1.79
+   ],
+   "sizeSource": "catalog",
+   "angleDeg": 50
+  },
+  {
+   "id": "ngc147",
+   "names": [
+    "NGC 147"
+   ],
+   "type": "galaxy",
+   "ra": 8.3005,
+   "dec": 48.50875,
+   "sizeArcmin": [
+    9.4,
+    5.41
+   ],
+   "sizeSource": "catalog",
+   "angleDeg": 26
+  },
+  {
+   "id": "ngc185",
+   "names": [
+    "NGC 185"
+   ],
+   "type": "galaxy",
+   "ra": 9.74154,
+   "dec": 48.33739,
+   "sizeArcmin": [
+    12.94,
+    10.76
+   ],
+   "sizeSource": "catalog",
+   "angleDeg": 38
+  },
+  {
+   "id": "ngc247",
+   "names": [
+    "NGC 247"
+   ],
+   "type": "galaxy",
+   "ra": 11.78562,
+   "dec": -20.76039,
+   "sizeArcmin": [
+    19.68,
+    5.55
+   ],
+   "sizeSource": "catalog",
+   "angleDeg": 167
+  },
+  {
+   "id": "ngc253",
+   "names": [
+    "Sculptor Galaxy",
+    "NGC 253"
+   ],
+   "type": "galaxy",
+   "ra": 11.888,
+   "dec": -25.28822,
+   "sizeArcmin": [
+    26.79,
+    4.58
+   ],
+   "sizeSource": "catalog",
+   "angleDeg": 53
+  },
+  {
+   "id": "ngc300",
+   "names": [
+    "NGC 300"
+   ],
+   "type": "galaxy",
+   "ra": 13.72283,
+   "dec": -37.68439,
+   "sizeArcmin": [
+    19.41,
+    13.06
+   ],
+   "sizeSource": "catalog",
+   "angleDeg": 114
+  },
+  {
+   "id": "m74",
+   "names": [
+    "M74",
+    "NGC 628"
+   ],
+   "type": "galaxy",
+   "ra": 24.17396,
+   "dec": 15.78367,
+   "sizeArcmin": [
+    9.89,
+    9.33
+   ],
+   "sizeSource": "catalog",
+   "angleDeg": 87
+  },
+  {
+   "id": "ngc925",
+   "names": [
+    "NGC 925"
+   ],
+   "type": "galaxy",
+   "ra": 36.82033,
+   "dec": 33.57917,
+   "sizeArcmin": [
+    10.72,
+    5.75
+   ],
+   "sizeSource": "catalog",
+   "angleDeg": 107
+  },
+  {
+   "id": "m77",
+   "names": [
+    "M77",
+    "NGC 1068"
+   ],
+   "type": "galaxy",
+   "ra": 40.66963,
+   "dec": -0.01328,
+   "sizeArcmin": [
+    6.11,
+    5.61
+   ],
+   "sizeSource": "catalog",
+   "angleDeg": 12
+  },
+  {
+   "id": "ngc1097",
+   "names": [
+    "NGC 1097"
+   ],
+   "type": "galaxy",
+   "ra": 41.57937,
+   "dec": -30.27489,
+   "sizeArcmin": [
+    10.57,
+    6.44
+   ],
+   "sizeSource": "catalog",
+   "angleDeg": 138
+  },
+  {
+   "id": "ngc1300",
+   "names": [
+    "NGC 1300"
+   ],
+   "type": "galaxy",
+   "ra": 49.92117,
+   "dec": -19.41136,
+   "sizeArcmin": [
+    5.96,
+    3.06
+   ],
+   "sizeSource": "catalog",
+   "angleDeg": 101
+  },
+  {
+   "id": "ngc1313",
+   "names": [
+    "NGC 1313"
+   ],
+   "type": "galaxy",
+   "ra": 49.56687,
+   "dec": -66.49825,
+   "sizeArcmin": [
+    11.07,
+    9.14
+   ],
+   "sizeSource": "catalog",
+   "angleDeg": 27
+  },
+  {
+   "id": "ngc1316",
+   "names": [
+    "Fornax A",
+    "NGC 1316"
+   ],
+   "type": "galaxy",
+   "ra": 50.67383,
+   "dec": -37.20822,
+   "sizeArcmin": [
+    13.46,
+    7.71
+   ],
+   "sizeSource": "catalog",
+   "angleDeg": 50
+  },
+  {
+   "id": "ngc1365",
+   "names": [
+    "NGC 1365"
+   ],
+   "type": "galaxy",
+   "ra": 53.40154,
+   "dec": -36.14039,
+   "sizeArcmin": [
+    12.02,
+    6.14
+   ],
+   "sizeSource": "catalog",
+   "angleDeg": 20
+  },
+  {
+   "id": "ngc1399",
+   "names": [
+    "NGC 1399"
+   ],
+   "type": "galaxy",
+   "ra": 54.62096,
+   "dec": -35.45067,
+   "sizeArcmin": [
+    8.51,
+    7.69
+   ],
+   "sizeSource": "catalog",
+   "angleDeg": 150
+  },
+  {
+   "id": "ngc1532",
+   "names": [
+    "NGC 1532"
+   ],
+   "type": "galaxy",
+   "ra": 63.01804,
+   "dec": -32.87422,
+   "sizeArcmin": [
+    11.27,
+    3.09
+   ],
+   "sizeSource": "catalog",
+   "angleDeg": 33
+  },
+  {
+   "id": "ngc1560",
+   "names": [
+    "NGC 1560"
+   ],
+   "type": "galaxy",
+   "ra": 68.20454,
+   "dec": 71.88311,
+   "sizeArcmin": [
+    8.3,
+    1.68
+   ],
+   "sizeSource": "catalog",
+   "angleDeg": 21
+  },
+  {
+   "id": "ngc2403",
+   "names": [
+    "NGC 2403"
+   ],
+   "type": "galaxy",
+   "ra": 114.21417,
+   "dec": 65.60256,
+   "sizeArcmin": [
+    19.95,
+    10.07
+   ],
+   "sizeSource": "catalog",
+   "angleDeg": 126
+  },
+  {
+   "id": "ngc2683",
+   "names": [
+    "NGC 2683"
+   ],
+   "type": "galaxy",
+   "ra": 133.17221,
+   "dec": 33.42175,
+   "sizeArcmin": [
+    9.48,
+    2.7
+   ],
+   "sizeSource": "catalog",
+   "angleDeg": 44
+  },
+  {
+   "id": "ngc2841",
+   "names": [
+    "NGC 2841"
+   ],
+   "type": "galaxy",
+   "ra": 140.51096,
+   "dec": 50.97653,
+   "sizeArcmin": [
+    6.9,
+    3.31
+   ],
+   "sizeSource": "catalog",
+   "angleDeg": 147
+  },
+  {
+   "id": "ngc2997",
+   "names": [
+    "NGC 2997"
+   ],
+   "type": "galaxy",
+   "ra": 146.41163,
+   "dec": -31.19108,
+   "sizeArcmin": [
+    10.26,
+    6.21
+   ],
+   "sizeSource": "catalog",
+   "angleDeg": 97
+  },
+  {
+   "id": "ngc3079",
+   "names": [
+    "NGC 3079"
+   ],
+   "type": "galaxy",
+   "ra": 150.49083,
+   "dec": 55.67978,
+   "sizeArcmin": [
+    8.18,
+    1.29
+   ],
+   "sizeSource": "catalog",
+   "angleDeg": 166
+  },
+  {
+   "id": "ngc3109",
+   "names": [
+    "NGC 3109"
+   ],
+   "type": "galaxy",
+   "ra": 150.77867,
+   "dec": -26.15958,
+   "sizeArcmin": [
+    16,
+    2.74
+   ],
+   "sizeSource": "catalog",
+   "angleDeg": 93
+  },
+  {
+   "id": "ngc3115",
+   "names": [
+    "Spindle Galaxy",
+    "NGC 3115"
+   ],
+   "type": "galaxy",
+   "ra": 151.30825,
+   "dec": -7.71858,
+   "sizeArcmin": [
+    7.1,
+    3.01
+   ],
+   "sizeSource": "catalog",
+   "angleDeg": 43
+  },
+  {
+   "id": "ngc3184",
+   "names": [
+    "NGC 3184"
+   ],
+   "type": "galaxy",
+   "ra": 154.57025,
+   "dec": 41.42406,
+   "sizeArcmin": [
+    7.4,
+    7.18
+   ],
+   "sizeSource": "catalog",
+   "angleDeg": 117
+  },
+  {
+   "id": "m95",
+   "names": [
+    "M95",
+    "NGC 3351"
+   ],
+   "type": "galaxy",
+   "ra": 160.99042,
+   "dec": 11.70381,
+   "sizeArcmin": [
+    7.23,
+    4.45
+   ],
+   "sizeSource": "catalog",
+   "angleDeg": 11
+  },
+  {
+   "id": "m96",
+   "names": [
+    "M96",
+    "NGC 3368"
+   ],
+   "type": "galaxy",
+   "ra": 161.69058,
+   "dec": 11.81994,
+   "sizeArcmin": [
+    8.26,
+    5.51
+   ],
+   "sizeSource": "catalog",
+   "angleDeg": 5
+  },
+  {
+   "id": "m105",
+   "names": [
+    "M105 Group",
+    "M105, NGC 3384 and NGC 3389"
+   ],
+   "type": "galaxy",
+   "ra": 162.02702,
+   "dec": 12.59108,
+   "sizeArcmin": [
+    13.1,
+    8.3
+   ],
+   "sizeSource": "published",
+   "angleDeg": 90
+  },
+  {
+   "id": "ngc3521",
+   "names": [
+    "NGC 3521"
+   ],
+   "type": "galaxy",
+   "ra": 166.45242,
+   "dec": -0.03586,
+   "sizeArcmin": [
+    8.32,
+    4.47
+   ],
+   "sizeSource": "catalog",
+   "angleDeg": 162
+  },
+  {
+   "id": "ngc3621",
+   "names": [
+    "NGC 3621"
+   ],
+   "type": "galaxy",
+   "ra": 169.56879,
+   "dec": -32.81406,
+   "sizeArcmin": [
+    9.79,
+    4.03
+   ],
+   "sizeSource": "catalog",
+   "angleDeg": 161
+  },
+  {
+   "id": "m109",
+   "names": [
+    "M109",
+    "NGC 3992"
+   ],
+   "type": "galaxy",
+   "ra": 179.39992,
+   "dec": 53.37453,
+   "sizeArcmin": [
+    8.07,
+    5.64
+   ],
+   "sizeSource": "catalog",
+   "angleDeg": 78
+  },
+  {
+   "id": "antennae",
+   "names": [
+    "Antennae Galaxies",
+    "NGC 4038 and NGC 4039"
+   ],
+   "type": "galaxy",
+   "ra": 180.47087,
+   "dec": -18.8777,
+   "sizeArcmin": [
+    5.4,
+    5.1
+   ],
+   "sizeSource": "published",
+   "angleDeg": 90
+  },
+  {
+   "id": "m98",
+   "names": [
+    "M98",
+    "NGC 4192"
+   ],
+   "type": "galaxy",
+   "ra": 183.45121,
+   "dec": 14.90033,
+   "sizeArcmin": [
+    11.04,
+    2.66
+   ],
+   "sizeSource": "catalog",
+   "angleDeg": 152
+  },
+  {
+   "id": "ngc4214",
+   "names": [
+    "NGC 4214"
+   ],
+   "type": "galaxy",
+   "ra": 183.91321,
+   "dec": 36.32689,
+   "sizeArcmin": [
+    6.79,
+    5.28
+   ],
+   "sizeSource": "catalog",
+   "angleDeg": 128
+  },
+  {
+   "id": "ngc4236",
+   "names": [
+    "NGC 4236"
+   ],
+   "type": "galaxy",
+   "ra": 184.1755,
+   "dec": 69.46258,
+   "sizeArcmin": [
+    23.5,
+    6.85
+   ],
+   "sizeSource": "catalog",
+   "angleDeg": 161
+  },
+  {
+   "id": "ngc4244",
+   "names": [
+    "NGC 4244"
+   ],
+   "type": "galaxy",
+   "ra": 184.37358,
+   "dec": 37.80711,
+   "sizeArcmin": [
+    16.22,
+    7.24
+   ],
+   "sizeSource": "catalog",
+   "angleDeg": 45
+  },
+  {
+   "id": "m99",
+   "names": [
+    "M99",
+    "NGC 4254"
+   ],
+   "type": "galaxy",
+   "ra": 184.70667,
+   "dec": 14.4165,
+   "sizeArcmin": [
+    5.04,
+    4.74
+   ],
+   "sizeSource": "catalog",
+   "angleDeg": 23
+  },
+  {
+   "id": "m61",
+   "names": [
+    "M61",
+    "NGC 4303"
+   ],
+   "type": "galaxy",
+   "ra": 185.47875,
+   "dec": 4.47364,
+   "sizeArcmin": [
+    6.89,
+    6.56
+   ],
+   "sizeSource": "catalog",
+   "angleDeg": 20
+  },
+  {
+   "id": "m100",
+   "names": [
+    "M100",
+    "NGC 4321"
+   ],
+   "type": "galaxy",
+   "ra": 185.72846,
+   "dec": 15.82181,
+   "sizeArcmin": [
+    6.1,
+    5.62
+   ],
+   "sizeSource": "catalog",
+   "angleDeg": 108
+  },
+  {
+   "id": "markarian",
+   "names": [
+    "Markarian’s Chain",
+    "M84 and M86"
+   ],
+   "type": "galaxy",
+   "ra": 186.87172,
+   "dec": 13.24806,
+   "sizeArcmin": [
+    77.8,
+    50.2
+   ],
+   "sizeSource": "published",
+   "angleDeg": 90
+  },
+  {
+   "id": "ngc4449",
+   "names": [
+    "NGC 4449"
+   ],
+   "type": "galaxy",
+   "ra": 187.04625,
+   "dec": 44.09364,
+   "sizeArcmin": [
+    4.66,
+    2.71
+   ],
+   "sizeSource": "catalog",
+   "angleDeg": 51
+  },
+  {
+   "id": "m49",
+   "names": [
+    "M49",
+    "NGC 4472"
+   ],
+   "type": "galaxy",
+   "ra": 187.44483,
+   "dec": 8.00047,
+   "sizeArcmin": [
+    10.21,
+    8.38
+   ],
+   "sizeSource": "catalog",
+   "angleDeg": 156
+  },
+  {
+   "id": "m87",
+   "names": [
+    "M87",
+    "NGC 4486"
+   ],
+   "type": "galaxy",
+   "ra": 187.70592,
+   "dec": 12.39111,
+   "sizeArcmin": [
+    7.11,
+    6.67
+   ],
+   "sizeSource": "catalog",
+   "angleDeg": 153
+  },
+  {
+   "id": "ngc4490",
+   "names": [
+    "Cocoon Galaxy",
+    "NGC 4490 and NGC 4485"
+   ],
+   "type": "galaxy",
+   "ra": 187.651,
+   "dec": 41.66118,
+   "sizeArcmin": [
+    6.8,
+    5
+   ],
+   "sizeSource": "published",
+   "angleDeg": 0
+  },
+  {
+   "id": "m88",
+   "names": [
+    "M88",
+    "NGC 4501"
+   ],
+   "type": "galaxy",
+   "ra": 187.9965,
+   "dec": 14.42039,
+   "sizeArcmin": [
+    8.65,
+    4.38
+   ],
+   "sizeSource": "catalog",
+   "angleDeg": 138
+  },
+  {
+   "id": "ngc4517",
+   "names": [
+    "NGC 4517"
+   ],
+   "type": "galaxy",
+   "ra": 188.18996,
+   "dec": 0.11503,
+   "sizeArcmin": [
+    9.02,
+    1.42
+   ],
+   "sizeSource": "catalog",
+   "angleDeg": 84
+  },
+  {
+   "id": "ngc4559",
+   "names": [
+    "NGC 4559"
+   ],
+   "type": "galaxy",
+   "ra": 188.99021,
+   "dec": 27.96,
+   "sizeArcmin": [
+    10.57,
+    4.82
+   ],
+   "sizeSource": "catalog",
+   "angleDeg": 148
+  },
+  {
+   "id": "m90",
+   "names": [
+    "M90",
+    "NGC 4569"
+   ],
+   "type": "galaxy",
+   "ra": 189.20746,
+   "dec": 13.16294,
+   "sizeArcmin": [
+    9.12,
+    3.82
+   ],
+   "sizeSource": "catalog",
+   "angleDeg": 22
+  },
+  {
+   "id": "m104",
+   "names": [
+    "Sombrero Galaxy",
+    "M104",
+    "NGC 4594"
+   ],
+   "type": "galaxy",
+   "ra": 189.99762,
+   "dec": -11.62306,
+   "sizeArcmin": [
+    8.45,
+    4.91
+   ],
+   "sizeSource": "catalog",
+   "angleDeg": 90
+  },
+  {
+   "id": "ngc4631",
+   "names": [
+    "Whale and Hockey Stick Galaxies",
+    "NGC 4631 and NGC 4656"
+   ],
+   "type": "galaxy",
+   "ra": 190.73031,
+   "dec": 32.33155,
+   "sizeArcmin": [
+    34.4,
+    27.6
+   ],
+   "sizeSource": "published",
+   "angleDeg": 90
+  },
+  {
+   "id": "ngc4725",
+   "names": [
+    "NGC 4725"
+   ],
+   "type": "galaxy",
+   "ra": 192.61075,
+   "dec": 25.50081,
+   "sizeArcmin": [
+    9.71,
+    7.1
+   ],
+   "sizeSource": "catalog",
+   "angleDeg": 36
+  },
+  {
+   "id": "m94",
+   "names": [
+    "M94",
+    "NGC 4736"
+   ],
+   "type": "galaxy",
+   "ra": 192.72108,
+   "dec": 41.12044,
+   "sizeArcmin": [
+    7.74,
+    6.68
+   ],
+   "sizeSource": "catalog",
+   "angleDeg": 105
+  },
+  {
+   "id": "m64",
+   "names": [
+    "Black Eye Galaxy",
+    "M64",
+    "NGC 4826"
+   ],
+   "type": "galaxy",
+   "ra": 194.18183,
+   "dec": 21.68297,
+   "sizeArcmin": [
+    10.52,
+    5.33
+   ],
+   "sizeSource": "catalog",
+   "angleDeg": 114
+  },
+  {
+   "id": "ngc4945",
+   "names": [
+    "NGC 4945"
+   ],
+   "type": "galaxy",
+   "ra": 196.3645,
+   "dec": -49.46822,
+   "sizeArcmin": [
+    23.33,
+    4.03
+   ],
+   "sizeSource": "catalog",
+   "angleDeg": 44
+  },
+  {
+   "id": "ngc5033",
+   "names": [
+    "NGC 5033"
+   ],
+   "type": "galaxy",
+   "ra": 198.36446,
+   "dec": 36.59394,
+   "sizeArcmin": [
+    9.84,
+    4.58
+   ],
+   "sizeSource": "catalog",
+   "angleDeg": 172
+  },
+  {
+   "id": "m63",
+   "names": [
+    "Sunflower Galaxy",
+    "M63",
+    "NGC 5055"
+   ],
+   "type": "galaxy",
+   "ra": 198.95554,
+   "dec": 42.02928,
+   "sizeArcmin": [
+    11.83,
+    7.16
+   ],
+   "sizeSource": "catalog",
+   "angleDeg": 103
+  },
+  {
+   "id": "ngc5128",
+   "names": [
+    "Centaurus A",
+    "NGC 5128"
+   ],
+   "type": "galaxy",
+   "ra": 201.36508,
+   "dec": -43.01911,
+   "sizeArcmin": [
+    25.88,
+    19.77
+   ],
+   "sizeSource": "catalog",
+   "angleDeg": 33
+  },
+  {
+   "id": "m83",
+   "names": [
+    "Southern Pinwheel Galaxy",
+    "M83",
+    "NGC 5236"
+   ],
+   "type": "galaxy",
+   "ra": 204.25396,
+   "dec": -29.86542,
+   "sizeArcmin": [
+    13.61,
+    13.21
+   ],
+   "sizeSource": "catalog",
+   "angleDeg": 45
+  },
+  {
+   "id": "ngc5907",
+   "names": [
+    "NGC 5907"
+   ],
+   "type": "galaxy",
+   "ra": 228.97404,
+   "dec": 56.32878,
+   "sizeArcmin": [
+    11.3,
+    1.75
+   ],
+   "sizeSource": "catalog",
+   "angleDeg": 156
+  },
+  {
+   "id": "ngc6503",
+   "names": [
+    "NGC 6503"
+   ],
+   "type": "galaxy",
+   "ra": 267.36012,
+   "dec": 70.14436,
+   "sizeArcmin": [
+    5.94,
+    1.98
+   ],
+   "sizeSource": "catalog",
+   "angleDeg": 123
+  },
+  {
+   "id": "ngc6744",
+   "names": [
+    "NGC 6744"
+   ],
+   "type": "galaxy",
+   "ra": 287.44208,
+   "dec": -63.85753,
+   "sizeArcmin": [
+    15.67,
+    9.75
+   ],
+   "sizeSource": "catalog",
+   "angleDeg": 15
+  },
+  {
+   "id": "ngc6822",
+   "names": [
+    "Barnard’s Galaxy",
+    "NGC 6822"
+   ],
+   "type": "galaxy",
+   "ra": 296.24058,
+   "dec": -14.80344,
+   "sizeArcmin": [
+    17.38,
+    16.75
+   ],
+   "sizeSource": "catalog",
+   "angleDeg": 27
+  },
+  {
+   "id": "hcg92",
+   "names": [
+    "Stephan’s Quintet",
+    "HCG 92"
+   ],
+   "type": "galaxy",
+   "ra": 338.99583,
+   "dec": 33.95833,
+   "sizeArcmin": [
+    4.4,
+    4.4
+   ],
+   "sizeSource": "catalog"
+  },
+  {
+   "id": "ngc7331",
+   "names": [
+    "NGC 7331"
+   ],
+   "type": "galaxy",
+   "ra": 339.26671,
+   "dec": 34.41553,
+   "sizeArcmin": [
+    9.27,
+    3.76
+   ],
+   "sizeSource": "catalog",
+   "angleDeg": 170
+  },
+  {
+   "id": "ngc7640",
+   "names": [
+    "NGC 7640"
+   ],
+   "type": "galaxy",
+   "ra": 350.52742,
+   "dec": 40.84542,
+   "sizeArcmin": [
+    8.09,
+    1.67
+   ],
+   "sizeSource": "catalog",
+   "angleDeg": 167
+  },
+  {
+   "id": "ngc7793",
+   "names": [
+    "NGC 7793"
+   ],
+   "type": "galaxy",
+   "ra": 359.45763,
+   "dec": -32.59103,
+   "sizeArcmin": [
+    10.42,
+    6.05
+   ],
+   "sizeSource": "catalog",
+   "angleDeg": 89
+  },
+  {
+   "id": "m2",
+   "names": [
+    "M2",
+    "NGC 7089"
+   ],
+   "type": "cluster",
+   "ra": 323.36254,
+   "dec": -0.82331,
+   "sizeArcmin": [
+    8.4,
+    8.4
+   ],
+   "sizeSource": "catalog"
+  },
+  {
+   "id": "m3",
+   "names": [
+    "M3",
+    "NGC 5272"
+   ],
+   "type": "cluster",
+   "ra": 205.54679,
+   "dec": 28.37544,
+   "sizeArcmin": [
+    16.2,
+    16.2
+   ],
+   "sizeSource": "catalog"
+  },
+  {
+   "id": "m4",
+   "names": [
+    "M4",
+    "NGC 6121"
+   ],
+   "type": "cluster",
+   "ra": 245.8975,
+   "dec": -26.52553,
+   "sizeArcmin": [
+    28.2,
+    28.2
+   ],
+   "sizeSource": "catalog"
+  },
+  {
+   "id": "m5",
+   "names": [
+    "M5",
+    "NGC 5904"
+   ],
+   "type": "cluster",
+   "ra": 229.64063,
+   "dec": 2.08269,
+   "sizeArcmin": [
+    15,
+    15
+   ],
+   "sizeSource": "catalog"
+  },
+  {
+   "id": "m9",
+   "names": [
+    "M9",
+    "NGC 6333"
+   ],
+   "type": "cluster",
+   "ra": 259.79908,
+   "dec": -18.51625,
+   "sizeArcmin": [
+    6.9,
+    6.9
+   ],
+   "sizeSource": "catalog"
+  },
+  {
+   "id": "m10",
+   "names": [
+    "M10",
+    "NGC 6254"
+   ],
+   "type": "cluster",
+   "ra": 254.28746,
+   "dec": -4.09933,
+   "sizeArcmin": [
+    9.3,
+    9.3
+   ],
+   "sizeSource": "catalog"
+  },
+  {
+   "id": "m12",
+   "names": [
+    "M12",
+    "NGC 6218"
+   ],
+   "type": "cluster",
+   "ra": 251.8105,
+   "dec": -1.94783,
+   "sizeArcmin": [
+    11.1,
+    11.1
+   ],
+   "sizeSource": "catalog"
+  },
+  {
+   "id": "m14",
+   "names": [
+    "M14",
+    "NGC 6402"
+   ],
+   "type": "cluster",
+   "ra": 264.40067,
+   "dec": -3.24592,
+   "sizeArcmin": [
+    9.9,
+    9.9
+   ],
+   "sizeSource": "catalog"
+  },
+  {
+   "id": "m15",
+   "names": [
+    "M15",
+    "NGC 7078"
+   ],
+   "type": "cluster",
+   "ra": 322.49325,
+   "dec": 12.16683,
+   "sizeArcmin": [
+    11.1,
+    11.1
+   ],
+   "sizeSource": "catalog"
+  },
+  {
+   "id": "m19",
+   "names": [
+    "M19",
+    "NGC 6273"
+   ],
+   "type": "cluster",
+   "ra": 255.657,
+   "dec": -26.26794,
+   "sizeArcmin": [
+    7.5,
+    7.5
+   ],
+   "sizeSource": "catalog"
+  },
+  {
+   "id": "m22",
+   "names": [
+    "M22",
+    "NGC 6656"
+   ],
+   "type": "cluster",
+   "ra": 279.10083,
+   "dec": -23.90342,
+   "sizeArcmin": [
+    12.6,
+    12.6
+   ],
+   "sizeSource": "catalog"
+  },
+  {
+   "id": "m28",
+   "names": [
+    "M28",
+    "NGC 6626"
+   ],
+   "type": "cluster",
+   "ra": 276.13704,
+   "dec": -24.86983,
+   "sizeArcmin": [
+    5.1,
+    5.1
+   ],
+   "sizeSource": "catalog"
+  },
+  {
+   "id": "m30",
+   "names": [
+    "M30",
+    "NGC 7099"
+   ],
+   "type": "cluster",
+   "ra": 325.09175,
+   "dec": -23.17908,
+   "sizeArcmin": [
+    9,
+    9
+   ],
+   "sizeSource": "catalog"
+  },
+  {
+   "id": "m53",
+   "names": [
+    "M53",
+    "NGC 5024"
+   ],
+   "type": "cluster",
+   "ra": 198.23012,
+   "dec": 18.16911,
+   "sizeArcmin": [
+    9,
+    9
+   ],
+   "sizeSource": "catalog"
+  },
+  {
+   "id": "m54",
+   "names": [
+    "M54",
+    "NGC 6715"
+   ],
+   "type": "cluster",
+   "ra": 283.76363,
+   "dec": -30.4785,
+   "sizeArcmin": [
+    5.1,
+    5.1
+   ],
+   "sizeSource": "catalog"
+  },
+  {
+   "id": "m55",
+   "names": [
+    "M55",
+    "NGC 6809"
+   ],
+   "type": "cluster",
+   "ra": 294.9975,
+   "dec": -30.96208,
+   "sizeArcmin": [
+    12,
+    12
+   ],
+   "sizeSource": "catalog"
+  },
+  {
+   "id": "m56",
+   "names": [
+    "M56",
+    "NGC 6779"
+   ],
+   "type": "cluster",
+   "ra": 289.14796,
+   "dec": 30.1845,
+   "sizeArcmin": [
+    5.8,
+    5.8
+   ],
+   "sizeSource": "catalog"
+  },
+  {
+   "id": "m62",
+   "names": [
+    "M62",
+    "NGC 6266"
+   ],
+   "type": "cluster",
+   "ra": 255.3025,
+   "dec": -30.11236,
+   "sizeArcmin": [
+    7.8,
+    7.8
+   ],
+   "sizeSource": "catalog"
+  },
+  {
+   "id": "m68",
+   "names": [
+    "M68",
+    "NGC 4590"
+   ],
+   "type": "cluster",
+   "ra": 189.86671,
+   "dec": -26.74303,
+   "sizeArcmin": [
+    6.6,
+    6.6
+   ],
+   "sizeSource": "catalog"
+  },
+  {
+   "id": "m69",
+   "names": [
+    "M69",
+    "NGC 6637"
+   ],
+   "type": "cluster",
+   "ra": 277.84679,
+   "dec": -32.34797,
+   "sizeArcmin": [
+    5.7,
+    5.7
+   ],
+   "sizeSource": "catalog"
+  },
+  {
+   "id": "m70",
+   "names": [
+    "M70",
+    "NGC 6681"
+   ],
+   "type": "cluster",
+   "ra": 280.80267,
+   "dec": -32.29189,
+   "sizeArcmin": [
+    6.6,
+    6.6
+   ],
+   "sizeSource": "catalog"
+  },
+  {
+   "id": "m71",
+   "names": [
+    "M71",
+    "NGC 6838"
+   ],
+   "type": "cluster",
+   "ra": 298.44212,
+   "dec": 18.77839,
+   "sizeArcmin": [
+    6.9,
+    6.9
+   ],
+   "sizeSource": "catalog"
+  },
+  {
+   "id": "m72",
+   "names": [
+    "M72",
+    "NGC 6981"
+   ],
+   "type": "cluster",
+   "ra": 313.36629,
+   "dec": -12.53706,
+   "sizeArcmin": [
+    4.5,
+    4.5
+   ],
+   "sizeSource": "catalog"
+  },
+  {
+   "id": "m75",
+   "names": [
+    "M75",
+    "NGC 6864"
+   ],
+   "type": "cluster",
+   "ra": 301.52017,
+   "dec": -21.92222,
+   "sizeArcmin": [
+    3.6,
+    3.6
+   ],
+   "sizeSource": "catalog"
+  },
+  {
+   "id": "m79",
+   "names": [
+    "M79",
+    "NGC 1904"
+   ],
+   "type": "cluster",
+   "ra": 81.04413,
+   "dec": -24.52422,
+   "sizeArcmin": [
+    7.2,
+    7.2
+   ],
+   "sizeSource": "catalog"
+  },
+  {
+   "id": "m80",
+   "names": [
+    "M80",
+    "NGC 6093"
+   ],
+   "type": "cluster",
+   "ra": 244.26046,
+   "dec": -22.97511,
+   "sizeArcmin": [
+    5.7,
+    5.7
+   ],
+   "sizeSource": "catalog"
+  },
+  {
+   "id": "m92",
+   "names": [
+    "M92",
+    "NGC 6341"
+   ],
+   "type": "cluster",
+   "ra": 259.28029,
+   "dec": 43.13653,
+   "sizeArcmin": [
+    14.4,
+    14.4
+   ],
+   "sizeSource": "catalog"
+  },
+  {
+   "id": "m107",
+   "names": [
+    "M107",
+    "NGC 6171"
+   ],
+   "type": "cluster",
+   "ra": 248.133,
+   "dec": -13.05364,
+   "sizeArcmin": [
+    7.8,
+    7.8
+   ],
+   "sizeSource": "catalog"
+  },
+  {
+   "id": "ngc104",
+   "names": [
+    "47 Tucanae",
+    "NGC 104"
+   ],
+   "type": "cluster",
+   "ra": 6.02233,
+   "dec": -72.08144,
+   "sizeArcmin": [
+    31.8,
+    31.8
+   ],
+   "sizeSource": "catalog"
+  },
+  {
+   "id": "ngc288",
+   "names": [
+    "NGC 288"
+   ],
+   "type": "cluster",
+   "ra": 13.19771,
+   "dec": -26.58989,
+   "sizeArcmin": [
+    9.6,
+    9.6
+   ],
+   "sizeSource": "catalog"
+  },
+  {
+   "id": "ngc5139",
+   "names": [
+    "Omega Centauri",
+    "NGC 5139"
+   ],
+   "type": "cluster",
+   "ra": 201.69121,
+   "dec": -47.47686,
+   "sizeArcmin": [
+    27,
+    27
+   ],
+   "sizeSource": "catalog"
+  },
+  {
+   "id": "ngc6397",
+   "names": [
+    "NGC 6397"
+   ],
+   "type": "cluster",
+   "ra": 265.17233,
+   "dec": -53.67369,
+   "sizeArcmin": [
+    15.3,
+    15.3
+   ],
+   "sizeSource": "catalog"
+  },
+  {
+   "id": "ngc6752",
+   "names": [
+    "NGC 6752"
+   ],
+   "type": "cluster",
+   "ra": 287.71575,
+   "dec": -59.98186,
+   "sizeArcmin": [
+    13.2,
+    13.2
+   ],
+   "sizeSource": "catalog"
+  },
+  {
+   "id": "m6",
+   "names": [
+    "Butterfly Cluster",
+    "M6",
+    "NGC 6405"
+   ],
+   "type": "cluster",
+   "ra": 265.08646,
+   "dec": -32.25417,
+   "sizeArcmin": [
+    20,
+    20
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "m7",
+   "names": [
+    "Ptolemy’s Cluster",
+    "M7",
+    "NGC 6475"
+   ],
+   "type": "cluster",
+   "ra": 268.46325,
+   "dec": -34.79283,
+   "sizeArcmin": [
+    80,
+    80
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "m11",
+   "names": [
+    "Wild Duck Cluster",
+    "M11",
+    "NGC 6705"
+   ],
+   "type": "cluster",
+   "ra": 282.77496,
+   "dec": -6.27003,
+   "sizeArcmin": [
+    32,
+    32
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "m21",
+   "names": [
+    "M21",
+    "NGC 6531"
+   ],
+   "type": "cluster",
+   "ra": 271.05604,
+   "dec": -22.49006,
+   "sizeArcmin": [
+    14,
+    14
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "m23",
+   "names": [
+    "M23",
+    "NGC 6494"
+   ],
+   "type": "cluster",
+   "ra": 269.26988,
+   "dec": -18.98533,
+   "sizeArcmin": [
+    29,
+    29
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "m26",
+   "names": [
+    "M26",
+    "NGC 6694"
+   ],
+   "type": "cluster",
+   "ra": 281.32775,
+   "dec": -9.38361,
+   "sizeArcmin": [
+    7,
+    7
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "m29",
+   "names": [
+    "M29",
+    "NGC 6913"
+   ],
+   "type": "cluster",
+   "ra": 305.99071,
+   "dec": 38.50767,
+   "sizeArcmin": [
+    10,
+    10
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "m34",
+   "names": [
+    "M34",
+    "NGC 1039"
+   ],
+   "type": "cluster",
+   "ra": 40.53083,
+   "dec": 42.74614,
+   "sizeArcmin": [
+    35,
+    35
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "m35",
+   "names": [
+    "M35",
+    "NGC 2168"
+   ],
+   "type": "cluster",
+   "ra": 92.27108,
+   "dec": 24.33864,
+   "sizeArcmin": [
+    40,
+    40
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "m36",
+   "names": [
+    "M36",
+    "NGC 1960"
+   ],
+   "type": "cluster",
+   "ra": 84.07392,
+   "dec": 34.14075,
+   "sizeArcmin": [
+    10,
+    10
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "m37",
+   "names": [
+    "M37",
+    "NGC 2099"
+   ],
+   "type": "cluster",
+   "ra": 88.07646,
+   "dec": 32.553,
+   "sizeArcmin": [
+    14,
+    14
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "m38",
+   "names": [
+    "M38",
+    "NGC 1912"
+   ],
+   "type": "cluster",
+   "ra": 82.17704,
+   "dec": 35.85492,
+   "sizeArcmin": [
+    20,
+    20
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "m39",
+   "names": [
+    "M39",
+    "NGC 7092"
+   ],
+   "type": "cluster",
+   "ra": 322.95133,
+   "dec": 48.43817,
+   "sizeArcmin": [
+    29,
+    29
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "m41",
+   "names": [
+    "M41",
+    "NGC 2287"
+   ],
+   "type": "cluster",
+   "ra": 101.49975,
+   "dec": -20.75422,
+   "sizeArcmin": [
+    39,
+    39
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "m44",
+   "names": [
+    "Beehive Cluster",
+    "M44",
+    "NGC 2632"
+   ],
+   "type": "cluster",
+   "ra": 130.0925,
+   "dec": 19.67206,
+   "sizeArcmin": [
+    70,
+    70
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "m46",
+   "names": [
+    "M46",
+    "NGC 2437"
+   ],
+   "type": "cluster",
+   "ra": 115.44508,
+   "dec": -14.81,
+   "sizeArcmin": [
+    20,
+    20
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "m47",
+   "names": [
+    "M47",
+    "NGC 2422"
+   ],
+   "type": "cluster",
+   "ra": 114.14592,
+   "dec": -14.48261,
+   "sizeArcmin": [
+    25,
+    25
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "m48",
+   "names": [
+    "M48",
+    "NGC 2548"
+   ],
+   "type": "cluster",
+   "ra": 123.42992,
+   "dec": -5.75044,
+   "sizeArcmin": [
+    30,
+    30
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "m50",
+   "names": [
+    "M50",
+    "NGC 2323"
+   ],
+   "type": "cluster",
+   "ra": 105.66863,
+   "dec": -8.36403,
+   "sizeArcmin": [
+    14,
+    14
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "m52",
+   "names": [
+    "M52",
+    "NGC 7654"
+   ],
+   "type": "cluster",
+   "ra": 351.20167,
+   "dec": 61.59317,
+   "sizeArcmin": [
+    15,
+    15
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "m67",
+   "names": [
+    "M67",
+    "NGC 2682"
+   ],
+   "type": "cluster",
+   "ra": 132.83388,
+   "dec": 11.81194,
+   "sizeArcmin": [
+    25,
+    25
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "m93",
+   "names": [
+    "M93",
+    "NGC 2447"
+   ],
+   "type": "cluster",
+   "ra": 116.12179,
+   "dec": -23.85308,
+   "sizeArcmin": [
+    10,
+    10
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "m103",
+   "names": [
+    "M103",
+    "NGC 581"
+   ],
+   "type": "cluster",
+   "ra": 23.34088,
+   "dec": 60.658,
+   "sizeArcmin": [
+    5,
+    5
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "m25",
+   "names": [
+    "M25",
+    "IC 4725"
+   ],
+   "type": "cluster",
+   "ra": 277.94488,
+   "dec": -19.11494,
+   "sizeArcmin": [
+    29,
+    29
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "double-cluster",
+   "names": [
+    "Double Cluster",
+    "NGC 869 and NGC 884"
+   ],
+   "type": "cluster",
+   "ra": 35.175,
+   "dec": 57.1375,
+   "sizeArcmin": [
+    50,
+    50
+   ],
+   "sizeSource": "catalog"
+  },
+  {
+   "id": "ngc457",
+   "names": [
+    "Owl Cluster",
+    "NGC 457"
+   ],
+   "type": "cluster",
+   "ra": 19.88604,
+   "dec": 58.29069,
+   "sizeArcmin": [
+    20,
+    20
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "ngc3532",
+   "names": [
+    "Wishing Well Cluster",
+    "NGC 3532"
+   ],
+   "type": "cluster",
+   "ra": 166.44925,
+   "dec": -58.7705,
+   "sizeArcmin": [
+    50,
+    50
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "ngc3766",
+   "names": [
+    "Pearl Cluster",
+    "NGC 3766"
+   ],
+   "type": "cluster",
+   "ra": 174.05996,
+   "dec": -61.60517,
+   "sizeArcmin": [
+    9.3,
+    9.3
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "ngc4755",
+   "names": [
+    "Jewel Box",
+    "NGC 4755"
+   ],
+   "type": "cluster",
+   "ra": 193.4045,
+   "dec": -60.35631,
+   "sizeArcmin": [
+    10,
+    10
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "ngc6819",
+   "names": [
+    "Foxhead Cluster",
+    "NGC 6819"
+   ],
+   "type": "cluster",
+   "ra": 295.32538,
+   "dec": 40.18675,
+   "sizeArcmin": [
+    13,
+    13
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "ngc7789",
+   "names": [
+    "NGC 7789"
+   ],
+   "type": "cluster",
+   "ra": 359.35025,
+   "dec": 56.70828,
+   "sizeArcmin": [
+    25,
+    25
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "ic2391",
+   "names": [
+    "Omicron Velorum Cluster",
+    "IC 2391"
+   ],
+   "type": "cluster",
+   "ra": 130.13283,
+   "dec": -53.03547,
+   "sizeArcmin": [
+    60,
+    60
+   ],
+   "sizeSource": "published"
+  },
+  {
+   "id": "ic2602",
+   "names": [
+    "Southern Pleiades",
+    "IC 2602"
+   ],
+   "type": "cluster",
+   "ra": 160.73946,
+   "dec": -64.39419,
+   "sizeArcmin": [
+    100,
+    100
    ],
    "sizeSource": "published"
   }
