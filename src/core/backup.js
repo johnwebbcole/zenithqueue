@@ -2,7 +2,7 @@
  * The one file that backs up the settings or moves them to another device (D-36). It carries the
  * whole settings object, so fields added later travel with it.
  */
-import { isAngle, isSubSec, toSettings } from './settings.js'
+import { isAngle, isGoal, isSubSec, toSettings } from './settings.js'
 import { parseSite, siteFields } from './site.js'
 
 /** @typedef {import('./settings.js').Settings} Settings */
@@ -101,8 +101,9 @@ export function fromBackup(text) {
   const { site = null, horizon = null, horizons = [], horizonId = null } = settings
   if (!isSite(site) || !isHorizon(horizon) || !isMaskList(horizons, horizonId)) return reject(DAMAGED)
   if ('subSec' in settings && !isSubSec(settings.subSec)) return reject(DAMAGED)
-  const { angles = {} } = settings
+  const { angles = {}, goals = {} } = settings
   if (!isObject(angles) || !Object.values(angles).every(isAngle)) return reject(DAMAGED)
+  if (!isObject(goals) || !Object.values(goals).every(isGoal)) return reject(DAMAGED)
   return { settings: toSettings(settings), exported, error: null }
 }
 

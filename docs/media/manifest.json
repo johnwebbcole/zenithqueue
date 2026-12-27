@@ -2,8 +2,8 @@
   "backup.gif": {
     "spec": "e2e/docs/horizon.docs.js",
     "specHash": "75d8f2649222160387cd76431f23cd340a95b6ff3fa6b146ff2e81ffa6eb4e95",
-    "bytes": 1111652,
-    "seconds": 13.75
+    "bytes": 1015824,
+    "seconds": 13.66
   },
   "copy-plan.gif": {
     "spec": "e2e/docs/copy-plan.docs.js",
@@ -16,6 +16,12 @@
     "specHash": "d23c8686d89386db3d8dadc5a36153ef761dfb6cc33fd0b3adf5ed0826656edc",
     "bytes": 1161542,
     "seconds": 11.41
+  },
+  "hours.gif": {
+    "spec": "e2e/docs/hours.docs.js",
+    "specHash": "033c5f4ada60b20154708aac721688c8eb59e09bec50cfa5db18e7d91c794ec8",
+    "bytes": 1060986,
+    "seconds": 13.5
   },
   "import-error.gif": {
     "spec": "e2e/docs/horizon.docs.js",

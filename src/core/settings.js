@@ -9,6 +9,7 @@ import { DEFAULT_SEEING, SEEING } from './suggest.js'
  * @property {string | null} horizonId
  * @property {number} [subSec]  seconds of one exposure, once one has been entered
  * @property {Record<string, number>} [angles]  the camera angle chosen, in degrees, under "rig:target"
+ * @property {Record<string, number>} [goals]  the hours wanted on a target, by its id
  */
 /** @typedef {Pick<Storage, 'getItem' | 'setItem'>} Store */
 /** @typedef {import('./suggest.js').Seeing} Seeing */
@@ -28,6 +29,7 @@ const NIGHTS_KEPT = 7
 const DEFAULT_SUB_SEC = 300
 const MAX_SUB_SEC = 3600
 const MAX_DROP_C = 50
+const MAX_GOAL_HOURS = 1000
 
 /**
  * @param {unknown} value
@@ -83,6 +85,26 @@ export function withAngle(settings, rigId, targetId, angle) {
   if (angle === null) delete angles[`${rigId}:${targetId}`]
   else angles[`${rigId}:${targetId}`] = angle
   return Object.keys(angles).length ? { ...rest, angles } : rest
+}
+
+/**
+ * @param {unknown} value
+ * @returns {value is number} whether it can be the hours wanted on a target
+ */
+export const isGoal = (value) => typeof value === 'number' && value > 0 && value <= MAX_GOAL_HOURS
+
+/**
+ * @param {Settings} settings
+ * @param {string} targetId
+ * @param {number | null} hours  null, or anything that can't be a goal, to have none
+ * @returns {Settings}
+ */
+export function withGoal(settings, targetId, hours) {
+  const { goals: before, ...rest } = settings
+  const goals = { ...before }
+  if (isGoal(hours)) goals[targetId] = hours
+  else delete goals[targetId]
+  return Object.keys(goals).length ? { ...rest, goals } : rest
 }
 
 /**

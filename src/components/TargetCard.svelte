@@ -1,5 +1,6 @@
 <script>
   import { frameArcmin } from '../core/gear.js'
+  import { hoursText } from '../core/progress.js'
   import PreviewPicture from './PreviewPicture.svelte'
   import ScoreParts from './ScoreParts.svelte'
   import TargetKind from './TargetKind.svelte'
@@ -46,6 +47,11 @@
   </div>
   <TargetKind target={row.target} mosaic={row.mosaic} />
   <p>Filter: {row.filter.name}</p>
+  {#if row.progress?.goalHours !== undefined}
+    <p>Collected: {hoursText(row.progress.hours)} of {row.progress.goalHours} h</p>
+  {:else if row.progress?.hours}
+    <p>Collected: {hoursText(row.progress.hours)} h</p>
+  {/if}
   <WindowBar windows={row.windows} {night} />
   <WindowList windows={row.windows} {tz} />
 </li>

@@ -16,6 +16,7 @@ import { clearWindows, meridianCrossing, trackTarget } from './sky.js'
  * @property {boolean} mosaic  larger than the rig's frame
  * @property {import('./score.js').Score} score
  * @property {Date | null} [crossing]  when it crosses the meridian, if it does that night
+ * @property {import('./score.js').Progress} [progress]  hours collected and wanted, when either is known
  */
 /**
  * @typedef {object} NightOptions
@@ -24,6 +25,7 @@ import { clearWindows, meridianCrossing, trackTarget } from './sky.js'
  * @property {import('./gear.js').Rig} rig
  * @property {Filter[]} filters  every filter known; the rig says which are in its wheel
  * @property {Night} night
+ * @property {Record<string, import('./score.js').Progress>} [progress]  by target id
  */
 
 /** How far above the trees a target has to be. */
@@ -89,8 +91,10 @@ export function clearTargets(targets, options, moon = moonThrough(options.site))
         .filter((w) => w.minutes >= MIN_WINDOW_MINUTES)
         .map((w) => ({ minutes: w.minutes, averageAlt: averageAlt(track, w) }))
       if (!filter || !usable.length) return []
-      const score = scoreTarget(target, usable, options.rig, filter)
-      return [{ target, filter, windows, mosaic, score, crossing: meridianCrossing(target, options.site, options.night) }]
+      const progress = options.progress?.[target.id]
+      const score = scoreTarget(target, usable, options.rig, filter, progress)
+      const crossing = meridianCrossing(target, options.site, options.night)
+      return [{ target, filter, windows, mosaic, score, crossing, ...(progress && { progress }) }]
     })
     .sort((a, b) => b.score.total - a.score.total)
 }
@@ -99,7 +103,7 @@ export function clearTargets(targets, options, moon = moonThrough(options.site))
  * The evening's date of the night to plan. Before noon at the site, that is still the night
  * that began yesterday.
  * @param {Date} now
- * @param {Site} site
+ * @param {Pick<Site, 'tz'>} site
  * @returns {string} YYYY-MM-DD
  */
 export function tonightAt(now, site) {

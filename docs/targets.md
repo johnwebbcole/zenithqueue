@@ -40,7 +40,7 @@ For example, for downtown Chicago on January 8, 2027, type `m31` for the Androme
 
 ## Narrow the list
 
-**Filter** keeps the targets that filter suits best, **Time available** those with at least that many hours that night, and **Type** one kind of object. On a phone, tap **Filters** to see them. They and the name stay set while the app is open.
+**Filter** keeps the targets that filter suits best, **Time available** those with at least that many hours that night, and **Type** one kind of object. Once [hours are imported](horizon-and-gear.md#import-collected-hours), **Not shot yet** keeps those with none. On a phone, tap **Filters** to see them. They and the name stay set while the app is open.
 
 For example, for downtown Chicago on January 8, 2027, set **Type** to **Planetary nebula** to see only those. If nothing matches, tap **Clear filters**.
 
@@ -71,11 +71,17 @@ A target can have more than one stretch, such as one either side of a tall tree.
 | Fit in the frame | 25 | Its long side is 25% to 80% of the picture's short side. Smaller targets keep most of the points if they span 250 pixels. Larger ones lose points gradually, down to none at twice the short side |
 | Signal in the filter | 25 | It is bright in every line the filter passes |
 | Altitude | 10 | It averages 60° or more above the horizon. At 30° it gets none |
-| Unfinished project | 10 | You still want more hours on it |
+| Unfinished project | 10 | Your hours on it are under its [goal](#hours-and-goals), or it has no goal |
 
-Until you [save the pictures](#save-the-pictures), the app has no brightness measurements, so every target says **not rated** and gets half marks for signal, 12.5 points. A broadband filter, and a target the survey doesn't cover, stay **not rated**. The app doesn't record hours yet, so every target gets the 10 points for an unfinished project.
+Until you [save the pictures](#save-the-pictures), the app has no brightness measurements, so every target says **not rated** and gets half marks for signal, 12.5 points. A broadband filter, and a target the survey doesn't cover, stay **not rated**.
 
 For example, for downtown Chicago on January 8, 2027, tap the Jellyfish Nebula's score with the EdgeHD 8, then with the FLT 91. It is larger than the first scope's picture, so it gets only 2.5 of the 25 points for fitting the frame. In the second it fits well and gets all 25.
+
+## Hours and goals
+
+A target's page ends with **Collected hours**: how many you have in each filter, once you [import them](horizon-and-gear.md#import-collected-hours), and a box for the **Goal, in hours**. There is one goal for a target, counting every filter and both scopes. Leave it empty for none.
+
+For example, with 4.5 hours on the Little Dumbbell Nebula, type `10`: it says **5.5 h to go**, and its card in the list says **Collected: 4.5 of 10 h**. Once you reach the goal, the target loses the 10 points for an unfinished project, on **Targets**, **Tonight** and **Next up**.
 
 ## How the moon counts
 

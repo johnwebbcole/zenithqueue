@@ -1,20 +1,21 @@
 <script>
-  import { HOUR_CHOICES, TYPE_NAMES, hoursLabel } from '../core/gallery.js'
+  import { HOUR_CHOICES, NOT_SHOT, TYPE_NAMES, hoursLabel } from '../core/gallery.js'
 
   /**
    * @type {{
    *   chosen: import('../core/gallery.js').GalleryFilters,
    *   wheel: import('../core/gear.js').Filter[],
    *   onchange: (chosen: import('../core/gallery.js').GalleryFilters) => void,
+   *   hasHours?: boolean,
    * }}
    *
-   * `wheel` holds the filters in the chosen scope's wheel.
+   * `wheel` holds the filters in the chosen scope's wheel. `hasHours` offers the targets not shot yet.
    */
-  const { chosen, wheel, onchange } = $props()
+  const { chosen, wheel, onchange, hasHours = false } = $props()
 
   const uid = $props.id()
   let open = $state(false)
-  const inUse = $derived([chosen.filterId, chosen.minHours, chosen.type].filter(Boolean).length)
+  const inUse = $derived([chosen.filterId, chosen.minHours, chosen.type, chosen.unshot].filter(Boolean).length)
 
   /** @param {Partial<import('../core/gallery.js').GalleryFilters>} changes */
   const change = (changes) => onchange({ ...chosen, ...changes })
@@ -70,6 +71,12 @@
         {/each}
       </select>
     </label>
+    {#if hasHours || chosen.unshot}
+      <label class="check">
+        <input type="checkbox" checked={!!chosen.unshot} onchange={(e) => change({ unshot: e.currentTarget.checked })} />
+        {NOT_SHOT}
+      </label>
+    {/if}
   </div>
 </div>
 
@@ -99,6 +106,16 @@
     background: var(--bg);
     color: var(--text);
     font: inherit;
+  }
+  .check {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+  }
+  .check input {
+    width: 20px;
+    min-height: 20px;
   }
   .fold {
     display: none;

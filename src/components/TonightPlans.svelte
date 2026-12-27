@@ -19,15 +19,17 @@
    *   subSec: number,
    *   onsubsec: (subSec: number) => void,
    *   angleFor?: (rigId: string, targetId: string) => number | undefined,
+   *   progress?: Record<string, import('../core/score.js').Progress>,
    * }}
    */
-  const { site, trees, rigs, date, choice, onchoose, subSec, onsubsec, angleFor } = $props()
+  const { site, trees, rigs, date, choice, onchoose, subSec, onsubsec, angleFor, progress } =
+    $props()
 
   const uid = $props.id()
 
   const night = $derived(date ? nightOf(date, site) : null)
   const plans = $derived(
-    night ? rigs.map((rig) => planForRig(targets(), { site, trees, rig, filters: FILTERS, night })) : [],
+    night ? rigs.map((rig) => planForRig(targets(), { site, trees, rig, filters: FILTERS, night, progress })) : [],
   )
   const chosen = $derived(plans.find(({ rig }) => rig.id === choice.rigId))
   const suggestion = $derived(suggestRig(plans, choice.seeing))

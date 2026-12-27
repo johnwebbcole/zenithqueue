@@ -18,6 +18,7 @@
    *   date: string,
    *   pack?: import('../core/pack.js').Pack | null,
    *   sizes?: ReadonlyMap<string, number>,
+   *   progress?: Record<string, import('../core/score.js').Progress>,
    *   chosen?: import('../core/gallery.js').GalleryFilters,
    *   onfilters?: (chosen: import('../core/gallery.js').GalleryFilters) => void,
    * }}
@@ -31,12 +32,13 @@
     date,
     pack = null,
     sizes = new Map(),
+    progress = {},
     chosen = NO_FILTERS,
     onfilters = () => {},
   } = $props()
 
   const night = $derived(date ? nightOf(date, site) : null)
-  const rows = $derived(night ? clearTargets(targets(), { site, trees, rig, filters: FILTERS, night }) : [])
+  const rows = $derived(night ? clearTargets(targets(), { site, trees, rig, filters: FILTERS, night, progress }) : [])
   const cards = $derived(
     filterTargets(rows, chosen).map((row) => {
       const preview = previewFor(pack, row.target.id, rig.id, row.filter.id, sizes)
@@ -46,7 +48,9 @@
   )
   const searched = $derived(chosen.name.trim())
   /** A search with nothing else chosen. */
-  const searchOnly = $derived(!!searched && !chosen.filterId && !chosen.minHours && !chosen.type)
+  const searchOnly = $derived(!!searched && !chosen.filterId && !chosen.minHours && !chosen.type && !chosen.unshot)
+  /** Whether any hours are known, without which every target would be one not shot yet. */
+  const hasHours = $derived(Object.values(progress).some(({ hours }) => hours > 0))
   /** Targets with the name searched for that the night's list doesn't have. */
   const elsewhere = $derived.by(() => {
     if (!searched) return []
@@ -78,7 +82,7 @@
 {:else if !rows.length}
   <p>Nothing is clear for {MIN_WINDOW_MINUTES} minutes in one stretch on that date, away from the trees and the moon.</p>
 {:else}
-  <GalleryFilters {chosen} wheel={wheelOf(rig, FILTERS)} onchange={onfilters} />
+  <GalleryFilters {chosen} {hasHours} wheel={wheelOf(rig, FILTERS)} onchange={onfilters} />
   {#if cards.length}
     <p>
       {count}, {searched ? 'a whole name first, then ' : ''}highest score first. Each bar runs from dark at {clockTime(night.start, site.tz)} to dawn at
