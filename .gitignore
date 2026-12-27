@@ -12,7 +12,8 @@ private/
 Back Yard*
 Backyard*
 
-# Exported settings hold the site and tree line. The second line catches renamed copies.
+# Exported settings hold the site and tree line. The second line catches renamed copies,
+# and the hours file that `npm run progress` writes.
 *.zenithqueue.json
 zenithqueue-*.json
 

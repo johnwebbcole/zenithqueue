@@ -5,10 +5,11 @@
   import { angleOf, choiceFor, maskInUse, subSecOf } from '../core/settings.js'
   import { tonightAt } from '../core/tonight.js'
   import { RIGS } from '../data/gear.js'
-  import { choose, nights, plan, settings } from '../state.svelte.js'
+  import { choose, nights, plan, progress, settings } from '../state.svelte.js'
 
   const mask = $derived(maskInUse(settings))
   const date = $derived(plan.date ?? (settings.site ? tonightAt(new Date(), settings.site) : ''))
+  const hours = $derived(progress())
 </script>
 
 {#if mask}
@@ -23,6 +24,7 @@
     trees={mask.points}
     rigs={RIGS}
     {date}
+    progress={hours}
     choice={choiceFor(nights.choices, date)}
     onchoose={(changes) => choose(date, changes)}
     subSec={subSecOf(settings)}

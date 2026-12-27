@@ -153,6 +153,14 @@ test('carries the exposure length, and rejects one that makes no sense', () => {
   }
 })
 
+test('carries the hour goals, and rejects ones that can’t be goals', () => {
+  const aimed = { ...settings, goals: { m76: 12 } }
+  expect(fromBackup(toBackup(aimed, now)).settings).toEqual(aimed)
+  for (const goals of [{ m76: 'lots' }, { m76: 0 }, [4], null]) {
+    expect(fromBackup(file({ settings: { ...settings, goals } })).error).toMatch(/damaged/)
+  }
+})
+
 test('carries the chosen camera angles, and rejects ones that aren’t numbers', () => {
   const angled = { ...settings, angles: { 'f4:m76': 40 } }
   expect(fromBackup(toBackup(angled, now)).settings).toEqual(angled)

@@ -4,7 +4,7 @@
   import { tonightAt } from '../core/tonight.js'
   import { angleOf, maskInUse } from '../core/settings.js'
   import { previews } from '../previews.svelte.js'
-  import { plan, rigFor, setAngle, settings } from '../state.svelte.js'
+  import { collected, plan, rigFor, setAngle, setGoal, settings } from '../state.svelte.js'
 
   /** @type {{ id: string }} */
   const { id } = $props()
@@ -30,6 +30,10 @@
     sizes={previews.sizes}
     chosen={angleOf(settings, rig.id, id)}
     onangle={(angle) => setAngle(rig.id, id, angle)}
+    byFilter={collected.imported?.targets[id]}
+    imported={!!collected.imported}
+    goal={settings.goals?.[id]}
+    ongoal={(hours) => setGoal(id, hours)}
   />
 {:else}
   <h1>Target</h1>

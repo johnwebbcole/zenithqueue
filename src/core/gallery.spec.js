@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, test } from 'vitest'
 import { FILTERS } from '../data/gear.js'
 import { NO_FILTERS, availableMinutes, describeFilters, filterTargets, findByName } from './gallery.js'
 
@@ -107,4 +107,15 @@ describe('describeFilters', () => {
     expect(describeFilters({ ...NO_FILTERS, name: ' m31 ', type: 'galaxy' }, FILTERS)).toEqual(['“m31”', 'Galaxy'])
     expect(describeFilters(NO_FILTERS, FILTERS)).toEqual([])
   })
+})
+
+test('narrows to the targets not shot yet, counting a goal with no hours as not shot', () => {
+  const [first, second, ...others] = rows
+  if (!first || !second) throw new Error('two rows are needed')
+  const shot = { ...first, progress: { hours: 2 } }
+  const aimed = { ...second, progress: { hours: 0, goalHours: 10 } }
+  const all = [shot, aimed, ...others]
+  expect(filterTargets(all, { ...NO_FILTERS, unshot: true })).toEqual([aimed, ...others])
+  expect(filterTargets(all, NO_FILTERS)).toEqual(all)
+  expect(describeFilters({ ...NO_FILTERS, unshot: true }, [])).toEqual(['Not shot yet'])
 })

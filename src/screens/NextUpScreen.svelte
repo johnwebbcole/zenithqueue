@@ -9,7 +9,7 @@
   import { FILTERS, RIGS } from '../data/gear.js'
   import { targets } from '../previews.svelte.js'
   import { keepAwake } from '../platform/wakeLock.js'
-  import { nights, plan, settings } from '../state.svelte.js'
+  import { nights, plan, progress, settings } from '../state.svelte.js'
 
   const REFRESH_MS = 30_000
 
@@ -28,9 +28,10 @@
   const date = $derived(site ? tonightAt(now, site) : '')
   const rig = $derived(RIGS.find(({ id }) => id === choiceFor(nights.choices, date).rigId))
   const night = $derived(site && date ? nightOf(date, site) : null)
+  const hours = $derived(progress())
   const rigPlan = $derived(
     site && mask && rig && night
-      ? planForRig(targets(), { site, trees: mask.points, rig, filters: FILTERS, night })
+      ? planForRig(targets(), { site, trees: mask.points, rig, filters: FILTERS, night, progress: hours })
       : null,
   )
   const outing = $derived(rig ? { date, rigId: rig.id } : null)

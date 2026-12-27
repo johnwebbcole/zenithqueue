@@ -2,6 +2,7 @@
   import { exportSettings } from '../backup.svelte.js'
   import BackupSection from '../components/BackupSection.svelte'
   import HorizonChart from '../components/HorizonChart.svelte'
+  import ImportHours from '../components/ImportHours.svelte'
   import MaskList from '../components/MaskList.svelte'
   import SiteForm from '../components/SiteForm.svelte'
   import { hasSettings } from '../core/backup.js'
@@ -18,7 +19,7 @@
   } from '../core/settings.js'
   import { FILTERS, RIGS } from '../data/gear.js'
   import { offline } from '../offline.svelte.js'
-  import { backup, restoreSettings, settings } from '../state.svelte.js'
+  import { backup, collected, importProgress, restoreSettings, settings } from '../state.svelte.js'
 
   let error = $state('')
   /** An imported mask whose name is taken, until the person says what to do. @type {{ name: string, points: import('../core/horizon.js').HorizonPoint[] } | null} */
@@ -161,6 +162,8 @@
     {/each}
   </ol>
 </section>
+
+<ImportHours imported={collected.imported} onimport={importProgress} />
 
 <BackupSection
   canExport={hasSettings(settings)}

@@ -1,6 +1,6 @@
 # Horizon and gear
 
-The **Horizon** screen holds your site, which is where you observe from, and your tree lines, also called masks: how high the trees reach in every direction from your imaging spot. It also lists the scopes and filters the app plans for, and backs up your settings.
+The **Horizon** screen holds your site, which is where you observe from, and your tree lines, also called masks: how high the trees reach in every direction from your imaging spot. It also lists the scopes and filters the app plans for, imports the hours you have collected, and backs up your settings.
 
 ## Set your site
 
@@ -68,11 +68,44 @@ A message under the button says what went wrong, and any masks you already had s
 | The file has no horizon points | The file is empty. Share it from Observer Pro again. |
 | Anything else, for a PNG | The browser couldn't read the image. Share it again, or use the `.hzn` file. |
 
+## Import collected hours
+
+![On a phone, "Import hours" under Collected hours takes a file and says two targets were updated. The Little Dumbbell Nebula's page then shows 4.5 hours by filter, and typing a goal of 10 shows 5.5 hours to go.](media/hours.gif)
+
+A script on your Mac reads your images and counts the hours on each target in each filter, so you keep no log. It needs [Node.js](https://nodejs.org) and this project's code, set up with `npm install`. A web page can't read the ASIAIR's network share, which is why this is a separate step.
+
+1. In a terminal, in the project's folder, run the script on the folder that holds your images, such as an ASIAIR's share. The quotes matter if the path has a space:
+
+   ```sh
+   npm run progress -- "/Volumes/ASIAIR/My images"
+   ```
+
+2. Read what it prints: hours by target and filter, then names it couldn't match and files it skipped. It writes `zenithqueue-progress.json` in the folder you ran it from. Add `--out ~/Documents/hours.json` to put it somewhere else, such as a synced folder.
+3. Get that file to the device, open **Horizon** there, choose **Import hours** and pick the file. On a phone it can come from the Files app. The app says how many targets were updated and when the file was made.
+
+The script only reads your images, and only their headers. The file holds no site coordinates, but it does list when each picture was taken.
+
+**Each import replaces the hours before**, so importing the same file twice is safe, and you run the script on everything you want counted, not only on new nights. Hours stay on this device and are not in a [backup](#back-up-and-restore): import the file on each device. Goals are in the backup.
+
+How it counts:
+
+- A light frame counts for its exposure time. Darks, flats, bias frames, stacked images and `Preview_` files are skipped.
+- A frame that appears in two places counts once.
+- A target is matched by any of its names, ignoring capitals, spaces and punctuation: `M 76`, `m76` and `NGC650` are one. A mosaic panel such as `M 42_1-1` isn't matched.
+- A file needs a `.fit`, `.fits` or `.fts` ending.
+
+| It says | What to do |
+| --- | --- |
+| Names that match no target | Rename the object in your FITS headers, or leave those hours out. The name has to be a whole name from **Targets**. |
+| No light frames found. Nothing was written. | Check the folder. |
+| Some files couldn't be read | The share may have dropped. Run it again. |
+| This isn't a ZenithQueue hours file | In the app, pick the file the script wrote, not a backup. |
+
 ## Back up and restore
 
 ![On a phone, "Export settings" under Backup saves a file and shows the date of the backup. Choosing it with "Restore from a file" lists the site Chicago and the example tree line, and "Replace my settings" brings them back.](media/backup.gif)
 
-Your settings are saved only in this browser, which can clear them. One file holds them all, including the [camera angles](targets.md#frame-it) you set, but not [your own images](targets.md#keep-your-own-images-beside-it). With it you can get them back or move them to another device. **Backup** is at the bottom of the **Horizon** screen.
+Your settings are saved only in this browser, which can clear them. One file holds them all, including the [camera angles](targets.md#frame-it) and [hour goals](targets.md#hours-and-goals) you set, but not [your own images](targets.md#keep-your-own-images-beside-it). With it you can get them back or move them to another device. **Backup** is at the bottom of the **Horizon** screen.
 
 **The file holds your site's location and your tree lines.** Keep it somewhere private.
 

@@ -9,6 +9,7 @@ import { MIN_WINDOW_MINUTES } from './tonight.js'
  * @property {string} filterId  the filter a target is best with, or '' for any
  * @property {number} minHours  the least time it can be shot that night, 0 for any
  * @property {TargetType | ''} type  '' for any
+ * @property {boolean} [unshot]  only those with no hours collected
  */
 
 /** @type {GalleryFilters} */
@@ -16,6 +17,8 @@ export const NO_FILTERS = Object.freeze({ name: '', filterId: '', minHours: 0, t
 
 /** The hours offered. Every target listed has at least MIN_WINDOW_MINUTES, so they start above that. */
 export const HOUR_CHOICES = [2, 3, 4, 6]
+
+export const NOT_SHOT = 'Not shot yet'
 
 /** @type {Record<TargetType, string>} */
 export const TYPE_NAMES = {
@@ -60,12 +63,13 @@ export function findByName(items, namesOf, query) {
  * @returns {ClearTarget[]} those that match every filter chosen, in the same order, except that one
  *   searched for by its whole name comes first
  */
-export function filterTargets(rows, { name, filterId, minHours, type }) {
+export function filterTargets(rows, { name, filterId, minHours, type, unshot }) {
   return findByName(rows, (row) => row.target.names, name).filter(
     (row) =>
       (!filterId || row.filter.id === filterId) &&
       availableMinutes(row) >= minHours * 60 &&
-      (!type || row.target.type === type),
+      (!type || row.target.type === type) &&
+      (!unshot || !row.progress?.hours),
   )
 }
 
@@ -82,11 +86,12 @@ export function hoursLabel(hours) {
  * @param {import('./gear.js').Filter[]} filters  every filter known
  * @returns {string[]} a name for each filter in use
  */
-export function describeFilters({ name, filterId, minHours, type }, filters) {
+export function describeFilters({ name, filterId, minHours, type, unshot }, filters) {
   const names = []
   if (name.trim()) names.push(`“${name.trim()}”`)
   if (filterId) names.push(filters.find(({ id }) => id === filterId)?.name ?? filterId)
   if (minHours > 0) names.push(hoursLabel(minHours))
   if (type) names.push(TYPE_NAMES[type])
+  if (unshot) names.push(NOT_SHOT)
   return names
 }
