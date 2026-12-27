@@ -83,17 +83,22 @@ function averageAlt(/** @type {import('./sky.js').TrackPoint[]} */ track, /** @t
  * @param {(date: Date) => import('./moon.js').MoonPoint} [moon]  the site's moon, unless another is given
  * @returns {ClearTarget[]}
  */
-export function clearTargets(targets, options, moon = moonThrough(options.site)) {
+export function clearTargets(targets, options, moon) {
+  // Plain copies. On screen these are reactive, so each read is tracked, and the sky is worked
+  // out from them many thousands of times.
+  const site = { ...options.site }
+  const plain = { ...options, site, trees: options.trees.map(({ az, alt }) => ({ az, alt })) }
+  const moonAtSite = moon ?? moonThrough(site)
   return targets
     .flatMap((target) => {
-      const { track, filter, windows, mosaic } = targetNight(target, options, moon)
+      const { track, filter, windows, mosaic } = targetNight(target, plain, moonAtSite)
       const usable = windows
         .filter((w) => w.minutes >= MIN_WINDOW_MINUTES)
         .map((w) => ({ minutes: w.minutes, averageAlt: averageAlt(track, w) }))
       if (!filter || !usable.length) return []
       const progress = options.progress?.[target.id]
       const score = scoreTarget(target, usable, options.rig, filter, progress)
-      const crossing = meridianCrossing(target, options.site, options.night)
+      const crossing = meridianCrossing(target, site, options.night)
       return [{ target, filter, windows, mosaic, score, crossing, ...(progress && { progress }) }]
     })
     .sort((a, b) => b.score.total - a.score.total)

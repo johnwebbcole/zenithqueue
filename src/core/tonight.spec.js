@@ -130,6 +130,28 @@ describe('clearTargets', () => {
   })
 })
 
+// On screen the site and tree line are reactive, so each read of them is tracked and costly.
+test('reads the site and the tree line once, however many targets it looks at', () => {
+  let reads = 0
+  /** @template {object} T @param {T} value @returns {T} */
+  const counted = (value) =>
+    new Proxy(value, {
+      get(target, key, receiver) {
+        reads++
+        return Reflect.get(target, key, receiver)
+      },
+    })
+  const trees = Array.from({ length: 360 }, (_, az) => counted({ az, alt: 0 }))
+  const count = (/** @type {number} */ targets) => {
+    reads = 0
+    expect(
+      list({ site: counted(huntsville), trees: counted(trees) }, Array.from({ length: targets }, () => polar)),
+    ).toHaveLength(targets)
+    return reads
+  }
+  expect(count(5)).toBe(count(1))
+})
+
 describe('the moon', () => {
   // High in the sky all evening. On January 25, 2027 the moon rises at about 9 PM.
   const galaxy = { ...at('high', 60, 45) }

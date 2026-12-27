@@ -45,8 +45,17 @@ export function horizonFromMask({ data, width, height }) {
  */
 export function treeAltitude(points, az) {
   const a = wrap360(az)
-  const hi = points.find((p) => p.az > a) ?? points[0]
-  const lo = points.findLast((p) => p.az <= a) ?? points.at(-1)
+  // Halve the line rather than walk it: every step of every target asks, and on screen the points
+  // are reactive, so each one read is costly.
+  let after = 0
+  let end = points.length
+  while (after < end) {
+    const middle = (after + end) >> 1
+    if ((points[middle]?.az ?? 0) > a) end = middle
+    else after = middle + 1
+  }
+  const hi = points[after] ?? points[0]
+  const lo = points[after - 1] ?? points.at(-1)
   if (!hi || !lo) return 0
   const span = wrap360(hi.az - lo.az)
   return span ? lo.alt + (hi.alt - lo.alt) * (wrap360(a - lo.az) / span) : lo.alt
