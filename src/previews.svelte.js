@@ -1,7 +1,7 @@
 /** The preview pack: what the server offers, what is saved on this device, and saving it. */
 import { SvelteMap } from 'svelte/reactivity'
 import { downloadFiles } from './core/download.js'
-import { missingFiles, toPack, withSignals } from './core/pack.js'
+import { missingFiles, packUpdate, toPack, withSignals } from './core/pack.js'
 import { TARGETS } from './data/targets.js'
 import { imageSizes, readPack, removeImage, writeImage, writePack } from './packStore.js'
 
@@ -28,7 +28,10 @@ const rated = $derived(withSignals(TARGETS, previews.saved))
 /** @returns {import('./core/target.js').Target[]} every target, with the brightness the saved pack measured */
 export const targets = () => rated
 
-/** @returns {Promise<void>} */
+/**
+ * Ask the server for its pack, and save it over this device's when only pack.json has changed.
+ * @returns {Promise<void>}
+ */
 export async function checkOffered() {
   try {
     const response = await fetch(address('pack.json'), { cache: 'no-cache' })
@@ -36,10 +39,35 @@ export async function checkOffered() {
   } catch {
     previews.offered = null
   }
+  await loadPreviews()
+  await updateSaved()
 }
 
-/** Read what this device holds. @returns {Promise<void>} */
-export async function loadPreviews() {
+/** @returns {Promise<void>} */
+async function updateSaved() {
+  // A save in progress writes pack.json itself.
+  if (previews.status === 'saving') return
+  const update = packUpdate(previews.saved, previews.offered, previews.sizes)
+  if (!update) return
+  try {
+    await writePack(update)
+    previews.saved = update
+  } catch {
+    // No room, say. The saved one stands, and the next look tries again.
+  }
+}
+
+/** @type {Promise<void> | undefined} */
+let loading
+
+/** Read what this device holds, once. @returns {Promise<void>} */
+export function loadPreviews() {
+  loading ??= readSaved()
+  return loading
+}
+
+/** @returns {Promise<void>} */
+async function readSaved() {
   try {
     const [pack, sizes] = await Promise.all([readPack(), imageSizes()])
     for (const [name, size] of sizes) previews.sizes.set(name, size)

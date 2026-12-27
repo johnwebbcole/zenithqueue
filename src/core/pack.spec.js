@@ -3,6 +3,7 @@ import {
   coversTurns,
   creditsFor,
   missingFiles,
+  packUpdate,
   pictureSize,
   previewFor,
   sizeText,
@@ -148,4 +149,48 @@ describe('sizeText', () => {
     [2_345_000, '2.3 MB'],
     [4000, '0.1 MB'],
   ])('writes %d as %s', (bytes, text) => expect(sizeText(bytes)).toBe(text))
+})
+
+describe('packUpdate', () => {
+  const all = new Map(Object.entries(pack.images).map(([name, { bytes = 0 }]) => [name, bytes]))
+  const hoo = 'images/neb-hoo.webp'
+  /** @param {(copy: any) => void} change  what differs in what the server now offers */
+  const offered = (change) => {
+    const copy = structuredClone(pack)
+    change(copy)
+    return copy
+  }
+  const noted = offered((copy) => (copy.images[hoo].gap = 'No data here.'))
+
+  it('takes a pack that differs only in a note, with every image saved', () => {
+    expect(packUpdate(pack, noted, all)).toBe(noted)
+  })
+  it('takes a note that has gone', () => {
+    expect(packUpdate(noted, structuredClone(pack), all)).toEqual(pack)
+  })
+  it('leaves it for the button while an image is missing or has changed size', () => {
+    expect(packUpdate(pack, noted, new Map([...all].slice(1)))).toBeNull()
+    expect(packUpdate(pack, noted, new Map([...all, [hoo, 1]]))).toBeNull()
+  })
+  it('saves nothing on a device that never saved previews', () => {
+    expect(packUpdate(null, noted, new Map())).toBeNull()
+    expect(packUpdate(null, noted, all)).toBeNull()
+  })
+  it('keeps the saved one when nothing was fetched, or nothing differs', () => {
+    expect(packUpdate(pack, null, all)).toBeNull()
+    expect(packUpdate(pack, structuredClone(pack), all)).toBeNull()
+  })
+  it.each(
+    /** @type {[string, (copy: any) => void][]} */ ([
+      ['has nothing in it', (copy) => Object.assign(copy, { images: {}, targets: {} })],
+      ['has lost a target', (copy) => delete copy.targets.south],
+      ['has lost a picture of a target', (copy) => delete copy.targets.neb.previews['f4:l-pro']],
+      ['names an image it doesn’t list', (copy) => delete copy.images[hoo]],
+      ['has a target with no previews', (copy) => delete copy.targets.neb.previews],
+      ['doesn’t say how big an image is', (copy) => delete copy.images[hoo].bytes],
+      ['doesn’t name the images’ sources', (copy) => (copy.sources = {})],
+    ]),
+  )('keeps the saved one when the offered pack %s', (_, change) => {
+    expect(packUpdate(pack, offered(change), all)).toBeNull()
+  })
 })
