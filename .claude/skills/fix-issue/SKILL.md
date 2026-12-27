@@ -127,6 +127,7 @@ One pull request at a time, never a draft, and only the owner's from this reposi
 3. `gh pr merge <pr> --squash --delete-branch --match-head-commit <headRefOid>`
 4. `git switch main && git pull --ff-only`, then `npm test`.
 5. `node scripts/roadmap.mjs` no longer lists the issue, and shows what it unblocked.
+6. If what merged changes the app (`src/`, `public/`, `index.html`, the build or a dependency it ships), run `npm run publish:web`, and report the commit it published. Under `/run-issues`, leave this to the end of the batch. It needs the owner's Mac, with the preview pack. If it can't run or stops, say why under "For the owner"; never push `gh-pages` by hand.
 
 Never merge on a failure, and never use `--admin` to get past one. If `main` fails after a merge, fix that in its own pull request before anything else merges.
 

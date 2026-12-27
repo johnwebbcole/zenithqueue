@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url'
 /** @typedef {{ name: string, content: string | Uint8Array }} BuiltFile  `name` is relative to dist/ */
 
 /** Personal data: the private folder, horizon files and exported settings. */
-const PERSONAL = /(^|\/)private\/|\.hzn$|\.zenithqueue\.json$/i
+export const PERSONAL = /(^|\/)private\/|\.hzn$|\.zenithqueue\.json$/i
 
 /**
  * @param {BuiltFile[]} files everything the build puts in dist/
