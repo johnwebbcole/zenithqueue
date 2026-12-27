@@ -79,6 +79,7 @@
     <figcaption class="muted">
       Survey data{image.kind === 'broadband' ? ', broadband image' : ''} · {source} · {image.license}
       {#if preview?.fallback}<span class="why">{preview.fallback}</span>{/if}
+      {#if image.gap}<span class="why">{image.gap}</span>{/if}
     </figcaption>
   {/if}
 </figure>
