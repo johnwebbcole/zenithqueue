@@ -1,4 +1,5 @@
 <script>
+  import { failureOf, NotStored } from '../core/saveFailure.js'
   import { addOwnImage, ownImages, removeOwnImage } from '../ownImageStore.js'
   import { shrinkImage } from '../platform/shrinkImage.js'
 
@@ -57,8 +58,12 @@
         await addOwnImage(targetId, small)
         changes++
       }
-    } catch {
-      error = 'The image couldn’t be saved. Check the free space on this device.'
+    } catch (thrown) {
+      // Only the storing can throw here.
+      error =
+        failureOf(new NotStored(thrown)) === 'full'
+          ? 'There is no more room on this device for the image. Free some space, then try again.'
+          : 'This browser wouldn’t store the image. A private window can do that: use an ordinary window, or add the app to your home screen.'
     }
     busy = false
   }

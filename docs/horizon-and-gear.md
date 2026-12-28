@@ -21,7 +21,7 @@ The **±** button adds or removes the minus sign, for phone keypads that don't h
 
 **Use this device's location** fills in latitude, longitude and time zone, and elevation if the device reports it. Check them, give the site a name, and choose **Save**. Nothing is kept until you do. The device's elevation can be tens of meters off.
 
-The site is saved in this browser on this device and is never uploaded. To keep a copy, [back it up](#back-up-and-restore).
+The site is saved in this browser on this device and is never uploaded. To keep a copy, [back it up](#back-up-and-restore). Saving it also asks the browser to [keep your data](offline.md#keep-what-you-saved), and a line under the form says whether it agreed.
 
 If a field is wrong, a message under it says why, and nothing is saved. If you refuse location permission, or the device can't find where it is, a message says so and the fields stay as they were.
 

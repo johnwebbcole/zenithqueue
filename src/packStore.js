@@ -3,6 +3,8 @@
  * image in another, under its name in the pack.
  */
 
+import { fromStored, storedSize, toStored } from './core/storedImage.js'
+
 const DATABASE = 'zenithqueue-previews'
 const META = 'meta'
 const IMAGES = 'images'
@@ -55,7 +57,8 @@ export const writePack = (pack) => run(META, 'readwrite', (meta) => meta.put(pac
  * @param {string} name
  * @returns {Promise<Blob | undefined>}
  */
-export const readImage = (name) => run(IMAGES, 'readonly', (images) => images.get(name))
+export const readImage = async (name) =>
+  fromStored(await run(IMAGES, 'readonly', (images) => images.get(name)))
 
 /**
  * @param {string} name
@@ -63,7 +66,9 @@ export const readImage = (name) => run(IMAGES, 'readonly', (images) => images.ge
  * @returns {Promise<void>}
  */
 export async function writeImage(name, blob) {
-  await run(IMAGES, 'readwrite', (images) => images.put(blob, name))
+  // Read before the transaction opens, which would close while waiting.
+  const stored = await toStored(blob)
+  await run(IMAGES, 'readwrite', (images) => images.put(stored, name))
 }
 
 /**
@@ -83,7 +88,7 @@ export async function imageSizes() {
   cursor.onsuccess = () => {
     const at = cursor.result
     if (!at) return
-    sizes.set(String(at.key), /** @type {Blob} */ (at.value).size)
+    sizes.set(String(at.key), storedSize(at.value))
     at.continue()
   }
   return new Promise((resolve, reject) => {

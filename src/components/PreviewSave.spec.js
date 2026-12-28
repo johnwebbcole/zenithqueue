@@ -8,7 +8,7 @@ const pack = /** @type {import('../core/pack.js').Pack} */ (toPack(examplePack))
 const all = new Map(Object.entries(pack.images).map(([name, { bytes = 0 }]) => [name, bytes]))
 
 const text = (/** @type {Partial<import('svelte').ComponentProps<typeof PreviewSave>>} */ props) => {
-  const defaults = { offered: pack, saved: null, sizes: new Map(), status: /** @type {const} */ ('idle'), onsave() {} }
+  const defaults = { offered: pack, saved: null, sizes: new Map(), status: /** @type {const} */ ('idle'), failure: /** @type {const} */ ('connection'), onsave() {} }
   return render(PreviewSave, { props: { ...defaults, ...props } }).body.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ')
 }
 
@@ -29,8 +29,18 @@ test('says when they are saved, with no connection too', () => {
   expect(text({ offered: null, saved: pack, sizes: all })).toContain('Saved')
 })
 
-test('offers a retry after a failure', () => {
-  const body = text({ status: 'failed' })
-  expect(body).toContain('What arrived is kept')
+test.each([
+  ['connection', 'Check the connection'],
+  ['full', 'no more room'],
+  ['refused', 'wouldn’t store'],
+])('says what stopped a save (%s), and offers a retry', (failure, says) => {
+  const body = text({ status: 'failed', failure: /** @type {import('../core/saveFailure.js').Failure} */ (failure) })
+  expect(body).toContain(says)
   expect(body).toContain('Try again')
+})
+
+test('blames the connection only for the connection', () => {
+  for (const failure of /** @type {const} */ (['full', 'refused'])) {
+    expect(text({ status: 'failed', failure })).not.toContain('Check the connection')
+  }
 })

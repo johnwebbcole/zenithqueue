@@ -3,6 +3,8 @@
  * for the settings file, so no backup holds them.
  */
 
+import { fromStored, toStored } from './core/storedImage.js'
+
 /** @typedef {{ key: number, blob: Blob }} OwnImage */
 
 const DATABASE = 'zenithqueue-own-images'
@@ -53,7 +55,8 @@ export async function ownImages(targetId) {
     cursor.onsuccess = () => {
       const at = cursor.result
       if (!at) return
-      found.push({ key: Number(at.primaryKey), blob: at.value.blob })
+      const blob = fromStored(at.value.blob)
+      if (blob) found.push({ key: Number(at.primaryKey), blob })
       at.continue()
     }
   })
@@ -65,8 +68,10 @@ export async function ownImages(targetId) {
  * @param {Blob} blob
  * @returns {Promise<void>}
  */
-export const addOwnImage = (targetId, blob) =>
-  run('readwrite', (images) => void images.add({ target: targetId, blob }))
+export async function addOwnImage(targetId, blob) {
+  const stored = await toStored(blob)
+  await run('readwrite', (images) => void images.add({ target: targetId, blob: stored }))
+}
 
 /**
  * @param {number} key
