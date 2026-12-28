@@ -125,7 +125,7 @@ export function fromBackup(text) {
 
 /**
  * @param {Date} now
- * @returns {string} dated by this device's calendar. Git ignores the ending (D-10).
+ * @returns {string} dated by this device's calendar. Git ignores the ending (D-40).
  */
 export function backupFileName(now) {
   const two = (/** @type {number} */ n) => String(n).padStart(2, '0')

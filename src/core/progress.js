@@ -1,7 +1,7 @@
 /**
  * Hours collected, from the headers of the camera's image files. The script in scripts/progress.mjs
  * reads the folder, and the app imports the one small file it writes (D-37). Only the header cards
- * named here are ever read, so the site's coordinates can't reach that file (D-10).
+ * named here are ever read, so the site's coordinates can't reach that file (D-40).
  */
 import { tonightAt } from './tonight.js'
 
