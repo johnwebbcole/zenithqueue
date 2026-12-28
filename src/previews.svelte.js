@@ -6,6 +6,7 @@ import { TARGETS } from './data/targets.js'
 import { imageSizes, readPack, removeImage, writeImage, writePack } from './packStore.js'
 
 /** @typedef {import('./core/pack.js').Pack} Pack */
+/** @typedef {import('./core/pack.js').ServerState} ServerState */
 
 /** The pack is served beside the app, and may not be there at all. */
 const address = (/** @type {string} */ name) => `${import.meta.env.BASE_URL}previews/${name}`
@@ -15,6 +16,8 @@ class Previews {
   saved = $state.raw(null)
   /** The pack the server has now, when it can be reached. @type {Pack | null} */
   offered = $state.raw(null)
+  /** How the server answered the last look. @type {ServerState} */
+  server = $state('asking')
   /** The size of each image saved. */
   sizes = /** @type {SvelteMap<string, number>} */ (new SvelteMap())
   /** @type {'idle' | 'saving' | 'failed'} */
@@ -33,14 +36,28 @@ export const targets = () => rated
  * @returns {Promise<void>}
  */
 export async function checkOffered() {
-  try {
-    const response = await fetch(address('pack.json'), { cache: 'no-cache' })
-    previews.offered = response.ok ? toPack(await response.json()) : null
-  } catch {
-    previews.offered = null
-  }
+  const answer = await askServer()
+  // Not shown until this device's pictures are listed, or a saved one would be fetched again.
   await loadPreviews()
+  previews.offered = answer.pack
+  previews.server = answer.server
   await updateSaved()
+}
+
+/** @returns {Promise<{ pack: Pack | null, server: ServerState }>} */
+async function askServer() {
+  let response
+  try {
+    response = await fetch(address('pack.json'), { cache: 'no-cache' })
+  } catch {
+    return { pack: null, server: 'unreachable' }
+  }
+  try {
+    return { pack: response.ok ? toPack(await response.json()) : null, server: 'answered' }
+  } catch {
+    // Not a pack, such as the app's own page where there is none.
+    return { pack: null, server: 'answered' }
+  }
 }
 
 /** @returns {Promise<void>} */

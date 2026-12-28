@@ -3,6 +3,7 @@
   import NeedsSetup from '../components/NeedsSetup.svelte'
   import PreviewSave from '../components/PreviewSave.svelte'
   import TargetList from '../components/TargetList.svelte'
+  import { shownPack } from '../core/pack.js'
   import { tonightAt } from '../core/tonight.js'
   import { maskInUse } from '../core/settings.js'
   import { checkOffered, previews, savePreviews } from '../previews.svelte.js'
@@ -18,6 +19,9 @@
     checkOffered()
   })
 </script>
+
+<!-- A connection that comes back brings the pictures with it. -->
+<svelte:window ononline={checkOffered} />
 
 {#if settings.site && mask && rig}
   <div class="choices">
@@ -44,8 +48,9 @@
     {rig}
     filters={gear().filters}
     {date}
-    pack={previews.saved}
+    pack={shownPack(previews.saved, previews.offered)}
     sizes={previews.sizes}
+    server={previews.server}
     progress={hours}
     chosen={gallery.chosen}
     onfilters={(chosen) => (gallery.chosen = chosen)}

@@ -57,3 +57,41 @@ describe('checkOffered', () => {
     expect(previews.saved).toEqual(examplePack)
   })
 })
+
+describe('what the server answered', () => {
+  it('isn’t known before the first look', async () => {
+    const { previews } = await start()
+    expect(previews.server).toBe('asking')
+  })
+  it('isn’t shown before this device’s pictures are listed, so none saved is fetched', async () => {
+    let listed = () => {}
+    vi.mocked(imageSizes).mockReturnValue(new Promise((resolve) => (listed = () => resolve(sizes()))))
+    const { checkOffered, previews } = await start()
+    const looked = checkOffered()
+    await new Promise((resolve) => setTimeout(resolve))
+    expect(previews.offered).toBeNull()
+    expect(previews.server).toBe('asking')
+    listed()
+    await looked
+    expect(previews.offered).toEqual(noted)
+    expect(previews.server).toBe('answered')
+  })
+  it('is unreachable with no connection', async () => {
+    vi.stubGlobal('fetch', async () => {
+      throw new TypeError('offline')
+    })
+    const { checkOffered, previews } = await start()
+    await checkOffered()
+    expect(previews.server).toBe('unreachable')
+  })
+  it.each([
+    ['nothing there', new Response('', { status: 404 })],
+    ['the app’s own page', new Response('<!doctype html>')],
+  ])('answered, with no pack, when it sends %s', async (_, response) => {
+    vi.stubGlobal('fetch', async () => response)
+    const { checkOffered, previews } = await start()
+    await checkOffered()
+    expect(previews.offered).toBeNull()
+    expect(previews.server).toBe('answered')
+  })
+})

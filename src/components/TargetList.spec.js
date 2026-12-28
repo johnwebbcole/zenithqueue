@@ -70,7 +70,7 @@ const pack = /** @type {import('../core/pack.js').Pack} */ (
 
 test('shows an empty frame for each target without a pack', () => {
   const body = text()
-  expect(body).toContain('Preview not saved')
+  expect(body).toContain('No preview')
   expect(body).not.toContain('Survey data')
   expect(body).not.toContain('Picture credits')
 })
@@ -92,10 +92,14 @@ test('says when the saved pack has no picture for a target', () => {
   expect(text({ pack })).toContain('No preview')
 })
 
-test('says when a picture isn’t on this device yet, and owes no credit for it', () => {
+test('labels and credits a picture that isn’t saved, since it is shown from the network', () => {
   const body = text({ pack })
-  expect(body).toContain('Preview not saved')
-  expect(body).not.toContain('Maps by nobody.')
+  expect(body).toContain('Survey data · Made-up narrowband survey · CC BY-NC-SA 4.0')
+  expect(body).toContain('Maps by nobody.')
+})
+
+test('says there is no connection where there is no pack to go by', () => {
+  expect(text({ server: 'unreachable' })).toContain('No connection, and this picture isn’t saved on this device.')
 })
 
 test('narrows the list and says how many are left', () => {

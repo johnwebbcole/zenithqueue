@@ -3,10 +3,13 @@ import {
   gearPreview,
   coversTurns,
   creditsFor,
+  emptyText,
   missingFiles,
   packUpdate,
+  pictureFrom,
   pictureSize,
   previewFor,
+  shownPack,
   sizeText,
   toPack,
   withSignals,
@@ -248,5 +251,61 @@ describe('previews for your own gear', () => {
     const bare = { ...pack, images: { 'images/long.webp': image(undefined), 'images/short.webp': image(undefined) } }
     const [width, height] = frameArcmin(f4)
     expect(gearPreview(bare, 'a', scope(900), lExtreme)?.image.covers).toEqual([width, height])
+  })
+  it('borrows for your own scope with nothing saved', () => {
+    expect(gearPreview(pack, 'a', scope(900), lExtreme, new Map())).toMatchObject({
+      file: 'images/short.webp',
+      borrowed: true,
+    })
+  })
+
+  it('borrows a wider picture on this device over a narrower one that isn’t', () => {
+    // Both pictures hold a 3000 mm frame. A download that stopped left only the wider one.
+    const sizes = new Map([['images/short.webp', 1]])
+    expect(gearPreview(pack, 'a', scope(3000), lExtreme, sizes)?.file).toBe('images/short.webp')
+  })
+})
+
+describe('shownPack', () => {
+  const offered = { ...pack, sources: {} }
+
+  it('is the saved one where there is one', () => {
+    expect(shownPack(pack, offered)).toBe(pack)
+    expect(shownPack(pack, null)).toBe(pack)
+  })
+  it('is the offered one otherwise, and none without either', () => {
+    expect(shownPack(null, offered)).toBe(offered)
+    expect(shownPack(null, null)).toBeNull()
+  })
+})
+
+describe('pictureFrom', () => {
+  const preview = previewFor(pack, 'neb', 'f4', 'l-extreme')
+  const base = '/app/'
+
+  it('reads a picture on this device from it, never the network', () => {
+    expect(pictureFrom(preview, true, base)).toEqual({ file: 'images/neb-hoo.webp' })
+  })
+  it('gives the address of one that isn’t saved', () => {
+    expect(pictureFrom(preview, false, base)).toEqual({ url: '/app/previews/images/neb-hoo.webp' })
+  })
+  it('is nothing for a target with no picture', () => {
+    expect(pictureFrom(null, false, base)).toBeNull()
+  })
+})
+
+describe('emptyText', () => {
+  it('says the pack has no picture, when there is a pack', () => {
+    expect(emptyText(pack, 'answered')).toBe('No preview')
+    expect(emptyText(pack, 'unreachable')).toBe('No preview')
+  })
+  it('says there is no connection, when neither pack can be had', () => {
+    expect(emptyText(null, 'unreachable')).toBe('No connection, and this picture isn’t saved on this device.')
+  })
+  it('says nothing while still asking', () => {
+    expect(emptyText(null, 'asking')).toBe('')
+  })
+  it('says no preview for a copy of the app built without pictures', () => {
+    expect(emptyText(null, 'answered')).toBe('No preview')
   })
 })

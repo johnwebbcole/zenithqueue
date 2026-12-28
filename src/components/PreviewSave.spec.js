@@ -17,7 +17,7 @@ test('shows nothing where there are no pictures', () => {
 })
 
 test('gives the size before saving', () => {
-  expect(text({})).toContain('Save previews for offline (0.1 MB)')
+  expect(text({})).toContain('Save pictures for use without a connection (0.1 MB)')
 })
 
 test('counts what has arrived', () => {

@@ -1,7 +1,7 @@
 <script>
   import { NO_FILTERS, describeFilters, filterTargets, findByName } from '../core/gallery.js'
   import { wheelOf } from '../core/gear.js'
-  import { creditsFor, gearPreview } from '../core/pack.js'
+  import { creditsFor, emptyText, gearPreview } from '../core/pack.js'
   import { nightOf } from '../core/sky.js'
   import { MIN_WINDOW_MINUTES, clearTargets, clockTime } from '../core/tonight.js'
   import { targets } from '../previews.svelte.js'
@@ -18,12 +18,14 @@
    *   date: string,
    *   pack?: import('../core/pack.js').Pack | null,
    *   sizes?: ReadonlyMap<string, number>,
+   *   server?: import('../core/pack.js').ServerState,
    *   progress?: Record<string, import('../core/score.js').Progress>,
    *   chosen?: import('../core/gallery.js').GalleryFilters,
    *   onfilters?: (chosen: import('../core/gallery.js').GalleryFilters) => void,
    * }}
    *
-   * `pack` is the saved preview pack and `sizes` the images of it on this device.
+   * `pack` is the preview pack shown, `sizes` the images of it on this device, and `server` how the
+   * server answered for its own.
    */
   const {
     site,
@@ -33,6 +35,7 @@
     date,
     pack = null,
     sizes = new Map(),
+    server = 'answered',
     progress = {},
     chosen = NO_FILTERS,
     onfilters = () => {},
@@ -65,7 +68,7 @@
   })
   /** Enough to hold the one meant, without a search for "NGC" filling the screen. */
   const ELSEWHERE_SHOWN = 5
-  const shown = $derived(cards.flatMap(({ preview }) => (preview && sizes.has(preview.file) ? [preview.file] : [])))
+  const shown = $derived(cards.flatMap(({ preview }) => (preview ? [preview.file] : [])))
   const count = $derived(
     `${cards.length === rows.length ? '' : `${cards.length} of `}${rows.length} ${rows.length === 1 ? 'target' : 'targets'}`,
   )
@@ -105,7 +108,7 @@
           {preview}
           {source}
           saved={!!preview && sizes.has(preview.file)}
-          lacking={!!pack && !preview}
+          missing={emptyText(pack, server)}
         />
       {/each}
     </ul>

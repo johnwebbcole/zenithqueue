@@ -15,7 +15,7 @@ Do this first, then set your site and tree line **inside the installed app**. On
    - **Computer:** use the install button in the address bar, if your browser has one.
 3. Open it from the new icon, still with a connection. It opens full screen.
 4. Open **Horizon**. Wait for **Ready to use offline** under the title.
-5. Open **Targets** and [save the pictures](targets.md#save-the-pictures). They are saved separately, only when you ask.
+5. Open **Targets** and [save the pictures](targets.md#save-the-pictures). Tap **Save pictures for use without a connection**. They are saved separately, only when you ask: pictures you have only looked at aren't kept.
 
 To check before you rely on it, turn on airplane mode, close the app, open it again and visit each screen.
 

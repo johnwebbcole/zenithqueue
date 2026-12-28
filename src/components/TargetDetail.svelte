@@ -21,6 +21,7 @@
    *   date: string,
    *   pack?: import('../core/pack.js').Pack | null,
    *   sizes?: ReadonlyMap<string, number>,
+   *   server?: import('../core/pack.js').ServerState,
    *   chosen?: number,
    *   onangle?: (angle: number | null) => void,
    *   byFilter?: Record<string, number>,
@@ -31,8 +32,23 @@
    *
    * `pack` to `onangle` are passed to `TargetFraming`, and the rest to `CollectedHours`.
    */
-  const { id, site, trees, rig, filters, date, pack = null, sizes, chosen, onangle, byFilter, imported, goal, ongoal } =
-    $props()
+  const {
+    id,
+    site,
+    trees,
+    rig,
+    filters,
+    date,
+    pack = null,
+    sizes,
+    server,
+    chosen,
+    onangle,
+    byFilter,
+    imported,
+    goal,
+    ongoal,
+  } = $props()
 
   const target = $derived(targets().find((t) => t.id === id))
   const night = $derived(date ? nightOf(date, site) : null)
@@ -98,7 +114,7 @@
     {/if}
   {/if}
   {#key `${target.id} ${rig.id}`}
-    <TargetFraming {target} {rig} {filters} {pack} {sizes} {chosen} {onangle}>
+    <TargetFraming {target} {rig} {filters} {pack} {sizes} {server} {chosen} {onangle}>
       {#if months}<MonthStrip {months} current={month} />{/if}
     </TargetFraming>
   {/key}
