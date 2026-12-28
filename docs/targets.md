@@ -2,7 +2,7 @@
 
 The **Targets** screen shows what is worth shooting on one night from your site, as pictures in your scope's frame: everything that stays clear of your trees and the moon for at least 90 minutes in one stretch, best first.
 
-![On a phone, the Targets tab opens a list of targets. Tapping Save previews for offline fills each one with a picture, here a made-up one. Tapping the first score shows its five parts, and typing m31 in the Name box leaves the Andromeda Galaxy.](media/targets.gif)
+![On a phone, the Targets tab opens a list of targets, each with a picture, here a made-up one. Tapping Save pictures for use without a connection keeps them on the phone. Tapping the first score shows its five parts, and typing m31 in the Name box leaves the Andromeda Galaxy.](media/targets.gif)
 
 Set your site and import your tree line first, on [Horizon and gear](horizon-and-gear.md). Until you do, the screen says which is missing and links there.
 
@@ -16,11 +16,15 @@ For example, for downtown Chicago, pick January 8, 2027: the line above the list
 
 ## Save the pictures
 
+With a connection, the pictures show as you browse, each one fetched as it comes near the screen. Browsing doesn't save them for later, so save them before going where there is no signal.
+
 1. With a connection, open **Targets**.
-2. Tap **Save previews for offline**. The button says how much it will download, about 116 MB.
+2. Tap **Save pictures for use without a connection**. The button says how much it will download, about 116 MB.
 3. Wait for **Saved: the previews work offline.** You can use other screens meanwhile, but keep the app open.
 
-If it says **The download stopped**, tap **Try again**: it fetches only what is missing. Until a picture is saved, an empty frame of the right shape says **Preview not saved**. If there is no **Save** button and no picture, this copy of the app was built without pictures, which [the preview maker](../tools/previews/README.md) makes.
+If it says **The download stopped**, tap **Try again**: it fetches only what is missing.
+
+Without a connection, a picture that isn't saved leaves an empty frame saying **No connection, and this picture isn’t saved on this device.** **This picture couldn’t be fetched** means the server didn't send it, so reload later. **No preview** means there is no picture of that target for this scope and filter. If every frame says **No preview** and there is no **Save** button, this copy of the app was built without pictures, which [the preview maker](../tools/previews/README.md) makes.
 
 Saving also gives the app the brightness measured for each target, which changes [scores](#see-what-makes-the-score) and which filter suits it, on every screen.
 
@@ -124,11 +128,11 @@ Under the chart, **Framing** shows the target in the frame of the scope you are 
 - The angle you set is saved for that target and scope, goes into your [backup](horizon-and-gear.md#back-up-and-restore), and is listed on the [checklist](tonight.md#copy-a-plan-to-the-asiair). **Forget it** goes back to the suggested angle.
 - Match the camera to the angle after the first plate solve.
 
-The picture reaches far enough past the frame to fill it at any angle. To see pictures, [save them](#save-the-pictures) first. If it says **The picture covers only the frame at 0°**, the corners of a turned frame can fall on black: your saved pictures are older ones, so [save them again](#save-the-pictures).
+The picture reaches far enough past the frame to fill it at any angle. To see it without a connection, [save the pictures](#save-the-pictures) first. If it says **The picture covers only the frame at 0°**, the corners of a turned frame can fall on black: your saved pictures are older ones, so [save them again](#save-the-pictures).
 
 For example, from downtown Chicago choose the FLT 91 on **Targets** and open the Andromeda Galaxy: the frame starts at 125°, along the galaxy.
 
-**See others' images on AstroBin** searches AstroBin for the target's name and the chosen filter. It opens in the browser and needs a connection. Everything else on the page works offline.
+**See others' images on AstroBin** searches AstroBin for the target's name and the chosen filter. It opens in the browser and needs a connection. Everything else on the page works offline, with the pictures [saved](#save-the-pictures).
 
 ## Keep your own images beside it
 

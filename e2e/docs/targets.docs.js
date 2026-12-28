@@ -38,8 +38,8 @@ test('targets', async ({ page }) => {
   await record(page, 'targets', async () => {
     await click(page, link)
     await caption(page, 'Clear of trees and moon, best first')
-    await click(page, page.getByRole('button', { name: /^Save previews/ }))
-    await caption(page, 'Save pictures for offline')
+    await click(page, page.getByRole('button', { name: /^Save pictures/ }))
+    await caption(page, 'Save them for use without a connection')
     // Far enough that the caption covers none of the parts.
     await page.mouse.wheel(0, 340)
     await click(page, page.getByRole('button', { name: /^Score/ }).first())

@@ -2,7 +2,7 @@
   import { astrobinSearch } from '../core/astrobin.js'
   import { frameCorners, normalizeAngle, suggestedAngle } from '../core/framing.js'
   import { frameArcmin, wheelOf } from '../core/gear.js'
-  import { coversTurns, creditsFor, gearPreview } from '../core/pack.js'
+  import { coversTurns, creditsFor, emptyText, gearPreview } from '../core/pack.js'
   import { bestFilter } from '../core/score.js'
   import ImageCredits from './ImageCredits.svelte'
   import OwnImages from './OwnImages.svelte'
@@ -17,16 +17,28 @@
    *   filters: import('../core/gear.js').Filter[],
    *   pack?: import('../core/pack.js').Pack | null,
    *   sizes?: ReadonlyMap<string, number>,
+   *   server?: import('../core/pack.js').ServerState,
    *   chosen?: number,
    *   onangle?: (angle: number | null) => void,
    *   children?: import('svelte').Snippet,
    * }}
    *
-   * `pack` is the saved preview pack and `sizes` the images of it on this device. `chosen` is the
+   * `pack` is the preview pack shown, `sizes` the images of it on this device, and `server` how the
+   * server answered for its own. `chosen` is the
    * camera angle saved for this target and scope, and `onangle` saves one, or null to forget it.
    * `children` goes between the framing and the picture credits.
    */
-  const { target, rig, filters, pack = null, sizes = new Map(), chosen, onangle = () => {}, children } = $props()
+  const {
+    target,
+    rig,
+    filters,
+    pack = null,
+    sizes = new Map(),
+    server = 'answered',
+    chosen,
+    onangle = () => {},
+    children,
+  } = $props()
 
   const uid = $props.id()
   const name = $derived(target.names[0] ?? target.id)
@@ -93,7 +105,7 @@
     <PreviewPicture
       {preview}
       {saved}
-      lacking={!!pack && !preview}
+      missing={emptyText(pack, server)}
       {source}
       {frame}
       alt="{name} as framed by the {rig.name}"
@@ -101,7 +113,7 @@
     />
     <p class="muted">
       North is up and east is left. The mark is the top of the frame.
-      {#if saved && !coversTurns(preview?.image.covers, frame)}
+      {#if preview && !coversTurns(preview?.image.covers, frame)}
         {preview?.borrowed ? 'The picture doesn’t reach every angle of the frame.' : 'The picture covers only the frame at 0°.'}
       {/if}
     </p>
@@ -162,7 +174,7 @@
 
 {@render children?.()}
 
-{#if pack && saved && preview}<ImageCredits credits={creditsFor(pack, [preview.file])} />{/if}
+{#if pack && preview}<ImageCredits credits={creditsFor(pack, [preview.file])} />{/if}
 
 <style>
   .framing {

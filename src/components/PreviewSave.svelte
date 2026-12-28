@@ -38,7 +38,7 @@
         <p class="error">The download stopped. What arrived is kept. Check the connection and the free space, then try again.</p>
       {/if}
       <button class="button" type="button" onclick={onsave}>
-        {status === 'failed' ? 'Try again' : 'Save previews for offline'}{size}
+        {status === 'failed' ? 'Try again' : 'Save pictures for use without a connection'}{size}
       </button>
     {/if}
   </div>

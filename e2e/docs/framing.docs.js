@@ -33,7 +33,7 @@ test('framing', async ({ page }) => {
   }, settings)
   await examplePreviews(page)
   await page.goto('/#targets')
-  await page.getByRole('button', { name: /^Save previews/ }).click()
+  await page.getByRole('button', { name: /^Save pictures/ }).click()
   await expect(page.getByText('Saved: the previews work offline.')).toBeVisible()
   await page.goto('/#targets/m31')
   await expect(page.locator('.frame img')).toBeAttached()

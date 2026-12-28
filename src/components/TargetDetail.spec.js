@@ -86,9 +86,16 @@ test('frames it through the filter that suits it, with the gallery’s labels an
   expect(body).toContain('Picture credits')
 })
 
-test('says when the picture isn’t saved, or the pack has none', () => {
-  expect(text({ id: 'm76' })).toContain('Preview not saved')
+test('labels and credits a picture that isn’t saved', () => {
+  const body = saved({ sizes: new Map() })
+  expect(body).toContain('Survey data, broadband image · Made-up pictures · MIT')
+  expect(body).toContain('Picture credits')
+})
+
+test('says when the pack has no picture, or there is no connection to get one', () => {
   expect(saved({ id: 'm81' })).toContain('No preview')
+  const offline = saved({ pack: null, sizes: new Map(), server: 'unreachable' })
+  expect(offline).toContain('No connection, and this picture isn’t saved on this device.')
 })
 
 test('starts at the angle saved, and can forget it', () => {

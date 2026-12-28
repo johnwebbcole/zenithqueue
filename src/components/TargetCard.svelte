@@ -15,11 +15,11 @@
    *   tz: string,
    *   preview: ReturnType<typeof import('../core/pack.js').previewFor>,
    *   saved: boolean,
-   *   lacking: boolean,
+   *   missing: string,
    *   source: string,
    * }}
    */
-  const { row, rig, night, tz, preview, saved, lacking, source } = $props()
+  const { row, rig, night, tz, preview, saved, missing, source } = $props()
 
   const uid = $props.id()
   let open = $state(false)
@@ -30,7 +30,7 @@
   <PreviewPicture
     {preview}
     {saved}
-    {lacking}
+    {missing}
     {source}
     frame={frameArcmin(rig)}
     alt="{name} as framed by the {rig.name}"

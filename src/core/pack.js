@@ -37,6 +37,7 @@ import { frameArcmin } from './gear.js'
  */
 /** @typedef {[name: string, bytes: number | undefined]} PackFile */
 /** @typedef {{ name: string, credit: string, license: string, url?: string, licenseUrl?: string }} Credit */
+/** How the server has answered for its pack. @typedef {'asking' | 'answered' | 'unreachable'} ServerState */
 
 /** An image lies directly in the pack's images folder, so a pack can't name anything else. */
 const IMAGE_NAME = /^images\/[\w+-][\w.+-]*$/
@@ -78,6 +79,39 @@ export function previewFor(pack, targetId, rigId, filterId, sizes) {
   return target?.fallback ? { file, image, fallback: target.fallback } : { file, image }
 }
 
+/**
+ * @param {Pack | null} saved  this device's pack
+ * @param {Pack | null} offered  the server's
+ * @returns {Pack | null} the one that says which picture to show, and whom to credit
+ */
+export function shownPack(saved, offered) {
+  return saved ?? offered
+}
+
+/**
+ * Where to get a picture. One on this device is never fetched (D-9).
+ * @param {Preview | null} preview
+ * @param {boolean} saved  whether it is on this device
+ * @param {string} base  where the app is served from, ending in a slash
+ * @returns {{ file: string } | { url: string } | null} `file` to read from this device, `url` to
+ *   fetch, and null when there is no picture
+ */
+export function pictureFrom(preview, saved, base) {
+  if (!preview) return null
+  return saved ? { file: preview.file } : { url: `${base}previews/${preview.file}` }
+}
+
+/**
+ * What an empty frame says when there is no picture to get.
+ * @param {Pack | null} pack  the one shown
+ * @param {ServerState} server
+ * @returns {string} nothing while the server is still being asked
+ */
+export function emptyText(pack, server) {
+  if (pack || server === 'answered') return 'No preview'
+  return server === 'asking' ? '' : 'No connection, and this picture isn’t saved on this device.'
+}
+
 /** Far less than a pixel of any picture. */
 const SAME_ARCMIN = 0.01
 
@@ -88,7 +122,7 @@ const sameLight = (/** @type {Band[]} */ a, /** @type {Band[]} */ b) =>
 /**
  * The picture to show a target with, for any scope and filter. The pack's pictures were made for the
  * example gear, keyed by its ids, so your own gear borrows one: by the light a filter passes, and by
- * the narrowest picture that holds the whole frame.
+ * the narrowest picture that holds the whole frame, one on this device before one that isn't.
  * @param {Pack | null} pack
  * @param {string} targetId
  * @param {Rig} rig
@@ -120,13 +154,17 @@ export function gearPreview(pack, targetId, rig, filter, sizes) {
   /** @type {Preview | null} */
   let narrowest = null
   let least = Infinity
+  let onDevice = false
   for (const example of RIGS) {
     for (const id of stands) {
       const preview = previewFor(pack, targetId, example.id, id, sizes)
       if (!preview) continue
       const covers = preview.image.covers ?? frameArcmin(example)
       const area = covers[0] * covers[1]
-      if (!holds(covers) || area >= least) continue
+      if (!holds(covers)) continue
+      const here = !!sizes?.has(preview.file)
+      if (here === onDevice ? area >= least : onDevice) continue
+      onDevice = here
       least = area
       narrowest = { ...preview, image: { ...preview.image, covers }, borrowed: true }
     }
