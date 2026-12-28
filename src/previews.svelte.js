@@ -2,7 +2,9 @@
 import { SvelteMap } from 'svelte/reactivity'
 import { downloadFiles } from './core/download.js'
 import { missingFiles, packUpdate, toPack, withSignals } from './core/pack.js'
+import { failureOf, NotStored } from './core/saveFailure.js'
 import { TARGETS } from './data/targets.js'
+import { askToKeepData } from './keeping.svelte.js'
 import { imageSizes, readPack, removeImage, writeImage, writePack } from './packStore.js'
 
 /** @typedef {import('./core/pack.js').Pack} Pack */
@@ -22,6 +24,8 @@ class Previews {
   sizes = /** @type {SvelteMap<string, number>} */ (new SvelteMap())
   /** @type {'idle' | 'saving' | 'failed'} */
   status = $state('idle')
+  /** What stopped the last save, when it failed. @type {import('./core/saveFailure.js').Failure} */
+  failure = $state('connection')
 }
 
 export const previews = new Previews()
@@ -95,18 +99,30 @@ async function readSaved() {
 }
 
 /**
+ * @template T
+ * @param {Promise<T>} work  something done with this device's storage
+ * @returns {Promise<T>}
+ */
+const stored = (work) =>
+  work.catch((error) => {
+    throw new NotStored(error)
+  })
+
+/**
  * Save every image not yet on this device. What has arrived stays if it fails.
  * @returns {Promise<void>}
  */
 export async function savePreviews() {
   if (previews.status === 'saving') return
   previews.status = 'saving'
+  // Not waited for: a browser that asks the person mustn't hold up the save.
+  askToKeepData()
   try {
     await checkOffered()
     const pack = previews.offered
     if (!pack) throw new Error('The previews can’t be reached')
     // First, so that the pictures already here can be shown and scored.
-    await writePack(pack)
+    await stored(writePack(pack))
     previews.saved = pack
     await downloadFiles(missingFiles(pack, previews.sizes), {
       fetchFile: async (name) => {
@@ -114,16 +130,17 @@ export async function savePreviews() {
         if (!response.ok) throw new Error(`${name}: ${response.status}`)
         return response.blob()
       },
-      put: writeImage,
+      put: (name, blob) => stored(writeImage(name, blob)),
       onfile: (name, blob) => previews.sizes.set(name, blob.size),
     })
     for (const name of [...previews.sizes.keys()]) {
       if (name in pack.images) continue
-      await removeImage(name)
+      await stored(removeImage(name))
       previews.sizes.delete(name)
     }
     previews.status = 'idle'
-  } catch {
+  } catch (error) {
+    previews.failure = failureOf(error)
     previews.status = 'failed'
   }
 }

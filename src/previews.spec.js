@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { examplePack } from './core/fixtures/pack.js'
-import { imageSizes, readPack, writePack } from './packStore.js'
+import { askToKeep } from './platform/persist.js'
+import { imageSizes, readPack, writeImage, writePack } from './packStore.js'
 
+vi.mock('./platform/persist.js', () => ({ askToKeep: vi.fn(), isKept: vi.fn() }))
 vi.mock('./packStore.js', () => ({
   imageSizes: vi.fn(),
   readPack: vi.fn(),
@@ -93,5 +95,54 @@ describe('what the server answered', () => {
     await checkOffered()
     expect(previews.offered).toBeNull()
     expect(previews.server).toBe('answered')
+  })
+})
+
+describe('savePreviews', () => {
+  /** The pack from the server, and each of its images whole. */
+  const serveAll = () =>
+    vi.stubGlobal('fetch', async (/** @type {string} */ url) => {
+      const bytes = Object.entries(examplePack.images).find(([name]) => url.endsWith(name))?.[1].bytes
+      if (bytes === undefined) return new Response(JSON.stringify(examplePack))
+      return new Response(new Blob([new Uint8Array(bytes)], { type: 'image/webp' }))
+    })
+
+  beforeEach(() => {
+    vi.mocked(imageSizes).mockResolvedValue(new Map())
+    vi.mocked(writePack).mockResolvedValue(undefined)
+    vi.mocked(writeImage).mockResolvedValue(undefined)
+    serveAll()
+  })
+
+  const save = async () => {
+    const { savePreviews, previews } = await start()
+    await savePreviews()
+    return previews
+  }
+
+  it('asks the browser to keep the data as it starts', async () => {
+    const previews = await save()
+    expect(previews.status).toBe('idle')
+    expect(askToKeep).toHaveBeenCalledOnce()
+  })
+  it('says the connection stopped it', async () => {
+    vi.stubGlobal('fetch', async () => {
+      throw new TypeError('offline')
+    })
+    const previews = await save()
+    expect([previews.status, previews.failure]).toEqual(['failed', 'connection'])
+  })
+  it.each([
+    ['full', 'QuotaExceededError'],
+    ['refused', 'UnknownError'],
+  ])('says storage is %s when an image can’t be written', async (failure, name) => {
+    vi.mocked(writeImage).mockRejectedValue(new DOMException('', name))
+    const previews = await save()
+    expect([previews.status, previews.failure]).toEqual(['failed', failure])
+  })
+  it('says storage is refused when pack.json can’t be written', async () => {
+    vi.mocked(writePack).mockRejectedValue(new DOMException('', 'InvalidStateError'))
+    const previews = await save()
+    expect([previews.status, previews.failure]).toEqual(['failed', 'refused'])
   })
 })

@@ -19,6 +19,19 @@ Do this first, then set your site and tree line **inside the installed app**. On
 
 To check before you rely on it, turn on airplane mode, close the app, open it again and visit each screen.
 
+## Keep what you saved
+
+A browser can clear what a website saved: your site, tree lines, pictures and your own images. Safari can do it after seven days without a visit, unless the app is on your home screen.
+
+ZenithQueue asks the browser to keep it when you save a site, and when you start saving pictures. Some browsers, such as Firefox, ask you. Under **Site** on **Horizon**, it then says which it is:
+
+| It says | What to do |
+| --- | --- |
+| **This browser has agreed to keep your settings and saved pictures** | Nothing more. |
+| **This browser hasn’t agreed to keep your settings and saved pictures** | [Add the app to your home screen](#add-it-to-your-home-screen). |
+
+It says nothing in a browser that can't tell. Either way, [export a backup](horizon-and-gear.md#back-up-and-restore): it is the copy that survives a lost or cleared device. It holds your settings, not pictures.
+
 ## Update it
 
 When a newer version has been saved, **An update is ready** appears with a **Reload** button. Choose it when it suits you. Your settings stay. The app never reloads by itself, and the offer is hidden on **Next up**.

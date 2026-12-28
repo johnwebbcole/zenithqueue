@@ -40,6 +40,7 @@
     saved={previews.saved}
     sizes={previews.sizes}
     status={previews.status}
+    failure={previews.failure}
     onsave={savePreviews}
   />
   <TargetList

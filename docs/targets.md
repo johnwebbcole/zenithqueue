@@ -22,7 +22,15 @@ With a connection, the pictures show as you browse, each one fetched as it comes
 2. Tap **Save pictures for use without a connection**. The button says how much it will download, about 116 MB.
 3. Wait for **Saved: the previews work offline.** You can use other screens meanwhile, but keep the app open.
 
-If it says **The download stopped**, tap **Try again**: it fetches only what is missing.
+If it stops, what it says tells you what to do. Then tap **Try again**: it fetches only what is missing.
+
+| It says | What to do |
+| --- | --- |
+| **The download stopped** … **Check the connection** | The connection was lost, or a file didn't arrive whole. Try again with a better one. |
+| **There is no more room on this device for the pictures** | Free some space on the device. |
+| **This browser wouldn’t store the pictures** | A private window can do this. Use an ordinary window, or [add the app to your home screen](offline.md#add-it-to-your-home-screen). Pictures still show while you have a connection. |
+
+Saving also asks the browser to [keep your data](offline.md#keep-what-you-saved).
 
 Without a connection, a picture that isn't saved leaves an empty frame saying **No connection, and this picture isn’t saved on this device.** **This picture couldn’t be fetched** means the server didn't send it, so reload later. **No preview** means there is no picture of that target for this scope and filter. If every frame says **No preview** and there is no **Save** button, this copy of the app was built without pictures, which [the preview maker](../tools/previews/README.md) makes.
 
@@ -138,7 +146,7 @@ For example, from downtown Chicago choose the FLT 91 on **Targets** and open the
 
 Tap **Add your image** and pick a finished picture of the target, such as a JPEG or PNG. A copy no more than 1,600 pixels on its long side is kept on this device. **Remove**, then **Remove again to confirm**, deletes that copy.
 
-Backups don't hold these images, so keep your originals. Clearing the browser's data removes them. If it says **That file isn't an image this browser can read**, save it as a JPEG or PNG first.
+Backups don't hold these images, so keep your originals. Clearing the browser's data removes them, and a browser can [clear it on its own](offline.md#keep-what-you-saved). If it says **There is no more room on this device for the image**, free some space. If it says **This browser wouldn’t store the image**, use an ordinary window rather than a private one, or add the app to your home screen. If it says **That file isn't an image this browser can read**, save it as a JPEG or PNG first.
 
 ## Pick a month
 

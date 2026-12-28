@@ -5,6 +5,7 @@
   import HorizonChart from '../components/HorizonChart.svelte'
   import HorizonEditor from '../components/HorizonEditor.svelte'
   import ImportHours from '../components/ImportHours.svelte'
+  import KeptData from '../components/KeptData.svelte'
   import MeasuredTimes from '../components/MeasuredTimes.svelte'
   import MaskList from '../components/MaskList.svelte'
   import ScopeList from '../components/ScopeList.svelte'
@@ -28,6 +29,7 @@
     replaceMask,
     unusedName,
   } from '../core/settings.js'
+  import { askToKeepData, keeping, lookKept } from '../keeping.svelte.js'
   import { offline } from '../offline.svelte.js'
   import { targets } from '../previews.svelte.js'
   import {
@@ -44,6 +46,9 @@
   } from '../state.svelte.js'
 
   let error = $state('')
+  $effect(() => {
+    lookKept()
+  })
   /** What the last file imported was read as. */
   let read = $state('')
   /** An imported mask whose name is taken, until the person says what to do. @type {{ name: string, points: import('../core/horizon.js').HorizonPoint[] } | null} */
@@ -168,7 +173,14 @@
 
 <section>
   <h2>Site</h2>
-  <SiteForm site={settings.site} onsave={(site) => (settings.site = site)} />
+  <SiteForm
+    site={settings.site}
+    onsave={(site) => {
+      settings.site = site
+      askToKeepData()
+    }}
+  />
+  <KeptData kept={keeping.kept} />
 </section>
 
 <section>

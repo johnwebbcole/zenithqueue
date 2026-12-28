@@ -8,12 +8,21 @@
    *   saved: import('../core/pack.js').Pack | null,
    *   sizes: ReadonlyMap<string, number>,
    *   status: 'idle' | 'saving' | 'failed',
+   *   failure: import('../core/saveFailure.js').Failure,
    *   onsave: () => void,
    * }}
    *
    * `offered` is the server's pack, `saved` this device's, and `sizes` the images already here.
+   * `failure` is what stopped the save, when `status` is failed.
    */
-  const { offered, saved, sizes, status, onsave } = $props()
+  const { offered, saved, sizes, status, failure, onsave } = $props()
+
+  const FAILED = {
+    connection: 'The download stopped. What arrived is kept. Check the connection, then try again.',
+    full: 'There is no more room on this device for the pictures. What arrived is kept. Free some space, then try again.',
+    refused:
+      'This browser wouldn’t store the pictures. A private window can do that: use an ordinary window, or add the app to your home screen. Pictures still show while you have a connection.',
+  }
 
   const pack = $derived(offered ?? saved)
   const total = $derived(pack ? Object.keys(pack.images).length : 0)
@@ -35,7 +44,7 @@
       <p class="muted">Saved: the previews work offline.</p>
     {:else}
       {#if status === 'failed'}
-        <p class="error">The download stopped. What arrived is kept. Check the connection and the free space, then try again.</p>
+        <p class="error">{FAILED[failure]}</p>
       {/if}
       <button class="button" type="button" onclick={onsave}>
         {status === 'failed' ? 'Try again' : 'Save pictures for use without a connection'}{size}
