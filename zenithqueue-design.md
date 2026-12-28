@@ -62,11 +62,11 @@ The survivors are scored out of 100. These weights are starting points to tune a
 | --- | --- | --- |
 | Clear time tonight | 30 | 4 hours or more |
 | Fit in the frame | 25 | the target spans 25% to 80% of the frame’s short side |
-| Signal in the filter | 25 | bright in both of the filter’s lines |
+| Signal in the filter | 25 | bright in both of the filter’s lines, judged by the target’s bright parts and not its average |
 | Altitude | 10 | average above 60° |
 | Unfinished project | 10 | hours collected are under your goal |
 
-Small targets such as M97 fill only about 14% of the f/10 frame but still span over 500 pixels. They keep most of their framing points as long as they span 250 pixels. Targets larger than the frame are marked as mosaics instead of hidden.
+Small targets such as M97 fill only about 14% of the f/10 frame but still span over 500 pixels. They keep most of their framing points as long as they span 250 pixels. That applies only to a scope whose pixels are finer than 1 arcsecond, such as the f/10. On the f/4 scope, a target that fills little of the frame loses points for it, so the wide scope gets the wide targets. Targets larger than the frame are marked as mosaics instead of hidden.
 
 ### Switching when the trees win
 
@@ -287,7 +287,7 @@ Other people’s setups also change the design:
 - **Gear:** every scope, camera and filter comes from an editable profile. Yours ship as an example, not as the only choice.
 - **Horizon:** many users won’t have Observer Pro, so the phone trace and the other import formats become part of the release.
 - **Sky:** the narrowband survey stops at −16° declination. Southern users would see mostly broadband previews, so say that up front.
-- **Privacy:** site location and tree lines stay on the device. Keep your own coordinates out of the public repository.
+- **Privacy:** site location and tree lines stay on the device. The one exception is the cloud forecast, which is off until you turn it on. It sends a public weather service your position rounded to 0.1°, about 10 km. Keep your own coordinates out of the public repository.
 - **Names:** say it works with ASIAIR and Observer Pro, and that neither company made or endorses it.
 
 ## Build plan
@@ -347,14 +347,14 @@ This register is the authority on what is settled. The sections above explain th
 | D-7 | Replaced by D-38 | Architecture |
 | D-8 | Replaced by D-39 | Dual-band filter previews |
 | D-9 | There is no server and no account. Everything needed at the scope is on the device and works offline. | Architecture |
-| D-10 | Site location and tree lines stay on the device. They never go in the repository, issues or pull requests. | Releasing it |
+| D-10 | Replaced by D-40 | Releasing it |
 | D-11 | Five screens cover the job: Tonight, Targets, Target detail, Next up, and Horizon and gear. | A night with the app |
 | D-12 | Dark means the sun is more than 18° below the horizon. | How targets are chosen |
 | D-13 | Clear means at least 2° above the tree line and above the scope's minimum altitude, which starts at 30° and can be raised, such as to 40° for f/10 in poor seeing. | How targets are chosen |
 | D-14 | Checks run in 5-minute steps. A target is listed only with at least 90 clear minutes in one stretch. | How targets are chosen |
 | D-15 | Broadband needs the moon down. Dual-band needs it at least 40° away when it is more than half lit. | How targets are chosen |
-| D-16 | Scores are out of 100: clear time 30, frame fit 25, filter signal 25, altitude 10, unfinished project 10. Full marks are as in the design's table. The weights are starting points, kept in one place for tuning. | How targets are chosen |
-| D-17 | Small targets keep most framing points if they span 250 pixels. Targets larger than the frame are marked as mosaics, not hidden. | How targets are chosen |
+| D-16 | Replaced by D-41 | How targets are chosen |
+| D-17 | Replaced by D-42 | How targets are chosen |
 | D-18 | The planner looks at the whole night, using dynamic programming over 5-minute steps to get the most score-weighted minutes. It never just takes the best target now. | Switching when the trees win |
 | D-19 | Each target gets at least 90 minutes, and each target switch costs 10. Filter changes are cheap and unlimited, so each target gets the filter that suits it best. | Switching when the trees win |
 | D-20 | A target can have two windows in one night. | Switching when the trees win |
@@ -377,6 +377,9 @@ This register is the authority on what is settled. The sections above explain th
 | D-37 | The app is an installable web app, and the same code is wrapped with Tauri for iPhone, iPad, Android, Mac and Windows. A test of the camera and compass on real phones must pass before the native apps are built. Sky math uses Astronomy Engine, the preview maker is Python with Astropy, and collected hours come from a Mac script that writes one small file. | Architecture |
 | D-38 | Source is JavaScript and Svelte 5, strongly typed with JSDoc. Calculations live in `src/core/`, with no Svelte or DOM. This replaced Vue, because the owner wants experience with Svelte. | Architecture |
 | D-39 | The filter wheel holds, in slot order: a dark filter, Optolong L-Pro, Optolong L-eXtreme, Antlia ALP-T 5 nm SII & Hb, and Askar ColourMagic D2. This replaced a list that had the L-Ultimate and no dark filter. | Dual-band filter previews |
+| D-40 | Site location and tree lines stay on the device. They never go in the repository, issues or pull requests. The one exception is the cloud forecast: it is off until the user turns it on, and then the browser sends a public weather service the site's latitude and longitude rounded to 0.1°, about 10 km, and nothing else about the site. This replaced a rule with no exception. | Releasing it |
+| D-41 | Scores are out of 100: clear time 30, frame fit 25, filter signal 25, altitude 10, unfinished project 10. Full marks are as in the design's table. A large nebula's signal is judged by its bright parts, so a low average over its whole outline doesn't mark it down. The weights are starting points, kept in one place for tuning. | How targets are chosen |
+| D-42 | Small targets keep most framing points if they span 250 pixels, but only on a scope whose pixels are finer than 1 arcsecond. On a wider one they lose points as they fill less of the frame. Targets larger than the frame are marked as mosaics, not hidden. | How targets are chosen |
 
 ### Open questions
 
