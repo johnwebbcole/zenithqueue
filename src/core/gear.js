@@ -216,6 +216,18 @@ export function pixelScale(rig) {
   return (ARCSEC_PER_RADIAN * rig.sensor.pixelUm) / 1000 / rig.focalMm
 }
 
+/** An image scale below this, in arcseconds per pixel, is fine: small targets fill enough pixels, and seeing shows. */
+export const FINE_SCALE_ARCSEC = 1
+
+/**
+ * Whether a scope's pixels are finer than 1 arcsecond (D-42, Q-7).
+ * @param {Rig} rig
+ * @returns {boolean}
+ */
+export function isFineScale(rig) {
+  return pixelScale(rig) < FINE_SCALE_ARCSEC
+}
+
 /**
  * Width and height of the frame in arcminutes.
  * @param {Rig} rig

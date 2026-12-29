@@ -4,7 +4,7 @@
  * and the moon has taken its time out. Seeing is added here, and the extra weight of a target that
  * is close to its goal.
  */
-import { pixelScale } from './gear.js'
+import { isFineScale, pixelScale } from './gear.js'
 
 /** @typedef {'steady' | 'average' | 'poor'} Seeing */
 /**
@@ -34,16 +34,14 @@ export const SEEING = ['steady', 'average', 'poor']
  * @type {Seeing} */
 export const DEFAULT_SEEING = 'average'
 
-/** How much a fine-scaled plan is worth in each kind of seeing (Q-7). */
+/** How much a plan is worth in each kind of seeing on a scope with a fine image scale (Q-7). */
 export const SEEING_FACTORS = { steady: 1, average: 0.9, poor: 0.6 }
-/** Seeing counts against image scales finer than this, in arcseconds per pixel (Q-7). */
-export const FINE_SCALE_ARCSEC = 1
 
 /** A target with this share of its goal collected, and not all of it, is nearly finished. */
 export const NEARLY_FINISHED_SHARE = 0.75
 /**
  * The extra weight of time spent on a nearly finished target, as a share of what that time is worth.
- * It comes on top of the score's points for an unfinished project, not in place of them (D-16).
+ * It comes on top of the score's points for an unfinished project, not in place of them (D-41).
  */
 export const FINISHING_BONUS = 0.25
 
@@ -59,7 +57,7 @@ function rank(plans, seeing, by = 'value', finishing = true) {
   const extra = by === 'value' ? 'extra' : 'moonlessExtra'
   const worth = (/** @type {PlanSummary} */ plan) =>
     (plan[by] + (finishing ? (plan[extra] ?? 0) : 0)) *
-    (pixelScale(plan.rig) < FINE_SCALE_ARCSEC ? SEEING_FACTORS[seeing] : 1)
+    (isFineScale(plan.rig) ? SEEING_FACTORS[seeing] : 1)
   return plans
     .filter((plan) => plan[by] > 0)
     .map((plan) => ({ plan, worth: worth(plan) }))

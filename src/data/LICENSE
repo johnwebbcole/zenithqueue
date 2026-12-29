@@ -33,5 +33,5 @@ It is measured from the Northern Sky Narrowband Survey, DR0.2, by Stefan
 Ziegenbalg, https://doi.org/10.3847/2515-5172/adfec7, which is calibrated with
 data from the Wisconsin H-Alpha Mapper (WHAM), and is under the same license:
 https://www.simg.de/nebulae3/dr0_2/
-Changed: the mean brightness inside each target was taken, above the sky around
-it, and scaled from 0 to 1.
+Changed: the brightness of the bright part of each target was taken, above the
+sky around it, and scaled from 0 to 1.

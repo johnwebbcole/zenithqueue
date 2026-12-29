@@ -52,7 +52,8 @@ test('next up', async ({ page }) => {
 })
 
 test('replan', async ({ page }) => {
-  await open(page, '2027-01-08T22:42:00-06:00')
+  // Late enough that the plan can't go back to the target it had.
+  await open(page, '2027-01-09T01:30:00-06:00')
   const other = page.getByRole('listitem').nth(1).getByRole('button')
   // Changing target has a movie of its own.
   await other.click()
