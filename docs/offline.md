@@ -38,6 +38,8 @@ When a newer version has been saved, **An update is ready** appears with a **Rel
 
 If you close the app completely instead, the new version may be there the next time you open it.
 
+To see which build you have, read the line beside **ZenithQueue** at the top, such as `v0.1.0 · a1b2c3d`: the version, then a code that changes with every build. If two devices show different codes, one of them hasn’t updated yet.
+
 ## If "Ready to use offline" doesn't appear
 
 - Check the connection, then close the app and open it again.
