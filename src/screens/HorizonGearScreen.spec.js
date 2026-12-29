@@ -49,9 +49,9 @@ describe('tracing with the phone', () => {
   test('is not offered on a laptop', () => {
     expect(found()).toBeUndefined()
   })
-  test('asks for a site first', () => {
+  test('asks for a site first, and still answers a tap', () => {
     support.touch = true
-    expect(found()).toContain('disabled')
+    expect(found()).not.toContain('disabled')
     expect(text()).toContain('Set your site first.')
   })
   test('is offered on a phone with a site', () => {
@@ -61,7 +61,7 @@ describe('tracing with the phone', () => {
   })
   test('says what is missing', () => {
     support.camera = false
-    expect(found()).toContain('disabled')
+    expect(found()).not.toContain('disabled')
     expect(text()).toContain('Tracing needs a camera')
     support.camera = true
   })

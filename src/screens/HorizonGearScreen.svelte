@@ -1,4 +1,5 @@
 <script>
+  import { flushSync } from 'svelte'
   import { exportSettings } from '../backup.svelte.js'
   import BackupSection from '../components/BackupSection.svelte'
   import FilterList from '../components/FilterList.svelte'
@@ -108,10 +109,29 @@
   }
 
   const support = traceSupport()
+  /** @type {SiteForm | undefined} */
+  let siteForm = $state()
+  /** @type {HTMLParagraphElement | undefined} */
+  let blockerLine = $state()
+  /** The button has been tapped on a device that can't trace. */
+  let refused = $state(false)
   const blocker = $derived(traceBlocker({ site: settings.site, support }))
   let tracing = $state(false)
 
   function trace() {
+    if (blocker?.kind === 'site') {
+      siteForm?.lead(
+        'Tracing needs your site, to correct the compass. Save it, then choose Trace with this phone. ' +
+          'Or restore a backup from another device, under Backup below, to bring its site and tree lines over.',
+      )
+      return
+    }
+    if (blocker) {
+      refused = true
+      flushSync()
+      blockerLine?.scrollIntoView({ block: 'nearest' })
+      return
+    }
     tracing = true
     read = ''
     error = ''
@@ -196,6 +216,7 @@
 <section>
   <h2>Site</h2>
   <SiteForm
+    bind:this={siteForm}
     site={settings.site}
     onsave={(site) => {
       settings.site = site
@@ -265,13 +286,18 @@
         <button
           type="button"
           class="button"
-          disabled={!!blocker}
           aria-describedby={blocker ? 'trace-blocker' : undefined}
           onclick={trace}>Trace with this phone</button
         >
       {/if}
     </div>
-    {#if support.touch && blocker}<p id="trace-blocker" class="muted">{blocker}</p>{/if}
+    {#if support.touch && blocker}
+      {#if refused && blocker.kind === 'device'}
+        <p id="trace-blocker" class="error refusal" role="alert" bind:this={blockerLine}>{blocker.reason}</p>
+      {:else}
+        <p id="trace-blocker" class="muted">{blocker.reason}</p>
+      {/if}
+    {/if}
     {#if read}<p role="status">{read}</p>{/if}
     <p class="muted">
       Reads Observer Pro, Stellarium, N.I.N.A. and Telescopius horizons. Observer Pro’s maker didn’t make or endorse
@@ -365,3 +391,9 @@
 />
 
 <p><a href="#credits">Credits and licenses</a></p>
+
+<style>
+  .refusal {
+    scroll-margin-bottom: max(8px, env(safe-area-inset-bottom));
+  }
+</style>
