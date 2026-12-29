@@ -9,6 +9,7 @@
   import KeptData from '../components/KeptData.svelte'
   import MeasuredTimes from '../components/MeasuredTimes.svelte'
   import MaskList from '../components/MaskList.svelte'
+  import SaveMask from '../components/SaveMask.svelte'
   import ScopeList from '../components/ScopeList.svelte'
   import SiteForm from '../components/SiteForm.svelte'
   import { hasSettings } from '../core/backup.js'
@@ -231,12 +232,17 @@
       />
       <HorizonChart points={mask.points} />
       {#if mask.compassNorth}<p class="muted">North from the compass</p>{/if}
-      <button
-        type="button"
-        class="button"
-        aria-label="Edit {mask.name}"
-        onclick={() => edit($state.snapshot(mask))}>Edit</button
-      >
+      <!-- A new one for each mask, so what was said about saving one doesn't stay under another. -->
+      {#key mask}
+        <SaveMask name={mask.name} points={mask.points}>
+          <button
+            type="button"
+            class="button"
+            aria-label="Edit {mask.name}"
+            onclick={() => edit($state.snapshot(mask))}>Edit</button
+          >
+        </SaveMask>
+      {/key}
       {#if highest}
         <p class="muted">Highest trees: {Math.round(highest.alt)}° at {Math.round(highest.az)}°</p>
       {/if}

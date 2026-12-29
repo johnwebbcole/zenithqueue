@@ -1,6 +1,6 @@
 # Horizon and gear
 
-The **Horizon** screen holds your site, which is where you observe from, and your tree lines, also called masks: how high the trees reach in every direction from your imaging spot. You can import one, [trace it with your phone](#trace-a-tree-line-with-your-phone) or [draw it yourself](#edit-or-draw-a-tree-line). It is also where you describe your [scopes, cameras and filters](#scopes-and-filters), imports the hours you have collected, and backs up your settings.
+The **Horizon** screen holds your site, which is where you observe from, and your tree lines, also called masks: how high the trees reach in every direction from your imaging spot. You can import one, [trace it with your phone](#trace-a-tree-line-with-your-phone) or [draw it yourself](#edit-or-draw-a-tree-line), and [save it as a file](#save-a-tree-line-as-a-file). It is also where you describe your [scopes, cameras and filters](#scopes-and-filters), imports the hours you have collected, and backs up your settings.
 
 ## Set your site
 
@@ -103,6 +103,26 @@ To correct a mask, choose **Edit** under its chart. With no mask yet, choose **S
 **Undo** takes back the last change. **Save** keeps the tree line, and **Cancel** drops every change. Leaving the screen drops them too. A new mask is named "Tree line", and you can [rename](#keep-several-masks) it.
 
 A mask with more than 72 points, such as one with a point at every degree, has too many to drag. The editor shows fewer, within 0.5° of the original, and says how many. If you save a change, the mask keeps only those. If you change nothing, **Save** leaves the mask as it was.
+
+## Save a tree line as a file
+
+![On a phone, "Save as a file" under the chart of the example yard downloads a file, and a line under the button says "Saved Example yard.hzn". The mask is removed, and importing that file brings the same chart back.](media/save-mask.gif)
+
+To move a tree line to another device or app, save it as a horizon file. It works for any saved mask, whether you imported, drew or traced it.
+
+1. Open **Horizon**. If you [keep several masks](#keep-several-masks), choose the one to save.
+2. Under its chart, choose **Save as a file**. A phone or tablet opens its share sheet, where it can; anything else downloads the file.
+3. A line under the button confirms it. For example, a mask named "Back fence" is saved as `Back fence.hzn`. A character that a file name can't hold, such as `/` or `:`, becomes `-`.
+
+The file is a `.hzn` horizon file: one `direction,altitude` pair per line, both in degrees. Direction is clockwise from north, so east is 90, and altitude is the height of the trees above the horizon. For example, `135,32.5` is trees 32.5° high in the southeast. It doesn't record whether a traced mask's north [came from the compass](#what-north-from-the-compass-means).
+
+| To use it in | What to do |
+| --- | --- |
+| ZenithQueue on another device | [Import it](#import-your-tree-line) with **Import mask**. The new mask takes the file's name. |
+| Observer Pro | `.hzn` is the format it shares horizons in. Loading a file made by ZenithQueue into it hasn't been tried. |
+| SkySafari | SkySafari takes a picture of the horizon, not a `.hzn` file. [Observer Pro's maker describes](http://observer.pro/blog/2019/8/20/using-observer-pro-horizons-in-skysafari) how to make one from Observer Pro. |
+
+**The file holds your tree line.** It is made on your device and goes only where you send it. It is not a [backup](#back-up-and-restore): it holds one mask and nothing else, and saving it doesn't count as backing up.
 
 ## Trace a tree line with your phone
 
@@ -231,6 +251,8 @@ For example, if your last frame of one target ends at 9:00 PM and the next targe
 Your settings are saved only in this browser, which can clear them. One file holds them all, including your scopes and filters, and the [camera angles](targets.md#frame-it) and [hour goals](targets.md#hours-and-goals) you set, and whether you use a [cloud forecast](targets.md#use-a-cloud-forecast), but not [your own images](targets.md#keep-your-own-images-beside-it). With it you can get them back or move them to another device. **Backup** is at the bottom of the **Horizon** screen.
 
 **The file holds your site's location and your tree lines.** Keep it somewhere private.
+
+This is a different file from a [tree line saved as a file](#save-a-tree-line-as-a-file), which holds one mask for another app or device.
 
 To export:
 
