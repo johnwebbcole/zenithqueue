@@ -262,3 +262,16 @@ describe('dates of evenings', () => {
     expect(eveningName('2027-01-08')).toBe('Jan 8, 2027')
   })
 })
+
+test('uses a chosen filter in place of the best, with the times its own moon rule leaves', () => {
+  // The night of the full moon, which stays more than 40° from M81.
+  const m81 = /** @type {import('./target.js').Target} */ (TARGETS.find(({ id }) => id === 'm81'))
+  const night = /** @type {import('./sky.js').Night} */ (nightOf('2027-01-22', huntsville))
+  const options = { site: huntsville, trees: [], rig, filters: FILTERS, night }
+  const minutes = (/** @type {import('./sky.js').ClearWindow[]} */ windows) => windows.reduce((sum, w) => sum + w.minutes, 0)
+  const best = targetNight(m81, options)
+  const dual = targetNight(m81, { ...options, chosen: FILTERS[2] })
+  expect([best.filter?.id, dual.filter?.id]).toEqual(['l-pro', 'l-extreme'])
+  expect(minutes(best.windows)).toBeLessThan(90)
+  expect(minutes(dual.windows)).toBeGreaterThan(300)
+})

@@ -124,16 +124,53 @@ Under the chart, the page says how much clear time the moon takes, if any. The c
 
 A target's page has its own address, so you can reload it or bookmark it. The address holds the date and the scope you are looking at, and nothing about your site. For example, one ending `#targets/m1?date=2027-01-08&scope=f4` opens the Crab Nebula for the evening of January 8, 2027, through the FLT 91. The date is left out for tonight, so opening the app from such a bookmark shows whichever night is tonight then. The scope is left out when it is the one for that night.
 
+## Get what you need to shoot it
+
+![On a phone, the Rosette Nebula's page lists when to start and stop, the flip, the filter and the frames. Copy for the ASIAIR and Copy shot list each say Copied when tapped.](media/shoot-this.gif)
+
+Under the chart, **Shoot this** has everything to set for that target on that night with that scope. It is there for any target you open, whether or not Tonight's plan has it, and it changes nothing on Tonight's plan.
+
+1. Choose the **Scope** and **Evening of** at the top of the page.
+2. Tap **Copy for the ASIAIR**. In the ASIAIR app on the same phone or tablet, open a plan and use its import to paste. Only the name and position go across.
+3. Set the rest in the ASIAIR from the list: when to **Start**, the **Filter**, the **Exposure** with its number of frames, and the **Camera angle**.
+
+For example, for downtown Chicago on January 8, 2027, open the Rosette Nebula with the FLT 91. The list gives the Optolong L-eXtreme, the flip at 11:09 PM, when to start and stop above your trees, and the frames that fill that time.
+
+| In the list | What it is |
+| --- | --- |
+| **Start** and **Stop** | The clear stretch, on your site's clock, and what ends it. Only stretches of 90 minutes or more count |
+| **Meridian flip** | When the mount has to turn over. The frames don't allow for the time that takes |
+| **Exposure** | The length of each frame and how many fit |
+| **Adds up to** | The hours of exposure in those frames |
+| **Goal** | The hours still to go, before and after this night. It shows only if you set a [goal](#hours-and-goals) |
+| **Camera angle** | The one you set in [Framing](#frame-it), or one that suits the target. With neither, it says **none set**, and **Set it in Framing** takes you there |
+| **RA** and **Dec** | Its position (J2000), to type by hand. **Copy coordinates** copies it in plain words |
+| **Size** | In arcminutes, with how much of the frame it fills, or that it needs a mosaic |
+
+**Copy shot list** copies the whole list as plain text for a notes app. It names your scope but not your site or where it is.
+
+### Change the filter or exposure
+
+Under the list, pick another **Filter** from the wheel. The chart and the times follow, since [the moon counts](#how-the-moon-counts) differently for each. The choice lasts until you leave the page.
+
+**Exposure length** and **Temperature drop overnight** are the same ones as [on Tonight](tonight.md#copy-the-plan-to-the-asiair), so changing one here changes it there. The frames are counted the same way too.
+
+### Two stretches, or none
+
+If trees split the night, each stretch has its own start, stop and frames, and the ASIAIR text has a line for each. The second start says how long to wait. Delay that line by the wait if your ASIAIR lets you, or make each stretch a plan of its own.
+
+If it says **It isn't clear for 90 minutes in one stretch that night**, tap **See its best months** to find when it is. If the moon is the reason, try another filter or a night when it is less full. The position is there to copy either way.
+
 ## Frame it
 
 ![On a phone, the Andromeda Galaxy's page shows a made-up picture with the camera's frame over it, laid along the galaxy at 125°. Dragging the slider turns the frame to 42°, and Forget it turns it back.](media/framing.gif)
 
-Under the chart, **Framing** shows the target in the frame of the scope you are looking at, north up and east left, with the frame drawn over it.
+Under **Shoot this**, **Framing** shows the target in the frame of the scope you are looking at, north up and east left, with the frame drawn over it.
 
 - **Picture through** changes the picture to another filter in that scope's wheel. The one marked **suits it best** is the one the list uses.
 - Turn the frame with the slider, or type the **Camera angle**. It is where the top of the frame points, in degrees from north through east, so at 0° a frame's long side runs east to west. Turning it 180° more frames the same sky.
 - For a target with an angle on record, so far only galaxies, the frame starts with its long side along the target's. Others start at 0°.
-- The angle you set is saved for that target and scope, goes into your [backup](horizon-and-gear.md#back-up-and-restore), and is listed on the [checklist](tonight.md#copy-a-plan-to-the-asiair). **Forget it** goes back to the suggested angle.
+- The angle you set is saved for that target and scope, goes into your [backup](horizon-and-gear.md#back-up-and-restore), and is listed in [Shoot this](#get-what-you-need-to-shoot-it) and on the [checklist](tonight.md#copy-a-plan-to-the-asiair). **Forget it** goes back to the suggested angle.
 - Match the camera to the angle after the first plate solve.
 
 The picture reaches far enough past the frame to fill it at any angle. To see it without a connection, [save the pictures](#save-the-pictures) first. If it says **The picture covers only the frame at 0°**, the corners of a turned frame can fall on black: your saved pictures are older ones, so [save them again](#save-the-pictures).

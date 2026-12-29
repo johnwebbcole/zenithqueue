@@ -122,3 +122,49 @@ test('shows the year’s months, even where the night itself can’t be drawn', 
   expect(body).toContain('never fully dark')
   expect(body).toContain('Framing')
 })
+
+/** The Shoot this section of a page, as text. */
+const shoot = (/** @type {Record<string, unknown>} */ more = {}) =>
+  (saved(more).split('Shoot this</h2>')[1]?.split('</section>')[0] ?? '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ')
+
+test('has what to set at the scope, as the chart gives it, and the text to copy', () => {
+  const body = shoot({ chosen: 40, progress: { hours: 4, goalHours: 20 }, subSec: 120, dropC: 4 })
+  const [start, end] = text().match(times)?.[0]?.split(' to ') ?? []
+  expect(body).toContain(`Start ${start}`)
+  expect(body).toContain(`Stop ${end}, `)
+  expect(body).toMatch(/Filter Optolong L-eXtreme .*Exposure 120 s × \d+ frames/)
+  expect(body).toContain('Camera angle 40°, as you set it')
+  expect(body).toMatch(/RA 01h 42m \d\ds \(J2000\) Dec \+51° 34′ \d\d″ \(J2000\)/)
+  expect(body).toContain('Goal 16 h to go')
+  for (const button of ['Copy for the ASIAIR', 'Copy shot list', 'Copy coordinates']) expect(body).toContain(button)
+  expect(body).not.toContain('Huntsville')
+})
+
+test('points to Framing only when there is no angle to give', () => {
+  expect(shoot()).toContain('Set it in Framing')
+  expect(shoot({ chosen: 40 })).not.toContain('Set it in Framing')
+})
+
+test('keeps the coordinates, and points to Best months, when there is nothing to shoot', () => {
+  const short = shoot({ trees: [{ az: 0, alt: 89 }] })
+  expect(short).toContain('It isn’t clear for 90 minutes in one stretch that night')
+  expect(short).toContain('See its best months')
+  expect(short).toContain('Copy coordinates')
+  expect(short).not.toContain('Copy for the ASIAIR')
+  const london = { ...huntsville, lat: 51.5, lon: -0.1, tz: 'Europe/London' }
+  expect(shoot({ site: london, date: '2027-06-15' })).toContain('It never gets fully dark that night')
+})
+
+test('offers the wheel when no filter in it suits', () => {
+  const narrow = FILTERS.filter(({ id }) => id !== 'l-pro')
+  const body = shoot({ id: 'm81', filters: narrow })
+  expect(body).toContain('No filter in the wheel suits it')
+  expect(body).toContain('Choose a filter')
+  expect(body).toContain('Optolong L-eXtreme')
+})
+
+test('blames the moon when it leaves too little, since Best months leaves it out', () => {
+  const hint = 'try another filter below, or a night when the moon is less full'
+  expect(shoot({ id: 'm81', date: '2027-01-22' })).toContain(hint)
+  expect(shoot({ trees: [{ az: 0, alt: 89 }] })).not.toContain(hint)
+})

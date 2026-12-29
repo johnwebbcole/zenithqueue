@@ -1,12 +1,13 @@
 <script>
   import { altitudeCurve } from '../core/altitudeChart.js'
   import { monthsFor } from '../core/months.js'
-  import { nightOf } from '../core/sky.js'
+  import { meridianCrossing, nightOf } from '../core/sky.js'
   import { MARGIN_DEG, MIN_WINDOW_MINUTES, clockTime, eveningName, targetNight } from '../core/tonight.js'
   import { targets } from '../previews.svelte.js'
   import AltitudeChart from './AltitudeChart.svelte'
   import CollectedHours from './CollectedHours.svelte'
   import MonthStrip from './MonthStrip.svelte'
+  import ShootThis from './ShootThis.svelte'
   import TargetFraming from './TargetFraming.svelte'
   import TargetKind from './TargetKind.svelte'
   import WindowList from './WindowList.svelte'
@@ -30,10 +31,17 @@
    *   imported?: boolean,
    *   goal?: number,
    *   ongoal?: (hours: number | null) => void,
+   *   progress?: import('../core/score.js').Progress,
+   *   subSec?: number,
+   *   dropC?: number,
+   *   allowances?: import('../core/overhead.js').Allowances,
+   *   onsubsec?: (subSec: number) => void,
+   *   ondrop?: (dropC: number) => void,
    * }}
    *
    * `back` is where the page was opened from, and `controls` change the night and the scope.
-   * `pack` to `onangle` are passed to `TargetFraming`, and the rest to `CollectedHours`.
+   * `pack` to `onangle` are passed to `TargetFraming`, `byFilter` to `ongoal` to `CollectedHours`, and the
+   * rest to `ShootThis`.
    */
   const {
     id,
@@ -53,11 +61,33 @@
     imported,
     goal,
     ongoal,
+    progress,
+    subSec,
+    dropC,
+    allowances,
+    onsubsec,
+    ondrop,
   } = $props()
 
   const target = $derived(targets().find((t) => t.id === id))
   const night = $derived(date ? nightOf(date, site) : null)
-  const view = $derived(target && night ? targetNight(target, { site, trees, rig, filters, night }) : null)
+  /** A filter to use in place of the best one. Another target starts on its own best again. */
+  let chosenFilter = $derived.by(() => {
+    void id
+    return /** @type {string | null} */ (null)
+  })
+  const filter = $derived(rig.filters.includes(chosenFilter ?? '') ? filters.find((f) => f.id === chosenFilter) : undefined)
+  const view = $derived(
+    target && night ? targetNight(target, { site, trees, rig, filters, night, chosen: filter }) : null,
+  )
+  const shot = $derived({
+    date,
+    night,
+    filter: view?.filter,
+    windows: view?.windows ?? [],
+    crossing: target && night ? meridianCrossing(target, site, night) : null,
+    dropC,
+  })
   const curve = $derived(view ? altitudeCurve(view.track, trees, view.limits) : [])
   // The year and month of the evening, so a date change within a year works nothing out again.
   const year = $derived(Number(date.slice(0, 4)))
@@ -116,6 +146,23 @@
         <p>No stretch reaches {MIN_WINDOW_MINUTES} minutes, so Targets leaves it out.</p>
       {/if}
     {/if}
+  {/if}
+  {#if date}
+    <ShootThis
+      {target}
+      night={shot}
+      {rig}
+      {filters}
+      tz={site.tz}
+      moonMinutes={view?.moonMinutes}
+      {subSec}
+      {allowances}
+      angle={chosen}
+      {progress}
+      onfilter={(filterId) => (chosenFilter = filterId)}
+      {onsubsec}
+      {ondrop}
+    />
   {/if}
   {#key `${target.id} ${rig.id}`}
     <TargetFraming {target} {rig} {filters} {pack} {sizes} {server} {chosen} {onangle}>

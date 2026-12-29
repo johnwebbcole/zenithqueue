@@ -29,7 +29,7 @@
 </script>
 
 <section>
-  <h2>Best months</h2>
+  <h2 id="best-months" tabindex="-1">Best months</h2>
   <ol>
     {#each months as { month, minutes } (month)}
       <li class={{ current: month === current, enough: (minutes ?? 0) >= MIN_WINDOW_MINUTES }}>

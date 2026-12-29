@@ -109,6 +109,8 @@ The camera angle is where the top of the frame points, in degrees from north thr
 
 ZenithQueue works with the ASIAIR app. ZWO didn't make or endorse it.
 
+To shoot a target the plan doesn't have, open its page on **Targets**: [Shoot this](targets.md#get-what-you-need-to-shoot-it) gives the same details for it alone.
+
 ## If there is no plan
 
 | The screen says | What to do |

@@ -33,8 +33,13 @@ export const MARGIN_DEG = 2
 /** A target needs one stretch at least this long. */
 export const MIN_WINDOW_MINUTES = 90
 
-/** The frame can be turned to suit the target, so compare long side with long side. */
-const needsMosaic = (/** @type {Target} */ target, /** @type {import('./gear.js').Rig} */ rig) => {
+/**
+ * @param {Target} target
+ * @param {import('./gear.js').Rig} rig
+ * @returns {boolean} whether it is larger than the rig's frame
+ */
+export function needsMosaic(target, rig) {
+  // The frame can be turned to suit the target, so compare long side with long side.
   const [width, height] = frameArcmin(rig)
   const [long, short] = target.sizeArcmin
   return long > Math.max(width, height) || short > Math.min(width, height)
@@ -66,7 +71,7 @@ export function tracksThrough(site, night) {
  * One target through one night: its track, the best filter, the windows that filter leaves once
  * the moon is allowed for, and whether the target fits the frame.
  * @param {Target} target
- * @param {NightOptions} options
+ * @param {NightOptions & { chosen?: Filter }} options  `chosen` is a filter to use in place of the best one
  * @param {(date: Date) => import('./moon.js').MoonPoint} [moon]  shared between targets, to work each step out once
  * @param {(target: Target) => import('./sky.js').TrackPoint[]} [tracks]  from `tracksThrough`, for this site and night
  * @returns {{
@@ -82,13 +87,13 @@ export function tracksThrough(site, night) {
  */
 export function targetNight(
   target,
-  { site, trees, rig, filters, night },
+  { site, trees, rig, filters, night, chosen },
   moon = moonThrough(site),
   tracks = tracksThrough(site, night),
 ) {
   const limits = { minAltDeg: rig.minAltDeg, marginDeg: MARGIN_DEG }
   const track = tracks(target)
-  const filter = bestFilter(target, wheelOf(rig, filters))
+  const filter = chosen ?? bestFilter(target, wheelOf(rig, filters))
   const windows = filter
     ? clearWindows(track, trees, limits, (time) => moonAllows(filter, moonFrom(target, moon(time))))
     : []
