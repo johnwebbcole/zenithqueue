@@ -75,7 +75,7 @@ export function movedRun({ last, ticks }, { from, to }) {
  * @param {(Evening & { found?: NightRows })[]} evenings  a ticked night without `found` counts as having nothing
  * @param {Record<string, import('./score.js').Progress>} [progress]  by target id
  * @returns {RunTarget[]} those that can be shot on a ticked night: most clear time in all first, then
- *   the higher average score (D-41). One ticked night keeps that night's own order, by score.
+ *   the higher average score (D-43). One ticked night keeps that night's own order, by score.
  */
 export function totalNights(targets, evenings, progress = {}) {
   const nights = evenings.map(({ date, ticked, found }) => ({

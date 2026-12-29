@@ -135,7 +135,7 @@ class Measuring(unittest.TestCase):
         self.assertGreater(ra, 80)
 
     def test_a_bright_ridge_beats_an_even_glow_of_the_same_total(self):
-        # D-41: half of a wide outline is empty, and the other half is twice as bright.
+        # D-43: half of a wide outline is empty, and the other half is twice as bright.
         wide = target(sizeArcmin=[60, 50], angleDeg=0)
         whole = ellipse(self.field, (60, 50), 0)
         ridge = whole & (np.indices(self.field.shape)[1] < self.field.width / 2)

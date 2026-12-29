@@ -42,7 +42,7 @@ export const SEEING_FACTORS = { steady: 1, average: 0.9, poor: 0.6 }
 export const NEARLY_FINISHED_SHARE = 0.75
 /**
  * The extra weight of time spent on a nearly finished target, as a share of what that time is worth.
- * It comes on top of the score's points for an unfinished project, not in place of them (D-41).
+ * It comes on top of the score's points for an unfinished project, not in place of them (D-43).
  */
 export const FINISHING_BONUS = 0.25
 
