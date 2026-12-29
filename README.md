@@ -39,11 +39,13 @@ Pictures of each target through each filter are made by a Python script, describ
 ### Publish
 
 ```sh
-npm run publish:web -- --dry-run   # everything but the push
+npm run publish:web -- --dry-run   # everything but the push and the release
 npm run publish:web                # put origin/main at https://zenithqueue.jwc.dev
 ```
 
 This runs on the owner's Mac, which holds the preview pack. It builds `origin/main` in a temporary checkout, not your working folder, runs the type check, unit tests and build there, and searches the result for your coordinates and tree line. Then it replaces the `gh-pages` branch, which GitHub Pages serves, with that build as a single commit. It stops if the pack is missing or out of date, if anything personal turns up, or if `git config user.email` isn't your GitHub noreply address.
+
+Each publish of a new commit gets a [GitHub release](https://github.com/johnwebbcole/zenithqueue/releases), with the version the app's header shows. The version starts at the one in `package.json` and goes up by one patch each time, from the tags on GitHub. For a bigger step, raise `package.json` in a pull request. The notes list what changed since the last release. This needs [`gh`](https://cli.github.com/) signed in with write access, or nothing is published. If the app goes live and the release fails, run the command again. `--dry-run` shows the version and the notes.
 
 ## Personal data
 
