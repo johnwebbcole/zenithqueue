@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { expect, test } from 'vitest'
 import { CATALOGS } from '../../scripts/target-catalogs.mjs'
+import { STAR_SOURCE } from './brightStars.js'
 import { CREDITS, PACK_DOWNLOAD, uncredited } from './credits.js'
 import signals from './signals.json' with { type: 'json' }
 import targetList from './targets.json' with { type: 'json' }
@@ -19,6 +20,7 @@ test.each([
   ['the preview maker', packSources],
   ['the target list', targetList.sources],
   ['the measured brightness', [signals.source]],
+  ['the bright star table', [STAR_SOURCE]],
   ['the cloud forecast', ['open-meteo']],
   ['the catalogs the target list can be built from', Object.keys(CATALOGS)],
 ])('every source in %s is credited', (_, ids) => {

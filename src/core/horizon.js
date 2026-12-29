@@ -1,6 +1,10 @@
 /** @typedef {{ az: number, alt: number }} HorizonPoint */
 
-const wrap360 = (/** @type {number} */ deg) => ((deg % 360) + 360) % 360
+/**
+ * @param {number} deg
+ * @returns {number} the same direction, from 0 up to but not including 360
+ */
+export const wrap360 = (deg) => ((deg % 360) + 360) % 360
 
 /**
  * Read an Observer Pro .hzn file: one "direction,altitude" pair per line.

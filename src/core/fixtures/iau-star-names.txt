@@ -1,0 +1,27 @@
+# 21 rows of the IAU Catalog of Star Names (IAU-CSN), IAU Division C Working Group on Star Names,
+# version of 2022-04-04, copied unchanged on 2026-12-29 from
+# https://www.pas.rochester.edu/~emamajek/WGSN/IAU-CSN.txt
+# Creative Commons Attribution 4.0: https://creativecommons.org/licenses/by/4.0/
+#Name/ASCII       Name/Diacritics   Designation  ID    ID    Con #    WDS_J       mag  bnd  HIP     HD  RA(J2000)  Dec(J2000) Date       Notes
+#Name/ASCII       Name/Diacritics   Designation  ID    ID    Con #    WDS_J       mag  bnd  HIP     HD  RA(J2000)  Dec(J2000) Date       Notes 
+Achernar          Achernar          HR 472       alf   α     Eri A    _           0.45  V   7588  10144  24.428523 -57.236753 2016-06-30 
+Acrux             Acrux             HR 4730      alf   α     Cru Aa   12266-6306  1.33  V  60718 108248 186.649563 -63.099093 2016-07-20 
+Aldebaran         Aldebaran         HR 1457      alf   α     Tau _    04359+1631  0.87  V  21421  29139  68.980163  16.509302 2016-06-30 
+Altair            Altair            HR 7557      alf   α     Aql _    19508+0852  0.76  V  97649 187642 297.695827   8.868321 2016-06-30 
+Antares           Antares           HR 6134      alf   α     Sco A    16294-2626  1.06  V  80763 148478 247.351915 -26.432003 2016-06-30 
+Arcturus          Arcturus          HR 5340      alf   α     Boo _    14157+1911 -0.05  V  69673 124897 213.915300  19.182409 2016-06-30 
+Betelgeuse        Betelgeuse        HR 2061      alf   α     Ori Aa   05552+0724  0.45  V  27989  39801  88.792939   7.407064 2016-06-30 
+Canopus           Canopus           HR 2326      alf   α     Car A    06240-5242 -0.62  V  30438  45348  95.987958 -52.695661 2016-06-30 
+Capella           Capella           HR 1708      alf   α     Aur Aa   05167+4600  0.08  V  24608  34029  79.172328  45.997991 2016-06-30 
+Deneb             Deneb             HR 7924      alf   α     Cyg _    20414+4517  1.25  V 102098 197345 310.357980  45.280339 2016-06-30 
+Fomalhaut         Fomalhaut         HR 8728      alf   α     PsA A    22577-2937  1.17  V 113368 216956 344.412693 -29.622237 2015-12-15 
+Hadar             Hadar             HR 5267      bet   β     Cen Aa   14038-6022  0.61  V  68702 122451 210.955856 -60.373035 2016-08-21 
+Mimosa            Mimosa            HR 4853      bet   β     Cru _    12477-5941  1.25  V  62434 111123 191.930263 -59.688764 2016-07-20 
+Pollux            Pollux            HR 2990      bet   β     Gem _    07453+2802  1.16  V  37826  62509 116.328958  28.026199 2015-12-15 
+Procyon           Procyon           HR 2943      alf   α     CMi A    07393+0514  0.40  V  37279  61421 114.825493   5.224993 2016-06-30 
+Regulus           Regulus           HR 3982      alf   α     Leo A    10084+1158  1.36  V  49669  87901 152.092962  11.967209 2016-06-30 
+Rigel             Rigel             HR 1713      bet   β     Ori A    05145-0812  0.18  V  24436  34085  78.634467  -8.201638 2016-06-30 
+Rigil Kentaurus   Rigil Kentaurus   HR 5459      alf   α     Cen A    14396-6050 -0.01  V  71683 128620 219.902066 -60.833975 2016-11-06 * 
+Sirius            Sirius            HR 2491      alf   α     CMa A    06451-1643 -1.45  V  32349  48915 101.287155 -16.716116 2016-06-30 
+Spica             Spica             HR 5056      alf   α     Vir Aa   13252-1110  0.98  V  65474 116658 201.298247 -11.161319 2016-06-30 
+Vega              Vega              HR 7001      alf   α     Lyr _    18369+3846  0.03  V  91262 172167 279.234735  38.783689 2016-06-30 

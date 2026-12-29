@@ -68,6 +68,7 @@ The code is under the [MIT license](LICENSE). It doesn't cover:
 
 - the target list, `src/data/targets.json`, which is under [CC BY-SA 4.0](src/data/LICENSE). See [Target list](#target-list).
 - each target's measured brightness, `src/data/signals.json`, which is under [CC BY-NC-SA 4.0](src/data/LICENSE), for non-commercial use only. See [Measured brightness](#measured-brightness).
+- the bright star table, `src/data/brightStars.js`, which is under [CC BY 4.0](src/data/LICENSE), from the [IAU Catalog of Star Names](https://www.pas.rochester.edu/~emamajek/WGSN/IAU-CSN.txt).
 - the preview pictures, which have their sources' licenses. See [Pictures](#pictures).
 
 ## Pictures
