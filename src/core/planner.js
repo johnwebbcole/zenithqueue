@@ -21,7 +21,13 @@ import { STEP_MINUTES } from './sky.js'
  * @property {Date} [flipAt]  when the target crosses the meridian and the mount flips, if in this block (D-21)
  */
 
-/** @typedef {{ targetId: string, since: Date }} Underway  the target being shot, and when its turn began */
+/**
+ * The target being shot.
+ * @typedef {object} Underway
+ * @property {string} targetId
+ * @property {Date} since  when its turn began
+ * @property {boolean} [byHand]  whether the user chose it, so the plan has to start with it
+ */
 
 /** Slewing, centering and autofocus at the start of every block, the first one too (D-19). */
 export const SWITCH_MINUTES = 10
@@ -85,6 +91,9 @@ const better = (/** @type {Plan} */ a, /** @type {Plan} */ b) =>
  * To plan only what is left of a night (D-22), give a `start`, and the `current` target if there is
  * one. Staying on it costs no setup, and its minutes so far count toward the shortest block. When
  * nothing else fits, it is kept until its window ends, however short that leaves it.
+ *
+ * One chosen by hand comes first whatever it scores, for the shortest block or longer. The rest is
+ * the best plan after it. If its window leaves too little time for that, it is treated as any other.
  * @param {Candidate[]} candidates
  * @param {import('./sky.js').Night} night
  * @param {{ start?: Date, current?: Underway | null }} [from]  left out, the whole night
@@ -118,6 +127,8 @@ export function planNight(candidates, night, { start: from = night.start, curren
     ? choices.findIndex(({ targetId, opens, closes }) => targetId === current.targetId && opens <= dusk && closes > dusk)
     : -1
   const since = Math.min(+(current?.since ?? 0), dusk * STEP_MS)
+  const stayCloses = choices[stayRank]?.closes ?? 0
+  const mustStay = !!current?.byHand && stayCloses * STEP_MS - since >= MIN_BLOCK_MINUTES * 60_000
   /** A flip already made can't be moved. */
   const flipToCome = (/** @type {number | undefined} */ flipAt) =>
     flipAt !== undefined && flipAt >= dusk * STEP_MS ? flipAt : undefined
@@ -176,10 +187,15 @@ export function planNight(candidates, night, { start: from = night.start, curren
     return plans
   }
 
-  /** @returns {Plan} the best from the start, staying on the current target or not */
+  /**
+   * @returns {Plan} the best from the start, staying on the current target or not. `nothing` when it
+   *   has to stay and these plans don't allow it.
+   */
   const planWith = (/** @type {Plans} */ plans, /** @type {Plans | null | undefined} */ afterBadFlip) => {
     const plan = plans.waiting.get(dusk) ?? nothing
-    return stayRank < 0 ? plan : better(plan, shoot(stayRank, dusk, plans, afterBadFlip, true))
+    if (stayRank < 0) return plan
+    const stay = shoot(stayRank, dusk, plans, afterBadFlip, true)
+    return mustStay ? stay : better(plan, stay)
   }
 
   const blocksOf = (/** @type {Plan} */ plan) => {
@@ -207,8 +223,7 @@ export function planNight(candidates, night, { start: from = night.start, curren
 
   const best = planWith(bestPlans(), undefined)
   if (best === nothing && stayRank >= 0) {
-    const end = /** @type {typeof choices[number]} */ (choices[stayRank]).closes * STEP_MS
-    return blocksOf({ value: 0, rank: stayRank, start: since, end, then: null })
+    return blocksOf({ value: 0, rank: stayRank, start: since, end: stayCloses * STEP_MS, then: null })
   }
   const blocks = blocksOf(best)
   const badFlips = blocks.filter(flipsMidBlock).length

@@ -37,7 +37,8 @@ Tap **Replan from now** between full dark and dawn. The app plans the rest of th
 
 ![On a phone, with a target chosen by hand, "Replan from now" is tapped. A list shows the new sequence with what is new and what is no longer planned, until "Undo replan" brings the earlier plan back.](media/replan.gif)
 
-- **The current target** can go on without the 10 minutes of setup a new one costs, and the minutes since its turn began count toward its 90. That includes one you chose by hand.
+- **The current target** can go on without the 10 minutes of setup a new one costs, and the minutes since its turn began count toward its 90.
+- **A target you chose by hand** comes first, even if others score higher. It gets at least 90 minutes, counting from when you chose it, and the rest of the night is the best plan after it. The same goes if you replan again during that turn. If it can't have 90 clear minutes, the list says it **isn't kept**, and the night is planned as if you hadn't chosen it.
 - **When less than 90 minutes are left,** no new target fits, so the current one stays until its clear time ends. With no current target, the screen says **Nothing fits in the rest of the night**.
 - **What changed** is listed under **Replanned at**: each turn still to come, marked **New**, **As before** or with the times it had, then what is no longer planned.
 - **Undo replan** brings back the earlier plan, and any target you had chosen by hand. If you choose another target after replanning, **Undo** takes that back first.

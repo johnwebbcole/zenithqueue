@@ -26,7 +26,7 @@ describe('the plan after what was changed', () => {
   const plan = { night, candidates, blocks: planNight(candidates, night) }
 
   test('is the plan itself when nothing was replanned', () => {
-    expect(planAfter([], plan)).toEqual({ blocks: plan.blocks, earlier: null, from: null })
+    expect(planAfter([], plan)).toEqual({ blocks: plan.blocks, earlier: null, from: null, notKept: null })
     expect(planAfter([{ targetId: 'a', since: at(50) }], plan).blocks).toBe(plan.blocks)
   })
 
@@ -47,6 +47,55 @@ describe('the plan after what was changed', () => {
     expect(planAfter(changes, { night, candidates: raised, blocks: planNight(raised, night) }).blocks).toEqual([
       block('b', 250, 500),
     ])
+  })
+})
+
+describe('a target chosen by hand', () => {
+  const candidates = [candidate('a', 20, 0, 600), candidate('b', 90, 0, 600)]
+  const plan = { night, candidates, blocks: planNight(candidates, night) }
+  const byHand = { targetId: 'a', since: at(100), byHand: true }
+
+  test('is what the new plan starts from, and again at a second replan', () => {
+    const first = { replanned: at(110), current: byHand }
+    const once = planAfter([first], plan)
+    expect(once).toMatchObject({ notKept: null, blocks: [{ targetId: 'a', start: at(100), end: at(190) }, { targetId: 'b' }] })
+    const twice = planAfter([first, { replanned: at(150), current: byHand }], plan)
+    expect(twice).toMatchObject({ notKept: null, blocks: once.blocks })
+  })
+
+  test('is named when it can’t be kept, even if the plan comes back to it later', () => {
+    const changes = [{ replanned: at(110), current: byHand }]
+    const short = [candidate('a', 20, 0, 150), candidate('b', 90, 0, 400)]
+    expect(planAfter(changes, { night, candidates: short, blocks: [] })).toMatchObject({
+      notKept: 'a',
+      blocks: [{ targetId: 'b' }],
+    })
+    const [a, b] = short
+    if (!a || !b) throw new Error('expected both')
+    const returns = [{ ...a, windows: [...a.windows, ...candidate('a', 20, 400, 600).windows] }, b]
+    const later = planAfter(changes, { night, candidates: returns, blocks: [] })
+    expect(later.blocks.map(({ targetId }) => targetId)).toEqual(['b', 'a'])
+    expect(later.notKept).toBe('a')
+  })
+
+  test('is named when only minutes of its window are left, after a full turn', () => {
+    const changes = [{ replanned: at(148), current: { ...byHand, since: at(20) } }]
+    const ending = [candidate('a', 20, 0, 150), candidate('b', 90, 0, 600)]
+    expect(planAfter(changes, { night, candidates: ending, blocks: [] })).toMatchObject({
+      notKept: 'a',
+      blocks: [{ targetId: 'b', start: at(148) }],
+    })
+  })
+
+  test('is not named when it stays because nothing else fits, or when the planner chose it', () => {
+    const late = [candidate('a', 20, 0, 600), candidate('b', 90, 0, 600)]
+    const changes = [{ replanned: at(530), current: { ...byHand, since: at(520) } }]
+    expect(planAfter(changes, { night, candidates: late, blocks: [] })).toMatchObject({
+      notKept: null,
+      blocks: [{ targetId: 'a' }],
+    })
+    const own = [{ replanned: at(110), current: { targetId: 'a', since: at(100) } }]
+    expect(planAfter(own, plan)).toMatchObject({ notKept: null, blocks: [{ targetId: 'b' }] })
   })
 })
 

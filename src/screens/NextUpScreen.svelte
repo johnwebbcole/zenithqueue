@@ -48,7 +48,7 @@
   )
   const replan = $derived(
     planned?.from && planned.earlier
-      ? { from: planned.from, ...whatChanged(planned.earlier, planned.blocks, planned.from) }
+      ? { from: planned.from, notKept: planned.notKept, ...whatChanged(planned.earlier, planned.blocks, planned.from) }
       : null,
   )
 

@@ -134,6 +134,7 @@ describe('Replan from now', () => {
       { block: turnOf('c', '02:30', '05:00'), change: 'new', was: null },
     ],
     dropped: [turnOf('b', '03:00', '05:00')],
+    notKept: null,
   }
   const button = (/** @type {string} */ body) => body.match(/<button([^>]*)>Replan from now/)?.[1]
 
@@ -162,6 +163,14 @@ describe('Replan from now', () => {
     const none = text({}, { replan: { ...replan, turns: [], dropped: [] } })
     expect(none).toContain('Nothing fits in the rest of the night.')
     expect(none).not.toContain('Copy this one')
+  })
+
+  test('says when the target chosen by hand couldn’t be kept', () => {
+    const words = 'Heart Nebula, chosen by hand, isn’t kept: it has too little clear time left.'
+    expect(text({}, { replan: { ...replan, notKept: 'a' } })).toContain(words)
+    expect(text({}, { replan })).not.toContain('chosen by hand')
+    const same = { ...replan, turns: [{ block, change: 'same', was: block }], dropped: [], notKept: 'a' }
+    expect(text({}, { replan: same })).not.toContain('stays as it was')
   })
 
   test('leaves out turns that are over', () => {

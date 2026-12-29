@@ -21,14 +21,15 @@
    *   resting: boolean,
    *   onhit: () => void,
    *   onunhit: () => void,
-   *   replan: { from: Date, turns: import('../core/replan.js').ChangedTurn[], dropped: Block[] } | null,
+   *   replan: { from: Date, turns: import('../core/replan.js').ChangedTurn[], dropped: Block[], notKept: string | null } | null,
    *   canReplan: boolean,
    *   onreplan: () => void,
    *   oncopy: () => void,
    * }}
    *
-   * `replan` is the last Replan from now in force, and what it changed. `oncopy` runs as the link to
-   * the new plan on Tonight is followed.
+   * `replan` is the last Replan from now in force, and what it changed. Its `notKept` is a target
+   * chosen by hand that it couldn't stay on. `oncopy` runs as the link to the new plan on Tonight is
+   * followed.
    */
   const {
     view,
@@ -124,9 +125,12 @@
     <section aria-labelledby="replanned">
       <h2 id="replanned">Replanned at {clock(replan.from)}</h2>
       <div role="status">
+        {#if replan.notKept}
+          <p>{nameOf(replan.notKept)}, chosen by hand, isn’t kept: it has too little clear time left.</p>
+        {/if}
         {#if !replan.turns.length}
           <p>Nothing fits in the rest of the night.</p>
-        {:else if unchanged}
+        {:else if unchanged && !replan.notKept}
           <p>The rest of the night stays as it was.</p>
         {/if}
       </div>

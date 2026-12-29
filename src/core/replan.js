@@ -1,5 +1,5 @@
 /** The night after Replan from now: what is left of it, and how that differs from before (D-22). */
-import { lastReplan } from './nextUp.js'
+import { carriesOnPick, lastReplan } from './nextUp.js'
 import { planNight } from './planner.js'
 
 /** @typedef {import('./planner.js').Block} Block */
@@ -11,16 +11,21 @@ import { planNight } from './planner.js'
  * those, so it follows a corrected tree line and still starts from the same time.
  * @param {Change[]} changes
  * @param {{ night: import('./sky.js').Night, candidates: import('./planner.js').Candidate[], blocks: Block[] }} plan  the whole night's
- * @returns {{ blocks: Block[], earlier: Block[] | null, from: Date | null }} the plan now, the one the
- *   last replan took the place of, and when that was. Both null with no replan.
+ * @returns {{ blocks: Block[], earlier: Block[] | null, from: Date | null, notKept: string | null }} the
+ *   plan now, the one the last replan took the place of, and when that was. Both null with no replan.
+ *   `notKept` is the target chosen by hand that the plan should have stayed on and couldn't.
  */
 export function planAfter(changes, plan) {
   const { earlier, replan } = lastReplan(changes)
-  if (!replan) return { blocks: plan.blocks, earlier: null, from: null }
+  if (!replan) return { blocks: plan.blocks, earlier: null, from: null, notKept: null }
+  const { replanned: from, current } = replan
+  const blocks = planNight(plan.candidates, plan.night, { start: from, current })
+  const kept = blocks.some((block) => carriesOnPick(block, replan))
   return {
-    blocks: planNight(plan.candidates, plan.night, { start: replan.replanned, current: replan.current }),
+    blocks,
     earlier: planAfter(earlier, plan).blocks,
-    from: replan.replanned,
+    from,
+    notKept: current?.byHand && !kept ? current.targetId : null,
   }
 }
 
