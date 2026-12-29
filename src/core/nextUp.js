@@ -8,7 +8,7 @@ import { MIN_BLOCK_MINUTES, SWITCH_MINUTES } from './planner.js'
 /** @typedef {import('./planner.js').Candidate} Candidate  what `clearTargets` returns */
 /** @typedef {import('./sky.js').ClearWindow} ClearWindow */
 /** @typedef {{ targetId: string, since: Date }} ManualPick  a target chosen by hand, and when */
-/** @typedef {{ replanned: Date, current: ManualPick | null }} Replan  when, and the target being shot then */
+/** @typedef {{ replanned: Date, current: import('./planner.js').Underway | null }} Replan  when, and the target being shot then */
 /** @typedef {ManualPick | Replan} Change  what was done to the plan. Undo takes back the last one in force. */
 /**
  * @typedef {object} Turn
@@ -22,7 +22,9 @@ import { MIN_BLOCK_MINUTES, SWITCH_MINUTES } from './planner.js'
 /**
  * @typedef {object} NextUp
  * @property {'before' | 'night' | 'after'} phase  before full dark, during it, or after it
- * @property {(Turn & { manual: boolean, since: Date }) | null} current  `manual` when it was chosen by hand
+ * @property {(Turn & { manual: boolean, since: Date, byHand?: true }) | null} current  `manual` when it was
+ *   chosen by hand and the plan has something else. `byHand` when it was chosen by hand, in the plan or
+ *   not, so a replan stays on it.
  * @property {Block | null} next  the next planned turn
  * @property {Turn[]} replacements  best first, three at most
  * @property {boolean} picked  whether the last pick is in force, so there is something to undo
@@ -64,6 +66,7 @@ function pickedTurn(/** @type {ManualPick | undefined} */ pick, /** @type {Candi
     ...turn(candidate.target.id, candidate.filter.id, window.end, window.endsBecause, now),
     ...flipDue(candidate.crossing, window.end, now),
     manual: true,
+    byHand: true,
     since: pick.since,
   }
 }
@@ -115,6 +118,16 @@ export function lastReplan(changes) {
 }
 
 /**
+ * @param {Block} block  of the plan after this replan
+ * @param {Replan | null} replan
+ * @returns {boolean} whether it is the turn the target chosen by hand had then, carried on. A later
+ *   turn for the same target is the planner's choice.
+ */
+export function carriesOnPick({ targetId, start }, replan) {
+  return !!replan?.current?.byHand && targetId === replan.current.targetId && start <= replan.replanned
+}
+
+/**
  * @param {Date} now
  * @param {{ night: import('./sky.js').Night, blocks: Block[] }} plan  one scope's night
  * @param {Candidate[]} candidates  the targets the plan was made from
@@ -126,25 +139,30 @@ export function nextUp(now, { night, blocks }, candidates, changes = []) {
   if (now >= night.end) return { phase: 'after', ...nothing }
   if (now < night.start) return { phase: 'before', ...nothing, next: blocks[0] ?? null }
 
+  const { replan, picks } = lastReplan(changes)
   const block = blocks.find(({ start, end }) => start <= now && now < end)
+  /** @type {NextUp['current']} */
   const planned = block
     ? {
         ...turn(block.targetId, block.filter, block.end, block.endsBecause, now),
         ...flipDue(block.flipAt, block.end, now),
         manual: false,
+        ...(carriesOnPick(block, replan) ? { byHand: true } : {}),
         since: block.start,
       }
     : null
-  const byHand = pickedTurn(lastReplan(changes).picks.at(-1), candidates, now)
-  // Picking what the plan says to shoot now is going back to the plan.
-  const current = byHand && byHand.targetId !== planned?.targetId ? byHand : planned
+  const pick = pickedTurn(picks.at(-1), candidates, now)
+  // Picking what the plan says to shoot now is going back to the plan, but it is still a choice made
+  // by hand, and it has been shot only since then.
+  const inPlan = pick && planned?.targetId === pick.targetId
+  const current = inPlan ? { ...planned, byHand: /** @type {const} */ (true), since: pick.since } : (pick ?? planned)
   const next = blocks.find(({ start, targetId }) => start > now && !(current?.manual && targetId === current.targetId))
   return {
     phase: 'night',
     current,
     next: next ?? null,
     replacements: replacementsAt(candidates, now, current?.targetId),
-    picked: byHand !== null,
+    picked: pick !== null,
   }
 }
 
@@ -168,7 +186,7 @@ export function withPick(changes, view, targetId, now) {
 
 /**
  * The changes to keep after replanning from now. The target being shot, chosen by hand or not, is
- * the one the new plan can stay on.
+ * the one the new plan can stay on. One chosen by hand is the one it has to stay on if it can.
  * @param {Change[]} changes
  * @param {Pick<NextUp, 'picked' | 'current'>} view
  * @param {Date} now
@@ -179,9 +197,10 @@ export function withPick(changes, view, targetId, now) {
 export function withReplan(changes, view, now, raised = null) {
   const kept = inForce(changes, view)
   if (!view.current) return [...kept, { replanned: now, current: null }]
-  const { targetId, since } = view.current
+  const { targetId, since, byHand } = view.current
   const swapped = raised && raised.targetId !== targetId && raised.at > since
-  return [...kept, { replanned: now, current: { targetId, since: swapped ? raised.at : since } }]
+  const current = { targetId, since: swapped ? raised.at : since, ...(byHand && { byHand }) }
+  return [...kept, { replanned: now, current }]
 }
 
 /**
@@ -204,12 +223,23 @@ function readPick(/** @type {unknown} */ saved) {
   return typeof targetId === 'string' && !Number.isNaN(+time) ? { targetId, since: time } : null
 }
 
+/**
+ * The target a replan was made on. One saved before `byHand` was noted loads without it, so that
+ * night's plan stays as it was shown.
+ * @returns {import('./planner.js').Underway | null}
+ */
+function readUnderway(/** @type {unknown} */ saved) {
+  const pick = readPick(saved)
+  const { byHand } = /** @type {{ byHand?: unknown }} */ (saved ?? {})
+  return pick && byHand === true ? { ...pick, byHand } : pick
+}
+
 /** @returns {Change | null} */
 function readChange(/** @type {unknown} */ saved) {
   const { replanned, current } = /** @type {{ replanned?: unknown, current?: unknown }} */ (saved ?? {})
   if (typeof replanned !== 'string') return readPick(saved)
   const time = new Date(replanned)
-  return Number.isNaN(+time) ? null : { replanned: time, current: readPick(current) }
+  return Number.isNaN(+time) ? null : { replanned: time, current: readUnderway(current) }
 }
 
 /**

@@ -166,6 +166,7 @@ describe('a change of target by hand', () => {
       minutesLeft: 400,
       endsBecause: 'trees',
       manual: true,
+      byHand: true,
       since: at(100),
     })
     expect(view.picked).toBe(true)
@@ -212,7 +213,7 @@ describe('a change of target by hand', () => {
 })
 
 describe('replanning from now (D-22)', () => {
-  const replanned = (/** @type {number} */ minutes, /** @type {ReturnType<typeof picked> | null} */ current) => ({
+  const replanned = (/** @type {number} */ minutes, /** @type {import('./planner.js').Underway | null} */ current) => ({
     replanned: at(minutes),
     current,
   })
@@ -225,10 +226,34 @@ describe('replanning from now (D-22)', () => {
   test('a target chosen by hand is the one being shot, and is part of the new plan from then on', () => {
     const picks = [picked('e', 100)]
     const changes = withReplan(picks, see(150, picks), at(150))
-    expect(changes).toEqual([...picks, replanned(150, picked('e', 100))])
+    expect(changes).toEqual([...picks, replanned(150, { ...picked('e', 100), byHand: true })])
     const view = see(160, changes)
     expect(view.picked).toBe(false)
     expect(view.current?.targetId).toBe('a')
+  })
+
+  test('a target kept by one replan is still the one chosen by hand at the next, for that turn only', () => {
+    const changes = [picked('e', 100), replanned(150, { ...picked('e', 100), byHand: true })]
+    const kept = { night, blocks: [block('e', 100, 200), block('a', 200, 300), block('e', 300, 500)] }
+    const again = (/** @type {number} */ minutes) =>
+      withReplan(changes, nextUp(at(minutes), kept, candidates, changes), at(minutes)).at(-1)
+    expect(again(180)).toEqual(replanned(180, { ...picked('e', 100), byHand: true }))
+    expect(again(250)).toEqual(replanned(250, picked('a', 200)))
+    // The planner chose to come back to it.
+    expect(again(350)).toEqual(replanned(350, picked('e', 300)))
+  })
+
+  test('the planner’s own target, kept by one replan, is still the planner’s at the next', () => {
+    const changes = [replanned(100, picked('a', 30))]
+    expect(withReplan(changes, see(150, changes), at(150)).at(-1)).toEqual(replanned(150, picked('a', 30)))
+  })
+
+  test('choosing the target the plan has now is choosing it by hand, from that moment', () => {
+    const picks = [picked('e', 50), picked('a', 90)]
+    expect(withReplan(picks, see(100, picks), at(100)).at(-1)).toEqual(replanned(100, { ...picked('a', 90), byHand: true }))
+    // Also when the plan comes round to it after it was chosen.
+    const early = [picked('c', 200)]
+    expect(withReplan(early, see(250, early), at(250)).at(-1)).toEqual(replanned(250, { ...picked('c', 200), byHand: true }))
   })
 
   test('a target that took over when the trees were raised has been shot only since then', () => {
@@ -287,6 +312,24 @@ describe('saving picks', () => {
     saveChanges(saved, tonight, changes)
     expect(loadChanges(saved, tonight)).toEqual(changes)
   })
+
+  test('a replan keeps whether its target was chosen by hand', () => {
+    const saved = store()
+    const changes = [{ replanned: at(150), current: { ...picked('e', 100), byHand: true } }]
+    saveChanges(saved, tonight, changes)
+    expect(loadChanges(saved, tonight)).toEqual(changes)
+  })
+
+  test.each(['', ',"byHand":false', ',"byHand":"yes"'])(
+    'a replan saved with %j, as before that was noted, loads as the planner’s own target',
+    (more) => {
+      const saved = store()
+      const pick = `"targetId":"e","since":"${at(100).toISOString()}"`
+      const replan = `{"replanned":"${at(150).toISOString()}","current":{${pick}${more}}}`
+      saved.setItem('zenithqueue.next', `{"date":"2027-01-08","rigId":"f4","picks":[{${pick}},${replan}]}`)
+      expect(loadChanges(saved, tonight)).toStrictEqual([picked('e', 100), { replanned: at(150), current: picked('e', 100) }])
+    },
+  )
 
   test('another night or scope starts afresh', () => {
     const saved = store()

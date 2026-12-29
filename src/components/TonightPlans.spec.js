@@ -73,6 +73,14 @@ test('says when Next up shows a target chosen by hand that the plan leaves out',
   const rig = /** @type {import('../core/gear.js').Rig} */ (RIGS.find(({ id }) => id === 'f4'))
   const plan = planForRig(targets(), { site: huntsville, trees: [{ az: 0, alt: 0 }], rig, filters: FILTERS, night })
   const { current, replacements } = nextUp(now, { night, blocks: plan.blocks }, plan.candidates)
-  expect(said(replacements[0]?.targetId ?? '')).toBe(true)
+  const other = replacements[0]?.targetId ?? ''
+  expect(said(other)).toBe(true)
   expect(said(current?.targetId ?? '')).toBe(false)
+
+  // Replanning around it puts it first in the plan here, so there is nothing left to say.
+  const name = targets().find(({ id }) => id === other)?.names[0]
+  const pick = { targetId: other, since: now }
+  const body = text({ rigId: 'f4', more: { changes: [pick, { replanned: now, current: { ...pick, byHand: true } }], now } })
+  expect(body).not.toContain('chosen by hand')
+  expect(body).toContain(`Pasting brings names and positions only, so set the rest for each line. ${name} from 11:00 PM`)
 })

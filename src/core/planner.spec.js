@@ -466,6 +466,94 @@ describe('replanning from a time (D-22)', () => {
   })
 })
 
+describe('replanning from a target chosen by hand (D-22)', () => {
+  const replan = (
+    /** @type {Candidate[]} */ candidates,
+    /** @type {number} */ from,
+    /** @type {string} */ targetId,
+    /** @type {number} */ since,
+    byHand = true,
+  ) => planNight(candidates, nightLasting(600), { start: at(from), current: { targetId, since: at(since), byHand } })
+  const low = candidate('low', 20, [0, 600])
+  const high = candidate('high', 90, [0, 600])
+
+  test('stays on it for its 90 minutes, though another scores higher, then follows the best plan (D-19)', () => {
+    expect(brief(replan([low, high], 200, 'low', 200))).toEqual([
+      ['low', 200, 290, 'better target'],
+      ['high', 290, 600, 'trees'],
+    ])
+    // The planner's own target gives way at once, as before.
+    expect(brief(replan([low, high], 200, 'low', 200, false))).toEqual([['high', 200, 600, 'trees']])
+  })
+
+  test('counts the minutes already spent on it', () => {
+    expect(brief(replan([low, high], 200, 'low', 150))).toEqual([
+      ['low', 150, 240, 'better target'],
+      ['high', 240, 600, 'trees'],
+    ])
+    // Its 90 minutes are up, so it can hand over at the next step.
+    expect(brief(replan([low, high], 200, 'low', 100))).toEqual([
+      ['low', 100, 205, 'better target'],
+      ['high', 205, 600, 'trees'],
+    ])
+  })
+
+  test('stays longer than 90 minutes when that is worth more', () => {
+    expect(brief(replan([low, candidate('high', 90, [350, 600])], 200, 'low', 200))).toEqual([
+      ['low', 200, 350, 'better target'],
+      ['high', 350, 600, 'trees'],
+    ])
+  })
+
+  test('from between two steps, never plans it for under 90 minutes', () => {
+    expect(brief(replan([low, high], 202, 'low', 202))[0]).toEqual(['low', 202, 295, 'better target'])
+    expect(brief(replan([candidate('low', 20, [0, 295]), high], 202, 'low', 202))[0]).toEqual(['low', 202, 295, 'trees'])
+  })
+
+  test('plans freely when it can’t have 90 minutes, or is no longer clear', () => {
+    const short = [candidate('low', 20, [0, 285]), high]
+    expect(brief(replan(short, 200, 'low', 200))).toEqual([['high', 200, 600, 'trees']])
+    // Ten minutes already spent on it are enough.
+    expect(brief(replan(short, 200, 'low', 190))[0]).toEqual(['low', 190, 280, 'better target'])
+    expect(brief(replan([candidate('low', 20, [0, 195]), high], 200, 'low', 50))).toEqual([['high', 200, 600, 'trees']])
+    expect(brief(replan([high], 200, 'gone', 50))).toEqual([['high', 200, 600, 'trees']])
+  })
+
+  test('is kept when its flip is a bad one that can’t be avoided (D-21)', () => {
+    // Its window leaves no room to move the flip out of the middle third.
+    const flips = crossing(245, candidate('low', 20, [0, 295]))
+    expect(brief(replan([flips, high], 200, 'low', 200)).map(([id]) => id)).toEqual(['low', 'high'])
+  })
+
+  test('generated nights are worth as much as trying every plan that stays on it finds', () => {
+    const random = randomFrom(122)
+    let kept = 0
+    for (let i = 0; i < 150; i++) {
+      const candidates = randomCandidates(random, 4, 48)
+      const from = 5 * Math.floor(random() * 30)
+      const since = from - 5 * Math.floor(random() * 25)
+      const first = must(candidates[0])
+      const open = first.windows.find((w) => w.start <= at(from) && w.end > at(from))
+      let best = 0
+      for (let end = from + 5; open && at(end) <= open.end && end <= 240; end += 5) {
+        if (end - since < 90) continue
+        best = Math.max(best, first.score.total * (end - from) + bruteForce(candidates, 240, end))
+      }
+      const current = { targetId: first.target.id, since: at(since) }
+      const plan = planNight(candidates, nightLasting(240), { start: at(from), current: { ...current, byHand: true } })
+      if (!best) {
+        expect(plan).toEqual(planNight(candidates, nightLasting(240), { start: at(from), current }))
+        continue
+      }
+      kept++
+      const [turn, ...rest] = plan
+      expect(turn).toMatchObject({ targetId: first.target.id, start: at(since) })
+      expect(first.score.total * ((+must(turn).end - +at(from)) / MINUTE) + worth(candidates, rest)).toBeCloseTo(best, 2)
+    }
+    expect(kept).toBeGreaterThan(20)
+  })
+})
+
 describe('generated nights', () => {
   test.each([
     { steps: 40, targets: 4, nights: 150 },
