@@ -2,7 +2,7 @@
   import { altitudeCurve } from '../core/altitudeChart.js'
   import { monthsFor } from '../core/months.js'
   import { meridianCrossing, nightOf } from '../core/sky.js'
-  import { MARGIN_DEG, MIN_WINDOW_MINUTES, clockTime, eveningName, targetNight } from '../core/tonight.js'
+  import { MARGIN_DEG, MIN_WINDOW_MINUTES, clockTime, eveningName, nightName, targetNight } from '../core/tonight.js'
   import { targets } from '../previews.svelte.js'
   import AltitudeChart from './AltitudeChart.svelte'
   import CollectedHours from './CollectedHours.svelte'
@@ -20,6 +20,7 @@
    *   rig: import('../core/gear.js').Rig,
    *   filters: import('../core/gear.js').Filter[],
    *   date: string,
+   *   evenings?: import('../core/nights.js').Evening[],
    *   back?: { href: string, label: string },
    *   controls?: import('svelte').Snippet,
    *   pack?: import('../core/pack.js').Pack | null,
@@ -33,13 +34,14 @@
    *   ongoal?: (hours: number | null) => void,
    *   progress?: import('../core/score.js').Progress,
    *   subSec?: number,
-   *   dropC?: number,
+   *   dropFor?: (date: string) => number | undefined,
    *   allowances?: import('../core/overhead.js').Allowances,
    *   onsubsec?: (subSec: number) => void,
-   *   ondrop?: (dropC: number) => void,
+   *   ondrop?: (dropC: number, date: string) => void,
    * }}
    *
-   * `back` is where the page was opened from, and `controls` change the night and the scope.
+   * `evenings` is given for a run of several nights, of which `date` is the first. `back` is where the
+   * page was opened from, and `controls` change the night and the scope.
    * `pack` to `onangle` are passed to `TargetFraming`, `byFilter` to `ongoal` to `CollectedHours`, and the
    * rest to `ShootThis`.
    */
@@ -50,6 +52,7 @@
     rig,
     filters,
     date,
+    evenings,
     back = { href: '#targets', label: 'Targets' },
     controls,
     pack = null,
@@ -63,42 +66,60 @@
     ongoal,
     progress,
     subSec,
-    dropC,
+    dropFor = () => undefined,
     allowances,
     onsubsec,
     ondrop,
   } = $props()
 
   const target = $derived(targets().find((t) => t.id === id))
-  const night = $derived(date ? nightOf(date, site) : null)
+  const ticked = $derived(evenings?.filter((evening) => evening.ticked).map((evening) => evening.date) ?? [])
   /** A filter to use in place of the best one. Another target starts on its own best again. */
   let chosenFilter = $derived.by(() => {
     void id
     return /** @type {string | null} */ (null)
   })
   const filter = $derived(rig.filters.includes(chosenFilter ?? '') ? filters.find((f) => f.id === chosenFilter) : undefined)
-  const view = $derived(
-    target && night ? targetNight(target, { site, trees, rig, filters, night, chosen: filter }) : null,
+  /** The target through one night, and what its shot list needs of that. */
+  function look(/** @type {string} */ on) {
+    const night = on ? nightOf(on, site) : null
+    const view = target && night ? targetNight(target, { site, trees, rig, filters, night, chosen: filter }) : null
+    return { on, night, view, crossing: target && night ? meridianCrossing(target, site, night) : null }
+  }
+  // Apart from the drop, so that changing that works nothing out again.
+  const looks = $derived((evenings ? ticked : [date]).map(look))
+  const shots = $derived(
+    looks.map((seen) => ({
+      date: seen.on,
+      night: seen.night,
+      filter: seen.view?.filter,
+      windows: seen.view?.windows ?? [],
+      crossing: seen.crossing,
+      dropC: dropFor(seen.on),
+      moonMinutes: seen.view?.moonMinutes,
+    })),
   )
-  const shot = $derived({
-    date,
-    night,
-    filter: view?.filter,
-    windows: view?.windows ?? [],
-    crossing: target && night ? meridianCrossing(target, site, night) : null,
-    dropC,
-  })
+  /** The night picked for the chart, of several. */
+  let picked = $state('')
+  /** The night on the chart: the one picked, else the first there is something to shoot, else the first. */
+  const shown = $derived(
+    looks.find(({ on }) => on === picked) ??
+      looks.find((seen) => seen.view?.windows.some(({ minutes }) => minutes >= MIN_WINDOW_MINUTES)) ??
+      looks[0] ??
+      look(date),
+  )
+  const { on: charted, night, view } = $derived(shown)
   const curve = $derived(view ? altitudeCurve(view.track, trees, view.limits) : [])
   // The year and month of the evening, so a date change within a year works nothing out again.
-  const year = $derived(Number(date.slice(0, 4)))
-  const month = $derived(Number(date.slice(5, 7)))
+  const year = $derived(Number(charted.slice(0, 4)))
+  const month = $derived(Number(charted.slice(5, 7)))
   const months = $derived(
     target && year
       ? monthsFor(target, { site, trees, limits: { minAltDeg: rig.minAltDeg, marginDeg: MARGIN_DEG }, year })
       : null,
   )
 
-  const evening = $derived(date ? eveningName(date) : '')
+  const evening = $derived(charted ? eveningName(charted) : '')
 </script>
 
 <p><a href={back.href}>Back to {back.label}</a></p>
@@ -109,6 +130,16 @@
 {:else}
   <h1>{target.names[0]}</h1>
   {@render controls?.()}
+  {#if ticked.length > 1}
+    <label class="charted">
+      Show the night of
+      <select value={charted} onchange={(event) => (picked = event.currentTarget.value)}>
+        {#each ticked as on (on)}
+          <option value={on}>{nightName(on)}</option>
+        {/each}
+      </select>
+    </label>
+  {/if}
   {#if !date}
     <p>Choose a date.</p>
   {:else if !night || !view}
@@ -150,11 +181,11 @@
   {#if date}
     <ShootThis
       {target}
-      night={shot}
+      nights={shots}
+      several={!!evenings}
       {rig}
       {filters}
       tz={site.tz}
-      moonMinutes={view?.moonMinutes}
       {subSec}
       {allowances}
       angle={chosen}
@@ -173,3 +204,20 @@
     <CollectedHours {filters} {byFilter} {imported} {goal} {ongoal} />
   {/key}
 {/if}
+
+<style>
+  .charted {
+    display: grid;
+    justify-items: start;
+    margin: 16px 0;
+  }
+  select {
+    min-height: 44px;
+    padding: 8px 12px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--bg);
+    color: var(--text);
+    font: inherit;
+  }
+</style>

@@ -7,7 +7,7 @@ import { MIN_WINDOW_MINUTES } from './tonight.js'
  * @typedef {object} GalleryFilters
  * @property {string} name  part of any of a target's names, '' for any
  * @property {string} filterId  the filter a target is best with, or '' for any
- * @property {number} minHours  the least time it can be shot that night, 0 for any
+ * @property {number} minHours  the least time it can be shot that night, or on all the nights together, 0 for any
  * @property {TargetType | ''} type  '' for any
  * @property {boolean} [unshot]  only those with no hours collected
  */
@@ -16,7 +16,19 @@ import { MIN_WINDOW_MINUTES } from './tonight.js'
 export const NO_FILTERS = Object.freeze({ name: '', filterId: '', minHours: 0, type: '' })
 
 /** The hours offered. Every target listed has at least MIN_WINDOW_MINUTES, so they start above that. */
-export const HOUR_CHOICES = [2, 3, 4, 6]
+const HOUR_CHOICES = [2, 3, 4, 6]
+/** Offered as well for a run of nights, where the hours add up. */
+const RUN_HOUR_CHOICES = [10, 15, 20, 30, 40]
+
+/**
+ * @param {number} chosen  offered even when it was chosen for more nights
+ * @param {boolean} several  whether the hours are those of several nights
+ * @returns {number[]} the least hours to choose from, fewest first
+ */
+export function hourChoices(chosen, several) {
+  const offered = several ? [...HOUR_CHOICES, ...RUN_HOUR_CHOICES] : HOUR_CHOICES
+  return offered.includes(chosen) || !chosen ? offered : [...offered, chosen]
+}
 
 export const NOT_SHOT = 'Not shot yet'
 
@@ -58,9 +70,10 @@ export function findByName(items, namesOf, query) {
 }
 
 /**
- * @param {ClearTarget[]} rows
+ * @template {ClearTarget} T
+ * @param {T[]} rows
  * @param {GalleryFilters} filters
- * @returns {ClearTarget[]} those that match every filter chosen, in the same order, except that one
+ * @returns {T[]} those that match every filter chosen, in the same order, except that one
  *   searched for by its whole name comes first
  */
 export function filterTargets(rows, { name, filterId, minHours, type, unshot }) {

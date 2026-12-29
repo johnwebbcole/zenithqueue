@@ -14,6 +14,32 @@ Set your site and import your tree line first, on [Horizon and gear](horizon-and
 
 For example, for downtown Chicago, pick January 8, 2027: the line above the list says when it gets fully dark and when dawn begins, and the targets follow, the one with the highest score first.
 
+## Choose a target for several clear nights
+
+![On a phone, Several nights shows a box for each night from January 5 to 9. Unticking January 7 leaves it out, and each target then shows its hours in all and on each night. The Rosette Nebula's page lists the times and frames for the four nights left, and Copy shot list says Copied.](media/clear-nights.gif)
+
+When a forecast promises a run of clear nights, see which targets give the most hours over all of them.
+
+1. On **Targets**, choose the **Scope**, set **Evening of** to the first night, and tap **Several nights**. Five nights show, all ticked.
+2. Set **Through the evening of** to the last one. A run can have up to 14 nights.
+3. Untick any night you expect to be cloudy. The app doesn't fetch a forecast: go by the one you use.
+4. Open a target. **Shoot this** adds up the ticked nights, then has each one's times and frames. Tap a night to open or fold it.
+5. Tap **Copy shot list** for all the ticked nights as text.
+
+For example, for downtown Chicago, choose January 5 to 9, 2027, with the FLT 91, untick January 7 and open the Rosette Nebula. It lists January 5, 6, 8 and 9, with the frames and hours of all four together.
+
+- **Order:** the targets with the most clear hours in all come first, whatever their score. The average score, over the nights a target can be shot, decides only between equal hours. For targets that suit your scope best, look at the average score too. With just one night ticked, the highest score comes first, as for a single night.
+- **Boxes on each card:** one for each night, with its clear hours. `0` means it isn't clear for 90 minutes in one stretch that night, and `off` means the night isn't ticked.
+- **Not dark** under a night's box means it never gets fully dark then, so it adds nothing.
+- **Time available**, among the [filters](#narrow-the-list), means the hours of all the ticked nights together.
+- **The ASIAIR** plans one night at a time, so each night has its own **Copy for the ASIAIR**.
+- **Temperature drop overnight** is set for each night. The filter and exposure length are the same for all of them.
+- **Goal** counts the hours of all the ticked nights.
+- **Show the night of** changes which night the chart on the target's page draws.
+- **Previous night** and **Next night** move the whole run by a night.
+
+A run of nights can take a few seconds to work out on a phone, and the screen says how far it is. Unticking a night, or going back to a scope or night already worked out, takes no more work. **One night only** goes back to a single night. **Tonight** keeps planning one night, the first of the run, and looking at a run doesn't choose a scope for any night.
+
 ## Save the pictures
 
 With a connection, the pictures show as you browse, each one fetched as it comes near the screen. Browsing doesn't save them for later, so save them before going where there is no signal.
@@ -122,7 +148,7 @@ The target is clear only while the curve is above both lines and the moon allows
 
 Under the chart, the page says how much clear time the moon takes, if any. The curve is thin there, even above both lines.
 
-A target's page has its own address, so you can reload it or bookmark it. The address holds the date and the scope you are looking at, and nothing about your site. For example, one ending `#targets/m1?date=2027-01-08&scope=f4` opens the Crab Nebula for the evening of January 8, 2027, through the FLT 91. The date is left out for tonight, so opening the app from such a bookmark shows whichever night is tonight then. The scope is left out when it is the one for that night.
+A target's page has its own address, so you can reload it or bookmark it. The address holds the date and the scope you are looking at, and nothing about your site. For example, one ending `#targets/m1?date=2027-01-08&scope=f4` opens the Crab Nebula for the evening of January 8, 2027, through the FLT 91. The date is left out for tonight, so opening the app from such a bookmark shows whichever night is tonight then. The scope is left out when it is the one for that night. For [several nights](#choose-a-target-for-several-clear-nights) it also holds the last night and the ones you ticked or unticked, such as `#targets/m1?date=2027-01-05&through=2027-01-09&off=2027-01-07`.
 
 ## Get what you need to shoot it
 
@@ -196,5 +222,6 @@ Backups don't hold these images, so keep your originals. Clearing the browser's 
 | It never gets fully dark on that date | Far from the equator, summer nights can stay in twilight. Pick another date. |
 | Nothing is clear for 90 minutes in one stretch | Pick another date, further from the full moon, or check your tree line on the **Horizon** screen. |
 | Choose a date | The date field is empty. Fill it in. |
+| No night is ticked | Tick at least one night, or tap **One night only**. |
 | No target matches these filters | Tap **Clear filters**, which empties **Name** too. |
 | No target clear that night has that in its name | Check the spelling, or follow the link to a target that isn't clear. |

@@ -31,8 +31,8 @@ const UNNAMED = 'Tree line'
 // A night's choice expires with the night, so it is kept apart from the settings: it goes in no
 // backup, and making it doesn't ask for one.
 const NIGHTS_KEY = 'zenithqueue.nights'
-/** Enough to look ahead at other dates without losing tonight's choice. */
-const NIGHTS_KEPT = 7
+/** Enough for the drop of every night in a run of 14, without losing tonight's choice. */
+const NIGHTS_KEPT = 30
 const DEFAULT_SUB_SEC = 300
 const MAX_SUB_SEC = 3600
 const MAX_DROP_C = 50

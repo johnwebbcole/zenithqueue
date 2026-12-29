@@ -1,6 +1,8 @@
 <script>
   import { frameArcmin } from '../core/gear.js'
+  import { availableMinutes } from '../core/gallery.js'
   import { hoursText } from '../core/progress.js'
+  import NightStrip from './NightStrip.svelte'
   import PreviewPicture from './PreviewPicture.svelte'
   import ScoreParts from './ScoreParts.svelte'
   import TargetKind from './TargetKind.svelte'
@@ -9,21 +11,25 @@
 
   /**
    * @type {{
-   *   row: import('../core/tonight.js').ClearTarget,
+   *   row: import('../core/tonight.js').ClearTarget | import('../core/nights.js').RunTarget,
    *   rig: import('../core/gear.js').Rig,
-   *   night: import('../core/sky.js').Night,
+   *   night: import('../core/sky.js').Night | null,
    *   tz: string,
    *   preview: ReturnType<typeof import('../core/pack.js').previewFor>,
    *   saved: boolean,
    *   missing: string,
    *   source: string,
    * }}
+   *
+   * `night` is the one its bar runs through. A target of several nights has a cell for each instead.
    */
   const { row, rig, night, tz, preview, saved, missing, source } = $props()
 
   const uid = $props.id()
   let open = $state(false)
   const name = $derived(row.target.names[0])
+  /** The nights it can be shot, of several. */
+  const clear = $derived('nights' in row ? row.nights.filter(({ minutes }) => minutes).length : 0)
 </script>
 
 <li>
@@ -38,7 +44,7 @@
   <div class="head">
     <h2><a href="#targets/{row.target.id}">{name}</a></h2>
     <button type="button" aria-expanded={open} aria-controls="{uid}-parts" onclick={() => (open = !open)}>
-      <span class="label">Score</span>
+      <span class="label">{'nights' in row ? 'Average score' : 'Score'}</span>
       {Math.round(row.score.total)}
     </button>
   </div>
@@ -52,8 +58,13 @@
   {:else if row.progress?.hours}
     <p>Collected: {hoursText(row.progress.hours)} h</p>
   {/if}
-  <WindowBar windows={row.windows} {night} />
-  <WindowList windows={row.windows} {tz} />
+  {#if 'nights' in row}
+    <p><strong>{hoursText(availableMinutes(row) / 60)} h</strong> clear in all, over {clear} {clear === 1 ? 'night' : 'nights'}</p>
+    <NightStrip nights={row.nights} />
+  {:else if night}
+    <WindowBar windows={row.windows} {night} />
+    <WindowList windows={row.windows} {tz} />
+  {/if}
 </li>
 
 <style>

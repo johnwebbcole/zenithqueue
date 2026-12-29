@@ -80,17 +80,47 @@ export function scoreTarget(target, windows, rig, filter, progress) {
   const minutes = windows.reduce((sum, w) => sum + w.minutes, 0)
   const averageAlt = minutes ? windows.reduce((sum, w) => sum + w.averageAlt * w.minutes, 0) / minutes : 0
   const signal = signalShare(target, filter)
-  const finished = progress?.goalHours !== undefined && progress.hours >= progress.goalHours
 
   const parts = {
     clearTime: WEIGHTS.clearTime * ramp(minutes, MARKS.clearTime.zeroMinutes, MARKS.clearTime.fullMinutes),
     frameFit: WEIGHTS.frameFit * frameShare(target, rig),
     signal: WEIGHTS.signal * (signal ?? MARKS.signal.unknownShare),
     altitude: WEIGHTS.altitude * ramp(averageAlt, MARKS.altitude.zeroDeg, MARKS.altitude.fullDeg),
-    project: finished ? 0 : WEIGHTS.project,
+    project: projectPoints(progress),
   }
-  const total = Object.values(parts).reduce((sum, points) => sum + points, 0)
-  return { total, parts, rated: signal !== undefined }
+  return { total: totalOf(parts), parts, rated: signal !== undefined }
+}
+
+const totalOf = (/** @type {Score['parts']} */ parts) => Object.values(parts).reduce((sum, points) => sum + points, 0)
+
+const projectPoints = (/** @type {Progress | undefined} */ progress) =>
+  progress?.goalHours !== undefined && progress.hours >= progress.goalHours ? 0 : WEIGHTS.project
+
+/**
+ * A score worked out before the hours were known, or since changed. Nothing else in it depends on them.
+ * @param {Score} score
+ * @param {Progress} [progress]
+ * @returns {Score}
+ */
+export function withProgress(score, progress) {
+  const parts = { ...score.parts, project: projectPoints(progress) }
+  return { ...score, parts, total: totalOf(parts) }
+}
+
+/**
+ * @param {Score[]} scores  at least one
+ * @returns {Score} the average of each part, and so of the total
+ */
+export function averageScore(scores) {
+  const mean = (/** @type {ScorePart} */ part) => scores.reduce((sum, { parts }) => sum + parts[part], 0) / scores.length
+  const parts = {
+    clearTime: mean('clearTime'),
+    frameFit: mean('frameFit'),
+    signal: mean('signal'),
+    altitude: mean('altitude'),
+    project: mean('project'),
+  }
+  return { total: totalOf(parts), parts, rated: scores.every(({ rated }) => rated) }
 }
 
 /**

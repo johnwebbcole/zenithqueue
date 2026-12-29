@@ -1,5 +1,5 @@
 <script>
-  import { HOUR_CHOICES, NOT_SHOT, TYPE_NAMES, hoursLabel } from '../core/gallery.js'
+  import { NOT_SHOT, TYPE_NAMES, hourChoices, hoursLabel } from '../core/gallery.js'
 
   /**
    * @type {{
@@ -7,11 +7,13 @@
    *   wheel: import('../core/gear.js').Filter[],
    *   onchange: (chosen: import('../core/gallery.js').GalleryFilters) => void,
    *   hasHours?: boolean,
+   *   several?: boolean,
    * }}
    *
-   * `wheel` holds the filters in the chosen scope's wheel. `hasHours` offers the targets not shot yet.
+   * `wheel` holds the filters in the chosen scope's wheel. `hasHours` offers the targets not shot yet,
+   * and `several` the longer times that a run of nights can add up to.
    */
-  const { chosen, wheel, onchange, hasHours = false } = $props()
+  const { chosen, wheel, onchange, hasHours = false, several = false } = $props()
 
   const uid = $props.id()
   let open = $state(false)
@@ -54,7 +56,7 @@
       Time available
       <select value={chosen.minHours} onchange={(e) => change({ minHours: Number(e.currentTarget.value) })}>
         <option value={0}>Any</option>
-        {#each HOUR_CHOICES as hours (hours)}
+        {#each hourChoices(chosen.minHours, several) as hours (hours)}
           <option value={hours}>{hoursLabel(hours)}</option>
         {/each}
       </select>
