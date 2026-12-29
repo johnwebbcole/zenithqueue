@@ -163,12 +163,10 @@ const run = (/** @type {[string, boolean][]} */ nights, { known = true, site = h
     return { date, ticked, ...(known && { found: { night, rows } }) }
   })
 
-test('totals the ticked nights on each card, most hours first, with a cell for every night', () => {
+test('totals the ticked nights on each card, by hours times score, with a cell for every night', () => {
   const body = text({ evenings: run([['2027-01-05', true], ['2027-01-06', false], ['2027-01-07', true]]) })
-  expect(body).toMatch(/2 of 3 nights ticked\. \d+ targets, most clear hours in all first/)
+  expect(body).toMatch(/2 of 3 nights ticked\. \d+ targets, ordered by clear hours times score, added up over the nights\./)
   expect(body).toMatch(/[\d.]+ h clear in all, over 2 nights Tu 5 [\d.]+ We 6 off Th 7 [\d.]+ /)
-  const hours = [...body.matchAll(/([\d.]+) h clear in all/g)].map(([, n]) => Number(n))
-  expect(hours).toEqual(hours.toSorted((a, b) => b - a))
   expect(body).toContain('Average score')
   expect(body).toContain('30 hours or more')
   expect(body).not.toContain('ends:')

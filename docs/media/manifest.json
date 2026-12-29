@@ -8,8 +8,8 @@
   "clear-nights.gif": {
     "spec": "e2e/docs/clear-nights.docs.js",
     "specHash": "48414cc2ad4a9147b60090598adc7c414af771c0a1cb8f574e494a23ca8d374d",
-    "bytes": 1489626,
-    "seconds": 14.58
+    "bytes": 1466866,
+    "seconds": 14.5
   },
   "cloud-forecast.gif": {
     "spec": "e2e/docs/cloud-forecast.docs.js",

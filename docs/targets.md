@@ -18,7 +18,7 @@ For example, for downtown Chicago, pick January 8, 2027: the line above the list
 
 ![On a phone, Several nights shows a box for each night from January 5 to 9. Unticking January 7 leaves it out, and each target then shows its hours in all and on each night. The Rosette Nebula's page lists the times and frames for the four nights left, and Copy shot list says Copied.](media/clear-nights.gif)
 
-When a forecast promises a run of clear nights, see which targets give the most hours over all of them.
+When a forecast promises a run of clear nights, see which targets make the most of all of them.
 
 1. On **Targets**, choose the **Scope**, set **Evening of** to the first night, and tap **Several nights**. Five nights show, all ticked.
 2. Set **Through the evening of** to the last one. A run can have up to 14 nights.
@@ -28,7 +28,7 @@ When a forecast promises a run of clear nights, see which targets give the most 
 
 For example, for downtown Chicago, choose January 5 to 9, 2027, with the FLT 91, untick January 7 and open the Rosette Nebula. It lists January 5, 6, 8 and 9, with the frames and hours of all four together.
 
-- **Order:** the targets with the most clear hours in all come first, whatever their score. The average score, over the nights a target can be shot, decides only between equal hours. For targets that suit your scope best, look at the average score too. With just one night ticked, the highest score comes first, as for a single night.
+- **Order:** each night, a target's clear hours are multiplied by its score that night, and the targets with the highest total come first. So a target that suits your scope can come ahead of one with more hours. The card shows the hours in all and the average score, not the total the order uses, so neither one alone falls steadily down the list. With just one night ticked, the highest score comes first, as for a single night.
 - **Boxes on each card:** one for each night, with its clear hours. `0` means it isn't clear for 90 minutes in one stretch that night, and `off` means the night isn't ticked.
 - **Not dark** under a night's box means it never gets fully dark then, so it adds nothing.
 - **Time available**, among the [filters](#narrow-the-list), means the hours of all the ticked nights together.

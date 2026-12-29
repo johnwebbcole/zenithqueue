@@ -106,12 +106,80 @@ describe('totalNights', () => {
       const scores = each.flatMap((row) => row?.score.total ?? [])
       expect(score.total).toBeCloseTo(scores.reduce((sum, n) => sum + n, 0) / scores.length)
     }
-    // Most time first, then the higher average score.
-    totals.slice(1).forEach((row, i) => {
-      const before = /** @type {ClearTarget} */ (totals[i])
-      const more = availableMinutes(before) - availableMinutes(row)
-      expect(more > 0 || (more === 0 && before.score.total >= row.score.total)).toBe(true)
-    })
+    // The most clear time times score first, added up night by night (D-45).
+    const sum = (/** @type {string} */ id) =>
+      singles
+        .flatMap((rows) => rows.filter((row) => row.target.id === id))
+        .reduce((total, row) => total + availableMinutes(row) * row.score.total, 0)
+    const sums = ids(totals).map(sum)
+    expect(sums).toEqual(sums.toSorted((a, b) => b - a))
+  })
+
+  /** A row for a target made up from its hours and score on one night. */
+  const made = (/** @type {string} */ id, /** @type {number} */ hours, /** @type {number} */ score) => {
+    const [row] = found('2027-01-08').rows
+    const [window] = row?.windows ?? []
+    if (!row || !window) throw new Error('nothing clear')
+    return {
+      ...row,
+      target: { ...row.target, id },
+      windows: [{ ...window, minutes: hours * 60 }],
+      // All but the 10 points of an unfinished project.
+      score: { rated: true, total: score, parts: { clearTime: 0, frameFit: score - 10, signal: 0, altitude: 0, project: 10 } },
+    }
+  }
+  /** The order of a run whose nights have these rows, listing the targets as first met. */
+  const ordered = (
+    /** @type {{ ticked?: boolean, rows: ClearTarget[] }[]} */ nights,
+    /** @type {Record<string, import('./score.js').Progress>} */ progress = {},
+  ) => {
+    const listed = new Map(nights.flatMap(({ rows }) => rows).map(({ target }) => [target.id, target]))
+    const run = nights.map(({ ticked = true, rows }, i) => ({
+      date: `2027-01-0${i + 5}`,
+      ticked,
+      found: { night: null, rows },
+    }))
+    return ids(totalNights([...listed.values()], run, progress))
+  }
+
+  test('a better score outweighs more hours when their product is larger (D-45)', () => {
+    const night = { rows: [made('long', 8, 40), made('suited', 5, 90)] }
+    expect(ordered([night, night])).toEqual(['suited', 'long'])
+  })
+
+  test('each night’s hours go with that night’s score, not the average', () => {
+    // 8 h at 90 and 2 h at 30 make 780. 5 h at 62 twice makes 620, with the same hours and a higher average.
+    expect(
+      ordered([
+        { rows: [made('even', 5, 62), made('lopsided', 8, 90)] },
+        { rows: [made('even', 5, 62), made('lopsided', 2, 30)] },
+      ]),
+    ).toEqual(['lopsided', 'even'])
+  })
+
+  test('a night unticked, or without the target, adds nothing', () => {
+    const rows = [made('once', 5, 80), made('twice', 3, 80)]
+    const again = [made('twice', 3, 80)]
+    expect(ordered([{ rows }, { rows: again }, { rows: [] }])).toEqual(['twice', 'once'])
+    expect(ordered([{ rows }, { rows: [] }, { rows: again, ticked: false }])).toEqual(['once', 'twice'])
+  })
+
+  test('a goal reached lowers what each night is worth', () => {
+    const night = { rows: [made('done', 5, 80), made('open', 5, 75)] }
+    expect(ordered([night, night])).toEqual(['done', 'open'])
+    expect(ordered([night, night], { done: { hours: 9, goalHours: 8 } })).toEqual(['open', 'done'])
+  })
+
+  test('targets level in hours times score go by more hours', () => {
+    const night = { rows: [made('short', 4, 90), made('long', 6, 60)] }
+    expect(ordered([night, night])).toEqual(['long', 'short'])
+  })
+
+  test('one ticked night goes by score, however few the hours', () => {
+    expect(ordered([{ rows: [made('long', 8, 40), made('suited', 2, 90)] }, { rows: [], ticked: false }])).toEqual([
+      'suited',
+      'long',
+    ])
   })
 
   test('one ticked night keeps today’s list, scores and order, with hours and goals', () => {

@@ -4,8 +4,10 @@ import { FILTERS, RIGS } from '../data/gear.js'
 import signals from '../data/signals.json' with { type: 'json' }
 import { TARGETS } from '../data/targets.js'
 import { openHorizon } from './horizon.js'
+import { totalNights } from './nights.js'
 import { withSignals } from './pack.js'
 import { nightOf } from './sky.js'
+import { clearTargets } from './tonight.js'
 import { planForRigs } from './tonightPlan.js'
 
 const site = { name: 'Chicago', lat: 41.88, lon: -87.63, elevM: 182, tz: 'America/Chicago' }
@@ -42,5 +44,39 @@ describe('downtown Chicago on January 8, 2027, with an open horizon', () => {
     expect(one).toBeDefined()
     expect(two).toBeDefined()
     expect(one).not.toBe(two)
+  })
+})
+
+/** The made-up tree line of the recordings, `exampleHzn` in e2e/docs/support.js. */
+const trees = Array.from({ length: 360 }, (_, az) => {
+  const wave = (/** @type {number} */ from, /** @type {number} */ turns) => Math.sin((from * turns * Math.PI) / 180)
+  return { az, alt: Math.max(0, 24 + 12 * wave(az + 200, 1) + 5 * wave(az, 5) + 3 * wave(az, 17)) }
+})
+
+describe('downtown Chicago over January 5, 6, 8 and 9, 2027, behind a made-up tree line', () => {
+  const targets = withSignals(TARGETS, signals.targets)
+  const nights = ['2027-01-05', '2027-01-06', '2027-01-08', '2027-01-09'].map((date) => {
+    const night = nightOf(date, site)
+    if (!night) throw new Error('expected a night')
+    return { date, night }
+  })
+  const [narrow, wide] = RIGS.map((rig) =>
+    totalNights(
+      targets,
+      nights.map(({ date, night }) => {
+        const rows = clearTargets(targets, { site, trees, rig, filters: FILTERS, night })
+        return { date, ticked: true, found: { night, rows } }
+      }),
+    ).map(({ target }) => target),
+  )
+
+  test('the wide scope’s first ten hold the Jellyfish and Monkey Head nebulae, and few tiny targets (D-45)', () => {
+    const first = wide?.slice(0, 10) ?? []
+    expect(first.map(({ id }) => id)).toEqual(expect.arrayContaining(['ic443', 'ngc2174']))
+    expect(first.filter(({ sizeArcmin }) => sizeArcmin[0] < 10).length).toBeLessThanOrEqual(3)
+  })
+  test('the two scopes open on different targets', () => {
+    expect(wide?.[0]?.id).toBeDefined()
+    expect(narrow?.[0]?.id).not.toBe(wide?.[0]?.id)
   })
 })

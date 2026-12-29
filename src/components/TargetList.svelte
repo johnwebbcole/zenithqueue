@@ -129,7 +129,7 @@
         {ticked.length} of {evenings?.length} nights ticked. {count}, {searched ? 'a whole name first, then ' : ''}{ticked.length ===
         1
           ? 'highest score first'
-          : 'most clear hours in all first, then the highest average score'}. Each box is a night and its clear hours.
+          : 'ordered by clear hours times score, added up over the nights'}. Each box is a night and its clear hours.
       {/if}
     </p>
     {@render notClear()}
