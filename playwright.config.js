@@ -27,6 +27,8 @@ export default defineConfig({
   webServer: {
     command: `npx vite build && npx vite preview --port ${PORT} --strictPort`,
     url: `http://localhost:${PORT}`,
+    // A fixed label in the header, so that a recording doesn't differ from one commit to the next.
+    env: { VITE_BUILD_COMMIT: 'dev' },
     // A server someone else started might be the dev server, which shows a real tree line.
     reuseExistingServer: false,
   },

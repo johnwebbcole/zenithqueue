@@ -10,6 +10,7 @@
   import TonightScreen from './screens/TonightScreen.svelte'
   import { hasSettings, isBackedUp } from './core/backup.js'
   import { hashFor, parseHash, readView } from './core/route.js'
+  import { versionLabel, versionSpoken } from './core/version.js'
   import { offline, reloadToUpdate } from './offline.svelte.js'
   import { backup, clock, rigIds, settings, show, viewToWrite } from './state.svelte.js'
 
@@ -99,7 +100,14 @@
 <svelte:document onvisibilitychange={tick} />
 
 <header class="bar">
-  <span class="brand">ZenithQueue</span>
+  <div class="title">
+    <span class="brand">ZenithQueue</span>
+    <!-- Which build this is, to tell after an update whether this copy is still the old one. -->
+    <span class="version">
+      <span aria-hidden="true">{versionLabel(__APP_VERSION__, __APP_COMMIT__)}</span>
+      <span class="spoken">{versionSpoken(__APP_VERSION__, __APP_COMMIT__)}</span>
+    </span>
+  </div>
   <nav aria-label="Screens">
     {#each screens as screen (screen.id)}
       <a href={linkTo(screen.id)} aria-current={screen.id === current?.id ? 'page' : undefined}>{screen.label}</a>
