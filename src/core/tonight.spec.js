@@ -210,7 +210,7 @@ test("clockTime reads the clock at the site", () => {
   expect(clockTime(time, 'Australia/Sydney')).toBe('5:40 PM')
 })
 
-test('a target that has reached its goal loses the points for an unfinished project (D-16)', () => {
+test('a target that has reached its goal loses the points for an unfinished project (D-41)', () => {
   const night = nightLasting(300)
   const score = (/** @type {number} */ hours) =>
     list({ night, progress: { polar: { hours, goalHours: 10 } } })[0]?.score.parts.project

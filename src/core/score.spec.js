@@ -89,7 +89,38 @@ describe('frame fit', () => {
     const at250 = (250 * pixelScale(f10)) / 60
     expect(fit(at250)).toBeCloseTo(25 * MARKS.frameFit.smallShare, 9)
     expect(fit(at250 / 2)).toBeCloseTo((25 * MARKS.frameFit.smallShare) / 2, 9)
-    expect(fit(must(targetNamed('m97').sizeArcmin[0]), f4)).toBeLessThan(12.5)
+  })
+
+  describe('on a scope of 1 arcsecond per pixel or coarser', () => {
+    const wideShort = Math.min(...frameArcmin(f4))
+    test('falls in a straight line below 25% of the frame, to nothing (D-42)', () => {
+      expect(fit(0.25 * wideShort, f4)).toBeCloseTo(25, 9)
+      expect(fit(0.125 * wideShort, f4)).toBeCloseTo(12.5, 9)
+      expect(fit(0.025 * wideShort, f4)).toBeCloseTo(2.5, 9)
+    })
+    test('spanning 250 pixels earns nothing extra', () => {
+      expect((9 * 60) / pixelScale(f4)).toBeGreaterThan(MARKS.frameFit.smallPixels)
+      expect(fit(9, f4)).toBeCloseTo((25 * 9) / wideShort / 0.25, 9)
+      expect(fit(9, f4)).toBeLessThan(8)
+    })
+    test('M97 and M76 score well at f/10 and badly at f/4', () => {
+      for (const id of ['m97', 'm76']) {
+        expect(score(targetNamed(id)).parts.frameFit).toBeGreaterThan(0.8 * 25)
+        expect(score(targetNamed(id), undefined, f4).parts.frameFit).toBeLessThan(0.2 * 25)
+      }
+    })
+    test('exactly 1 arcsecond per pixel counts as coarse, and just under it as fine', () => {
+      const focalMm = (f4.sensor.pixelUm * 206.265) / 1
+      const at = (/** @type {number} */ mm) => ({ ...f4, focalMm: mm })
+      expect(pixelScale(at(focalMm))).toBe(1)
+      const arcmin = 300 / 60
+      expect(fit(arcmin, at(focalMm))).toBeLessThan(0.5 * 25)
+      expect(fit(arcmin, at(focalMm * 1.001))).toBeGreaterThan(0.8 * 25)
+    })
+    test('a mosaic scores as it does on a fine scope that it overfills as much', () => {
+      expect(fit(1.6 * wideShort, f4)).toBeCloseTo(fit(1.6 * short), 9)
+      expect(fit(1.6 * wideShort, f4)).toBeCloseTo((25 * 0.4) / 1.2, 9)
+    })
   })
 })
 

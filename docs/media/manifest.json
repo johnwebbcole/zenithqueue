@@ -8,7 +8,7 @@
   "copy-plan.gif": {
     "spec": "e2e/docs/copy-plan.docs.js",
     "specHash": "79df678bf2f9da4d23b0e5fec40e715b5c6a68bc21a5a07e01180b73459b359f",
-    "bytes": 1165389,
+    "bytes": 1172556,
     "seconds": 15.66
   },
   "edit-mask.gif": {
@@ -37,9 +37,9 @@
   },
   "hit-the-trees.gif": {
     "spec": "e2e/docs/next-up.docs.js",
-    "specHash": "1e0106832fcebc94663dc07e876fabfe7e4d19d2f97fa6c287c5b7f893a4c771",
-    "bytes": 1269978,
-    "seconds": 11.75
+    "specHash": "41417143f9f8181f2644b4480727c6600d3b36aad47614a6e1ec18af0234a053",
+    "bytes": 1179814,
+    "seconds": 11.66
   },
   "hours.gif": {
     "spec": "e2e/docs/hours.docs.js",
@@ -61,14 +61,14 @@
   },
   "next-up.gif": {
     "spec": "e2e/docs/next-up.docs.js",
-    "specHash": "1e0106832fcebc94663dc07e876fabfe7e4d19d2f97fa6c287c5b7f893a4c771",
-    "bytes": 1267331,
+    "specHash": "41417143f9f8181f2644b4480727c6600d3b36aad47614a6e1ec18af0234a053",
+    "bytes": 1334207,
     "seconds": 13.25
   },
   "replan.gif": {
     "spec": "e2e/docs/next-up.docs.js",
-    "specHash": "1e0106832fcebc94663dc07e876fabfe7e4d19d2f97fa6c287c5b7f893a4c771",
-    "bytes": 1296891,
+    "specHash": "41417143f9f8181f2644b4480727c6600d3b36aad47614a6e1ec18af0234a053",
+    "bytes": 1418779,
     "seconds": 11.66
   },
   "set-site.gif": {
@@ -86,19 +86,19 @@
   "target-detail.gif": {
     "spec": "e2e/docs/targets.docs.js",
     "specHash": "a4cdc39ad192dee06d574aded3e32f5813d51bc76ac4bdeec3da97a3667b0296",
-    "bytes": 1003652,
-    "seconds": 12.91
+    "bytes": 1050667,
+    "seconds": 13
   },
   "targets.gif": {
     "spec": "e2e/docs/targets.docs.js",
     "specHash": "a4cdc39ad192dee06d574aded3e32f5813d51bc76ac4bdeec3da97a3667b0296",
-    "bytes": 1370595,
+    "bytes": 1419764,
     "seconds": 16.75
   },
   "tonight.gif": {
     "spec": "e2e/docs/tonight.docs.js",
     "specHash": "ff6fec1943dfef1faff8844cc433c4d261c46d65127451277c328d7e059c1643",
-    "bytes": 1399933,
-    "seconds": 14.83
+    "bytes": 1495171,
+    "seconds": 14.66
   }
 }

@@ -56,7 +56,7 @@ export function signalsText(pack) {
     credit,
     license,
     licenseUrl,
-    changes: 'The mean brightness inside each target, above the sky around it, scaled from 0 to 1.',
+    changes: 'The brightness of the bright part of each target, above the sky around it, scaled from 0 to 1.',
   }
   const head = Object.entries(terms).map(([key, value]) => `  ${JSON.stringify(key)}: ${JSON.stringify(value)},`)
   const lines = targets.map(([id, signal]) => {

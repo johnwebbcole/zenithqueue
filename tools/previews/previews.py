@@ -43,7 +43,7 @@ NOTES = [
     "covers is its width and height in arcminutes.",
     "Every image of a line uses the same brightness scale, so faint targets look faint.",
     "Hb is estimated as a fixed share of Ha, because the survey has no Hb map.",
-    "signal is each line's mean brightness inside the target, above the sky, from 0 to 1. "
+    "signal is how bright the target's bright part is in each line, above the sky, from 0 to 1. "
     "rayleighs is the same before scaling.",
     "Targets with a fallback have no usable narrowband data, so every filter shows a broadband image.",
 ]
@@ -170,10 +170,12 @@ class Maker:
             )
             for rig in self.rigs
         ]
-        measured = light.measure(target, views)
-        if target["type"] in GLOWING and all(v < LEAST_RAYLEIGHS for v in measured.values()):
+        # By the whole outline: the bright part of nothing but noise is above the sky.
+        glow = light.measure(target, views, whole=True)
+        if target["type"] in GLOWING and all(v < LEAST_RAYLEIGHS for v in glow.values()):
             path.write_text("{}")
             return "the survey removed it as a star, so broadband will be used"
+        measured = light.measure(target, views)
         path.write_text(json.dumps(measured))
         return ", ".join(f"{line} {value:.1f} R" for line, value in measured.items())
 

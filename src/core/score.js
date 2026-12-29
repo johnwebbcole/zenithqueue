@@ -1,4 +1,4 @@
-import { frameArcmin, isBroadband, pixelScale } from './gear.js'
+import { frameArcmin, isBroadband, isFineScale, pixelScale } from './gear.js'
 
 /** @typedef {import('./gear.js').Filter} Filter */
 /** @typedef {import('./target.js').Target} Target */
@@ -12,17 +12,18 @@ import { frameArcmin, isBroadband, pixelScale } from './gear.js'
  * @property {boolean} rated  false when the signal is unknown, so its points are a placeholder
  */
 
-/** The most points each part can earn (D-16). Starting points, to tune after real nights. */
+/** The most points each part can earn (D-41). Starting points, to tune after real nights. */
 export const WEIGHTS = { clearTime: 30, frameFit: 25, signal: 25, altitude: 10, project: 10 }
 
 /** Where each part reaches full marks and nothing. Points fall in straight lines between (Q-4). */
 export const MARKS = {
   clearTime: { zeroMinutes: 0, fullMinutes: 240 },
   /**
-   * The target's long side as a share of the frame's short side. A target of `smallPixels` still
-   * earns `smallShare` of the points, however little of the frame it fills (D-17).
+   * The target's long side as a share of the frame's short side. On a scope with a fine image scale,
+   * a target of `smallPixels` still earns `smallShare` of the points, however little of the frame it
+   * fills. On any other it loses points as it fills less, down to none at `zeroBelow` (D-42).
    */
-  frameFit: { fullFrom: 0.25, fullTo: 0.8, zeroAbove: 2, smallPixels: 250, smallShare: 0.8 },
+  frameFit: { zeroBelow: 0, fullFrom: 0.25, fullTo: 0.8, zeroAbove: 2, smallPixels: 250, smallShare: 0.8 },
   /** Unknown signal earns this share (Q-1). */
   signal: { unknownShare: 0.5 },
   altitude: { zeroDeg: 30, fullDeg: 60 },
@@ -40,10 +41,11 @@ const ramp = (/** @type {number} */ value, /** @type {number} */ zero, /** @type
 
 /** @returns {number} 0 to 1 */
 function frameShare(/** @type {Target} */ target, /** @type {import('./gear.js').Rig} */ rig) {
-  const { fullFrom, fullTo, zeroAbove, smallPixels, smallShare } = MARKS.frameFit
+  const { zeroBelow, fullFrom, fullTo, zeroAbove, smallPixels, smallShare } = MARKS.frameFit
   const [long] = target.sizeArcmin
   const share = long / Math.min(...frameArcmin(rig))
   if (share >= fullFrom) return ramp(share, zeroAbove, fullTo)
+  if (!isFineScale(rig)) return ramp(share, zeroBelow, fullFrom)
   const pixels = (long * 60) / pixelScale(rig)
   if (pixels < smallPixels) return smallShare * ramp(pixels, 0, smallPixels)
   const fullPixels = (pixels * fullFrom) / share
@@ -66,7 +68,7 @@ function signalShare(/** @type {Target} */ { signal = {} }, /** @type {Filter} *
 }
 
 /**
- * Score a target out of 100 for one night, scope and filter (D-16).
+ * Score a target out of 100 for one night, scope and filter (D-41).
  * @param {Target} target
  * @param {ScoredWindow[]} windows  the stretches that can be used, with the moon already taken out
  * @param {import('./gear.js').Rig} rig

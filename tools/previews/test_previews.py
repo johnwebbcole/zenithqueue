@@ -117,8 +117,9 @@ class Measuring(unittest.TestCase):
         self.assertAlmostEqual(self.measure(self.glow(5.0, sky=40.0))["ha"], 5.0, places=6)
 
     def test_uses_the_known_angle(self):
-        across = self.measure(self.glow(5.0, angle=90), target(angleDeg=0))["ha"]
-        along = self.measure(self.glow(5.0, angle=90), target(angleDeg=90))["ha"]
+        glow, thin = self.glow(5.0, angle=90, size=(40, 6)), {"sizeArcmin": [40, 6]}
+        across = self.measure(glow, target(angleDeg=0, **thin))["ha"]
+        along = self.measure(glow, target(angleDeg=90, **thin))["ha"]
         self.assertAlmostEqual(along, 5.0, places=6)
         self.assertLess(across, 4)
 
@@ -132,6 +133,42 @@ class Measuring(unittest.TestCase):
         ra, dec = self.field.wcs().pixel_to_world_values(x[np.argmax(y)], y.max())
         self.assertGreater(dec, 30)
         self.assertGreater(ra, 80)
+
+    def test_a_bright_ridge_beats_an_even_glow_of_the_same_total(self):
+        # D-41: half of a wide outline is empty, and the other half is twice as bright.
+        wide = target(sizeArcmin=[60, 50], angleDeg=0)
+        whole = ellipse(self.field, (60, 50), 0)
+        ridge = whole & (np.indices(self.field.shape)[1] < self.field.width / 2)
+        even, ridged = self.measure(5.0 * whole, wide)["ha"], self.measure(10.0 * ridge, wide)["ha"]
+        self.assertAlmostEqual(even, 5.0, places=6)
+        self.assertAlmostEqual(ridged, 10.0, delta=0.5)
+
+    def test_a_roomier_outline_changes_little(self):
+        glow = self.glow(100.0, size=(20, 16))
+        snug, roomy = (self.measure(glow, target(sizeArcmin=s, angleDeg=0))["ha"] for s in ([20, 16], [30, 24]))
+        self.assertGreater(roomy, 0.9 * snug)
+
+    def test_a_hot_pixel_or_leftover_star_changes_little(self):
+        fine = Field(80, 30, 400, 300, 5.0)
+        shape = ellipse(fine, (20, 10), 0)
+        y, x = np.indices(fine.shape)
+        dot = 50_000.0 * ((x == 200) & (y == 150))
+        star = 5_000 * np.exp(-((x - 200) ** 2 + (y - 150) ** 2) / (2 * 3.0**2))  # 35 arcseconds wide
+        for spot in (dot, star):
+            lines = {line: 100.0 * shape + spot for line in light.LINES}
+            self.assertAlmostEqual(light.measure(target(angleDeg=0), [(fine, lines)])["ha"], 100, delta=5)
+
+    def test_a_line_beside_missing_data_is_still_measured(self):
+        glow = self.glow(5.0)
+        glow[:, 100:] = np.nan
+        self.assertAlmostEqual(self.measure(glow, target(angleDeg=0))["ha"], 5.0, places=6)
+
+    def test_a_target_smaller_than_a_pixel_has_a_number(self):
+        found = self.measure(self.glow(5.0, size=(0.2, 0.2)), target(sizeArcmin=[0.2, 0.2]))["ha"]
+        self.assertGreater(found, 0)
+
+    def test_all_dark_scores_nothing(self):
+        self.assertEqual(light.signal(self.measure(np.zeros(self.field.shape))), {line: 0 for line in light.LINES})
 
     def test_empty_sky_has_no_signal(self):
         noise = np.random.default_rng(1).normal(0, 1, self.field.shape)
@@ -246,6 +283,22 @@ class WholeRun(unittest.TestCase):
         entry = self.pack(target(type="planetary"), glow=0)["targets"]["t"]
         self.assertIn("removed", entry["fallback"])
         self.assertNotIn("signal", entry)
+
+    def test_noise_does_not_bring_back_a_nebula_the_survey_removed(self):
+        # The bright part of noise is above the sky, so what is drawn goes by the whole outline.
+        class Noisy(MadeUpSource):
+            def fetch(self, name, field, line=None):
+                image = super().fetch(name, field, line)
+                return image + np.random.default_rng(2).normal(0, 3, image.shape) if line else image
+
+        with tempfile.TemporaryDirectory() as folder:
+            maker = previews.Maker(GEAR, Path(folder), Path(folder), Noisy(sources.NARROWBAND, 0), [])
+            t = target(type="planetary")
+            field, lines = maker.view(t, GEAR["rigs"][0], "ha"), {}
+            for line in light.LINES:
+                lines[line] = maker.to_measure(t, GEAR["rigs"][0], line)
+            self.assertGreater(light.measure(t, [(field, lines)])["ha"], previews.LEAST_RAYLEIGHS)
+            self.assertIn("removed", maker.measure(t))
 
     def test_a_galaxy_with_no_glow_keeps_the_survey(self):
         entry = self.pack(target(type="galaxy"), glow=0)["targets"]["t"]

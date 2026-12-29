@@ -35,7 +35,7 @@ For example, for downtown Chicago on January 8, 2027, set up the FLT 91 on Tonig
 
 Tap **Replan from now** between full dark and dawn. The app plans the rest of the night again from that moment, with the same scope and the same rules, and leaves out what is past.
 
-![On a phone, with a target chosen by hand, "Replan from now" is tapped. A list shows the new sequence with what is new and what moved, until "Undo replan" brings the earlier plan back.](media/replan.gif)
+![On a phone, with a target chosen by hand, "Replan from now" is tapped. A list shows the new sequence with what is new and what is no longer planned, until "Undo replan" brings the earlier plan back.](media/replan.gif)
 
 - **The current target** can go on without the 10 minutes of setup a new one costs, and the minutes since its turn began count toward its 90. That includes one you chose by hand.
 - **When less than 90 minutes are left,** no new target fits, so the current one stays until its clear time ends. With no current target, the screen says **Nothing fits in the rest of the night**.
@@ -48,7 +48,7 @@ A replan survives a reload. **Hit the trees** keeps it too: the night is planned
 
 The app can't tell how long clouds covered a target, or whether you began late. It takes the current target as set up and shot since its turn began.
 
-For example, for downtown Chicago on January 8, 2027, with the FLT 91 set up: at 10:42 PM, choose a target under **If you have to change**, then tap **Replan from now**.
+For example, for downtown Chicago on January 8, 2027, with the FLT 91 set up: at 1:30 AM, choose a target under **If you have to change**, then tap **Replan from now**.
 
 ## When the target fades into branches
 

@@ -37,11 +37,11 @@ npm run previews -- fetch --only m76,ic1805
 | --- | --- |
 | `fetch` | Downloads each line, and a broadband image, for each scope |
 | `crop` | Cuts them to a square as wide as the diagonal of the scope's frame, north up |
-| `measure` | Finds each line's brightness inside the target, above the sky |
+| `measure` | Finds how bright the target's bright part is in each line, above the sky |
 | `combine` | Turns lines into colors for each filter |
 | `write` | Replaces the pack with the targets named, so finish with a run for all of them |
 
-After changing a brightness scale in `light.py`, run `measure`, `combine` and `write` again. After changing a target, scope or filter, run everything.
+After changing how pictures are drawn in `light.py`, run `combine` and `write` again. After changing `FULL_SIGNAL` or how targets are measured, run `measure` and `write`, then rewrite [the brightness file](#the-brightness-file). After changing a target, scope or filter, run everything.
 
 ## The brightness file
 
@@ -74,7 +74,7 @@ A host that serves the pack needs those `bytes` too, so copy it from `dist/previ
 - **Coverage:** each image is a square as wide as the diagonal of the scope's frame, so the frame can be turned over it to any angle. The pixels are as fine as when the frame is 1000 across (the narrowband close-ups, 477), and the WebP quality is 60.
 - **Colors:** each pair of lines goes to red, green and blue as the design's filter table says. Hb is estimated as a fixed share of Ha, because the survey has no Hb map.
 - **Brightness:** each line has one fixed curve for every target, so a faint target looks faint. Never adjust it to suit one image.
-- **Signal:** measured on the frame and a little more, or on the widest view on a wider patch, and not on the picture, so changing what is drawn changes no score. The mean inside the target's ellipse, less the sky around it. When a target has no angle on record, the brightest angle is used.
+- **Signal:** measured on the frame and a little more, or on the widest view on a wider patch, and not on the picture, so changing what is drawn changes no score. It is the mean of the brightest quarter of the target's ellipse, less the sky around it, so a large nebula isn't marked down for the dark parts of its outline. The picture is smoothed over 30 arcseconds first and the brightest 2% left out, so that noise and leftover stars count for little. When a target has no angle on record, the angle that holds the most light is used. Whether the survey removed a nebula as a star is judged by the mean of the whole ellipse.
 - **Broadband:** L-Pro shows this. So does every filter for a target below −16° declination, where the narrowband survey stops, and for a small nebula that the survey removed as if it were a star, such as M57.
 
 The survey removes stars, along with nebulae smaller than about 30 arcseconds and some a little larger, resolves about 10 arcseconds, and can lose glows wider than about 3 degrees. Spots remain where bright stars were.

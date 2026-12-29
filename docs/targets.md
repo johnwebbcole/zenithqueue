@@ -80,8 +80,8 @@ A target can have more than one stretch, such as one either side of a tall tree.
 | Part | Points | Full marks when |
 | --- | --- | --- |
 | Clear time | 30 | It is clear for 4 hours or more, counting only stretches of 90 minutes or longer |
-| Fit in the frame | 25 | Its long side is 25% to 80% of the picture's short side. Smaller targets keep most of the points if they span 250 pixels. Larger ones lose points gradually, down to none at twice the short side |
-| Signal in the filter | 25 | It is bright in every line the filter passes |
+| Fit in the frame | 25 | Its long side is 25% to 80% of the picture's short side. Smaller targets lose points as they fill less of it, except on a scope with an image scale under 1 arcsecond per pixel, such as the EdgeHD 8: there they keep most of the points if they span 250 pixels. Larger ones lose points gradually, down to none at twice the short side |
+| Signal in the filter | 25 | It is bright in every line the filter passes, going by its brightest parts and not its average |
 | Altitude | 10 | It averages 60° or more above the horizon. At 30° it gets none |
 | Unfinished project | 10 | Your hours on it are under its [goal](#hours-and-goals), or it has no goal |
 
