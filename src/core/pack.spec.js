@@ -111,10 +111,11 @@ describe('withSignals', () => {
     /** @type {unknown} */ ([{ id: 'neb' }, { id: 'south' }, { id: 'other' }])
   )
   it('adds the measured brightness, and leaves the rest unknown', () => {
-    expect(withSignals(targets, pack).map((t) => t.signal)).toEqual([{ ha: 0.8, oiii: 0.2 }, undefined, undefined])
+    const signals = { neb: { ha: 0.8, oiii: 0.2 }, gone: { ha: 1 } }
+    expect(withSignals(targets, signals).map((t) => t.signal)).toEqual([{ ha: 0.8, oiii: 0.2 }, undefined, undefined])
   })
-  it('changes nothing without a pack', () => {
-    expect(withSignals(targets, null)).toBe(targets)
+  it('changes nothing with no measurements', () => {
+    expect(withSignals(targets, {})).toEqual(targets)
   })
 })
 

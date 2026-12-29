@@ -43,11 +43,21 @@ npm run previews -- fetch --only m76,ic1805
 
 After changing a brightness scale in `light.py`, run `measure`, `combine` and `write` again. After changing a target, scope or filter, run everything.
 
+## The brightness file
+
+The app scores targets with `src/data/signals.json`, which is committed, and not with the pack's `signal`, so that saving pictures changes no score. After making a pack that measures anything differently, rewrite the file and commit it:
+
+```sh
+npm run signals
+```
+
+It takes every measured target from `pack/pack.json`, with the survey's credit and license. The brightness is under CC BY-NC-SA 4.0, unlike the target list beside it. `npm run publish:web` stops if the pack's brightness differs from the file in the commit being published.
+
 ## How the app gets it
 
-The app loads the pack from `previews/`, beside its own files. `scripts/preview-pack-plugin.mjs` serves `pack/` there in development, and copies `pack.json` and the images it lists into `dist/previews/` when you build. It adds `bytes` to each image, so the app can say how much it will download. The service worker doesn't save these files: **Save pictures for use without a connection** on **Targets** does, in IndexedDB; until then the app fetches each picture as it comes near the screen. A device that has saved every image takes a change made only to `pack.json` when **Targets** next opens with a connection.
+The app loads the pack from `previews/`, beside its own files. `scripts/preview-pack-plugin.mjs` serves `pack/` there in development, and copies `pack.json` and the images it lists into `dist/previews/` when you build. It adds `bytes` to each image, so the app can say how much it will download. The service worker doesn't save these files: **Save pictures for use without a connection** on **Targets** does, in IndexedDB; until then the app fetches each picture as it comes near the screen. A device that has saved every image takes a change made only to `pack.json`, such as to a credit, when **Targets** next opens with a connection.
 
-A new pack goes live with the next `npm run publish:web`, which takes `pack/` from this machine and stops if it is missing or incomplete.
+A new pack goes live with the next `npm run publish:web`, which takes `pack/` from this machine and stops if it is missing, incomplete or [measured differently](#the-brightness-file).
 
 A host that serves the pack needs those `bytes` too, so copy it from `dist/previews/`. Share it under the licenses below.
 

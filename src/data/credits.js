@@ -74,7 +74,7 @@ export const CREDITS = [
     id: 'nsns',
     group: 'pictures',
     name: 'Northern Sky Narrowband Survey, DR0.2',
-    gives: 'The Ha, OIII and SII previews, and each target’s measured brightness. Cropped and colored.',
+    gives: 'The Ha, OIII and SII previews, cropped and colored, and each target’s brightness in those lines, measured and scaled.',
     credit: [
       'Northern Sky Narrowband Survey by Stefan Ziegenbalg, https://doi.org/10.3847/2515-5172/adfec7.',
       'The survey’s author writes: “I acknowledge the use of WHAM data for background correction and photometric calibration of the Hα data. The Wisconsin H-alpha Mapper (WHAM) and its H-alpha Sky Survey have been funded primarily by the National Science Foundation.”',

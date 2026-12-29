@@ -4,7 +4,7 @@ import { nextUp } from '../core/nextUp.js'
 import { nightOf } from '../core/sky.js'
 import { planForRig } from '../core/tonightPlan.js'
 import { FILTERS, RIGS } from '../data/gear.js'
-import { TARGETS } from '../data/targets.js'
+import { targets } from '../previews.svelte.js'
 import TonightPlans from './TonightPlans.svelte'
 
 const huntsville = { name: 'Huntsville', lat: 34.7304, lon: -86.5861, elevM: 190, tz: 'America/Chicago' }
@@ -63,7 +63,7 @@ test('says when Next up shows a target chosen by hand that the plan leaves out',
     text({ rigId: 'f4', more: { changes: [{ targetId, since: now }], now } }).includes('chosen by hand')
   const night = /** @type {import('../core/sky.js').Night} */ (nightOf('2027-01-08', huntsville))
   const rig = /** @type {import('../core/gear.js').Rig} */ (RIGS.find(({ id }) => id === 'f4'))
-  const plan = planForRig(TARGETS, { site: huntsville, trees: [{ az: 0, alt: 0 }], rig, filters: FILTERS, night })
+  const plan = planForRig(targets(), { site: huntsville, trees: [{ az: 0, alt: 0 }], rig, filters: FILTERS, night })
   const { current, replacements } = nextUp(now, { night, blocks: plan.blocks }, plan.candidates)
   expect(said(replacements[0]?.targetId ?? '')).toBe(true)
   expect(said(current?.targetId ?? '')).toBe(false)

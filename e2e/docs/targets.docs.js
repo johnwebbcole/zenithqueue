@@ -41,10 +41,10 @@ test('targets', async ({ page }) => {
     await click(page, page.getByRole('button', { name: /^Save pictures/ }))
     await caption(page, 'Save them for use without a connection')
     // Far enough that the caption covers none of the parts.
-    await page.mouse.wheel(0, 340)
+    await page.mouse.wheel(0, 480)
     await click(page, page.getByRole('button', { name: /^Score/ }).first())
     await caption(page, 'Tap a score for its parts')
-    await page.mouse.wheel(0, -340)
+    await page.mouse.wheel(0, -480)
     const name = page.getByRole('searchbox', { name: 'Name' })
     await click(page, name)
     await name.pressSequentially('m31', { delay: 150 })

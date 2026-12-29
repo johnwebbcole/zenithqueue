@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { expect, test } from 'vitest'
 import { CATALOGS } from '../../scripts/target-catalogs.mjs'
 import { CREDITS, PACK_DOWNLOAD, uncredited } from './credits.js'
+import signals from './signals.json' with { type: 'json' }
 import targetList from './targets.json' with { type: 'json' }
 
 /** @param {string} path  from the project's root */
@@ -17,6 +18,7 @@ test('the preview maker’s sources are found, so that the next test means somet
 test.each([
   ['the preview maker', packSources],
   ['the target list', targetList.sources],
+  ['the measured brightness', [signals.source]],
   ['the catalogs the target list can be built from', Object.keys(CATALOGS)],
 ])('every source in %s is credited', (_, ids) => {
   expect(ids.length).toBeGreaterThan(0)

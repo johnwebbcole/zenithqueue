@@ -65,6 +65,7 @@ Planned work and findings are [GitHub issues](https://github.com/johnwebbcole/ze
 The code is under the [MIT license](LICENSE). It doesn't cover:
 
 - the target list, `src/data/targets.json`, which is under [CC BY-SA 4.0](src/data/LICENSE). See [Target list](#target-list).
+- each target's measured brightness, `src/data/signals.json`, which is under [CC BY-NC-SA 4.0](src/data/LICENSE), for non-commercial use only. See [Measured brightness](#measured-brightness).
 - the preview pictures, which have their sources' licenses. See [Pictures](#pictures).
 
 ## Pictures
@@ -74,3 +75,7 @@ The preview pictures aren't part of the source code or covered by its license. T
 ## Target list
 
 `src/data/targets.json` is adapted from [OpenNGC](https://github.com/mattiaverga/OpenNGC) by Mattia Verga and shared under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Other positions and sizes are from the catalogs of Sharpless (1959), Lynds (1965), van den Bergh (1966), Cederblad (1946), Rodgers, Campbell and Whiteoak (1960), Acker and others (1992), Dias and others (2002) and Green (2025), through [VizieR](https://vizier.cds.unistra.fr/), and from SIMBAD, both at CDS, Strasbourg. CDS states that VizieR data is free to use for science, and that commercial use depends on each catalog's origin. To change the list, edit `scripts/build-targets.mjs` and run `npm run targets`.
+
+## Measured brightness
+
+`src/data/signals.json` holds each target's brightness in Ha, OIII and SII, which the app scores with. It isn't part of the target list, and it isn't CC BY-SA: it is measured from the [Northern Sky Narrowband Survey](https://www.simg.de/nebulae3/dr0_2/) by Stefan Ziegenbalg and shared under the survey's license, [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). The file carries the credit. To change it, make the preview pack and run `npm run signals`, as [tools/previews](tools/previews/README.md#the-brightness-file) describes.

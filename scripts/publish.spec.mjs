@@ -173,32 +173,43 @@ describe('readSecrets', () => {
 
 describe('checkPack', () => {
   const image = { covers: [10, 10] }
+  const targets = { m1: { signal: { ha: 0.5, oiii: 0.25, sii: 0 } }, south: {} }
+  const committed = JSON.stringify({ targets: { m1: targets.m1.signal } })
   /** @param {unknown} images */
-  const pack = (images) => write({ 'pack/pack.json': JSON.stringify({ images }), 'pack/images/a.webp': 'x' })
-  const check = () => checkPack(join(dir, 'pack'))
+  const pack = (images, measured = targets) =>
+    write({ 'pack/pack.json': JSON.stringify({ images, targets: measured }), 'pack/images/a.webp': 'x' })
+  const check = (file = /** @type {string | null} */ (committed)) => checkPack(join(dir, 'pack'), file)
 
   test('passes a whole pack', () => {
     pack({ 'images/a.webp': image })
-    expect(check).not.toThrow()
+    expect(() => check()).not.toThrow()
   })
   test('stops without a pack', () => {
-    expect(check).toThrow(/pack/)
+    expect(() => check()).toThrow(/pack/)
   })
   test('stops on a pack.json that is not JSON', () => {
     write({ 'pack/pack.json': '{' })
-    expect(check).toThrow(/read/)
+    expect(() => check()).toThrow(/read/)
   })
   test('stops on a pack with no images', () => {
     pack({})
-    expect(check).toThrow(/no images/)
+    expect(() => check()).toThrow(/no images/)
   })
   test('stops on a missing image', () => {
     pack({ 'images/a.webp': image, 'images/b.webp': image })
-    expect(check).toThrow(/images\/b\.webp/)
+    expect(() => check()).toThrow(/images\/b\.webp/)
   })
   test('stops on images without covers', () => {
     pack({ 'images/a.webp': {} })
-    expect(check).toThrow(/covers/)
+    expect(() => check()).toThrow(/covers/)
+  })
+  test('stops when the pack’s brightness differs from the committed file', () => {
+    pack({ 'images/a.webp': image }, { m1: { signal: { ha: 0.6, oiii: 0.25, sii: 0 } }, south: {} })
+    expect(() => check()).toThrow(/1 target.*m1.*npm run signals/s)
+  })
+  test('stops when the commit has no signals file', () => {
+    pack({ 'images/a.webp': image })
+    expect(() => check(null)).toThrow(/signals\.json/)
   })
 })
 
