@@ -26,6 +26,32 @@ export function parseHzn(text) {
   return points.sort((a, b) => a.az - b.az)
 }
 
+/** A number as a .hzn file holds it: at most 2 decimals, and no trailing zeros. */
+const written = (/** @type {number} */ value) => Math.round(value * 100) / 100
+
+/**
+ * Write an Observer Pro .hzn file, which parseHzn reads back.
+ * @param {HorizonPoint[]} points sorted by direction
+ * @returns {string} one "direction,altitude" pair per line
+ */
+export function toHzn(points) {
+  const rounded = points.map(({ az, alt }) => ({ az: written(az), alt: written(alt) }))
+  // A direction a hair west of north rounds to 360, which reads back as 0 and would sort after the
+  // points already there. They are written first, so the line steps the same way at north.
+  const north = rounded.filter(({ az }) => az >= 360).map(({ alt }) => ({ az: 0, alt }))
+  return [...north, ...rounded.filter(({ az }) => az < 360)].map(({ az, alt }) => `${az},${alt}\n`).join('')
+}
+
+/**
+ * @param {string} name a mask's name
+ * @returns {string} a .hzn file name for it, without characters a file name can't hold
+ */
+export function hznFileName(name) {
+  // A leading dot would hide the file.
+  const safe = name.replace(/[\u0000-\u001f\u007f/\\:*?"<>|]/g, '-').trim().replace(/^\.+/, '')
+  return `${/^[-\s]*$/.test(safe) ? 'Tree line' : safe}.hzn`
+}
+
 /**
  * How a horizon file was read. `pairs` is plain "direction altitude" lines, which Stellarium,
  * N.I.N.A. and Telescopius all write alike, so nothing says which made it.

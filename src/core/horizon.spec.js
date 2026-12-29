@@ -7,6 +7,7 @@ import {
   compassName,
   forEditing,
   horizonFromMask,
+  hznFileName,
   parseHorizon,
   movePoint,
   openHorizon,
@@ -14,6 +15,7 @@ import {
   raiseTrees,
   removePoint,
   simplify,
+  toHzn,
   treeAltitude,
 } from './horizon.js'
 import { clearWindows, trackTarget } from './sky.js'
@@ -504,5 +506,46 @@ describe('openHorizon', () => {
   test('is flat at the ground, with a point in each compass direction to drag', () => {
     expect(openHorizon().map((p) => p.az)).toEqual([0, 45, 90, 135, 180, 225, 270, 315])
     expect(openHorizon().every((p) => p.alt === 0)).toBe(true)
+  })
+})
+
+describe('writing a .hzn file', () => {
+  test('reads back as the same tree line', () => {
+    const points = [{ az: 0, alt: 12 }, { az: 33.333333, alt: 20.666666 }, { az: 90.5, alt: -1.25 }, { az: 359.9, alt: 43 }]
+    const back = parseHzn(toHzn(points))
+    expect(back).toHaveLength(points.length)
+    points.forEach(({ az, alt }, i) => {
+      expect(back[i]?.az).toBeCloseTo(az, 2)
+      expect(back[i]?.alt).toBeCloseTo(alt, 2)
+    })
+  })
+
+  test('writes one "direction,altitude" pair per line', () => {
+    expect(toHzn([{ az: 0, alt: 12 }, { az: 90.5, alt: 25.25 }])).toBe('0,12\n90.5,25.25\n')
+  })
+
+  test('writes at most 2 decimals, and no trailing zeros', () => {
+    expect(toHzn([{ az: 33.333333, alt: 20.0 }])).toBe('33.33,20\n')
+  })
+
+  test('keeps a point just west of north before the one at north', () => {
+    const points = [{ az: 0, alt: 30 }, { az: 180, alt: 10 }, { az: 359.999, alt: 5 }]
+    expect(toHzn(points)).toBe('0,5\n0,30\n180,10\n')
+    expect(treeAltitude(parseHzn(toHzn(points)), 90)).toBeCloseTo(treeAltitude(points, 90), 2)
+  })
+
+  test('writes nothing for no points', () => {
+    expect(toHzn([])).toBe('')
+  })
+
+  test.each([
+    ['Back fence', 'Back fence.hzn'],
+    ['a/b:c', 'a-b-c.hzn'],
+    ['  Summer "2"?  ', 'Summer -2--.hzn'],
+    ['.hidden', 'hidden.hzn'],
+    ['///', 'Tree line.hzn'],
+    ['', 'Tree line.hzn'],
+  ])('names the file for %j', (name, file) => {
+    expect(hznFileName(name)).toBe(file)
   })
 })

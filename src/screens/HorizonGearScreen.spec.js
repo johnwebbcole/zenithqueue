@@ -17,8 +17,9 @@ test('says Observer Pro has no part in it, where its files are imported (D-35)',
   expect(text()).toContain(disclaimer)
 })
 
-test('offers to draw a tree line when there is none', () => {
+test('offers to draw a tree line when there is none, and nothing to save', () => {
   expect(text()).toContain('Start with an open horizon')
+  expect(text()).not.toContain('Save as a file')
 })
 
 test('still says so once a tree line is imported', () => {
@@ -34,6 +35,10 @@ test('links to the credits page at the bottom (D-35)', () => {
 test('offers to edit the tree line in use, and not to draw another', () => {
   expect(text()).toContain('aria-label="Edit Made up"')
   expect(text()).not.toContain('Start with an open horizon')
+})
+
+test('offers to save the tree line in use as a file', () => {
+  expect(text()).toContain('aria-label="Save as a file: Made up"')
 })
 
 describe('tracing with the phone', () => {

@@ -10,8 +10,11 @@ test.describe('the site form', () => {
 
   test('set-site', async ({ page }) => {
     await page.goto('/#setup')
-    // Only the site is the subject. The sections below keep their room but aren't drawn.
-    await page.addStyleTag({ content: 'main section:first-of-type ~ * { visibility: hidden }' })
+    // Only the form is the subject. The sections below, and the line on whether the browser keeps data,
+    // keep their room but aren't drawn, which keeps the GIF small.
+    await page.addStyleTag({
+      content: 'main section:first-of-type ~ *, main section:first-of-type > p[aria-live] { visibility: hidden }',
+    })
     const field = (/** @type {string} */ name) => page.getByLabel(name, { exact: true })
     await expect(field('Name')).toBeVisible()
 
@@ -56,6 +59,8 @@ test.describe('on a phone', () => {
   test('import-error', async ({ page }) => {
     await page.goto('/#setup')
     await expect(page.getByText('Import mask')).toBeVisible()
+    // The sections after the tree line are left out, which keeps the GIF small.
+    await page.addStyleTag({ content: 'main section:nth-of-type(n + 3), main > p { display: none }' })
 
     await record(page, 'import-error', async () => {
       await caption(page, 'Choosing the wrong file')
@@ -105,6 +110,38 @@ test.describe('on a phone', () => {
       await expect(page.getByRole('link', { name: 'Example yard' })).toBeVisible()
       await caption(page, 'Tonight names the tree line in use')
     })
+  })
+
+  test('save-mask', async ({ page }) => {
+    await page.goto('/#setup')
+    await chooseFile(page, page.getByText('Import mask'), mask)
+    const save = page.getByRole('button', { name: 'Save as a file: Example yard' })
+    // Start at the tree line section, with room below it for the captions.
+    // The sections after the tree line are left out, which keeps the GIF small.
+    await page.addStyleTag({ content: 'main { padding-bottom: 640px } main section:nth-of-type(n + 3), main > p { display: none }' })
+    await page.getByRole('heading', { name: 'Tree line' }).evaluate((heading) => heading.scrollIntoView())
+
+    await record(page, 'save-mask', async () => {
+      await caption(page, 'Save this tree line as a file')
+      const download = page.waitForEvent('download')
+      await click(page, save)
+      const file = await download
+      const buffer = readFileSync(await file.path())
+      await expect(page.getByRole('status').filter({ hasText: 'Saved Example yard.hzn' })).toBeVisible()
+      await caption(page, 'A .hzn horizon file')
+      await click(page, page.getByRole('button', { name: 'Remove Example yard' }))
+      await click(page, page.getByRole('button', { name: 'Remove', exact: true }))
+      await caption(page, 'Removed here, so bring it back from the file')
+      await chooseFile(page, page.getByText('Import mask'), {
+        name: file.suggestedFilename(),
+        mimeType: 'text/plain',
+        buffer,
+      })
+      await expect(page.getByRole('radio', { name: 'Example yard' })).toBeChecked()
+      await caption(page, 'The same tree line')
+    })
+
+    await expect(page.getByRole('img', { name: 'Height of the trees' })).toBeVisible()
   })
 
   test('backup', async ({ page }) => {
