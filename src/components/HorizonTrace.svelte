@@ -3,11 +3,10 @@
   import { brightObjects, sunAim, whyNothing } from '../core/brightObjects.js'
   import { compassName, wrap360 } from '../core/horizon.js'
   import {
+    beginCheck,
     beginTrace,
     canFinish,
     describeGap,
-    describeNoCheck,
-    describeShift,
     describeSweep,
     goesRound,
     howMade,
@@ -21,25 +20,28 @@
   } from '../core/traceSession.js'
   import { askForMotion } from '../platform/motion.js'
   import TraceAim from './TraceAim.svelte'
+  import TraceNorthCheck from './TraceNorthCheck.svelte'
   import TraceStrip from './TraceStrip.svelte'
   import TraceSweep from './TraceSweep.svelte'
 
   /**
-   * Tracing a tree line with the phone, over the whole screen.
+   * Tracing a tree line with the phone, over the whole screen. Given a saved `line`, only its north is
+   * checked, and `onsave` gets it turned to match.
    * @type {{
    *   site: import('../core/sky.js').Site,
    *   hasMask: boolean,
+   *   line?: import('../core/horizon.js').HorizonPoint[],
    *   onsave: (traced: import('../core/traceSession.js').Traced) => void,
    *   oncancel: () => void,
    * }}
    */
-  const { site, hasMask, onsave, oncancel } = $props()
+  const { site, hasMask, line, onsave, oncancel } = $props()
 
   /** How often the sun, moon and stars are looked up again, in milliseconds. */
   const SKY_MS = 5000
 
   // Replaced whole with every reading, so no proxies.
-  let session = $state.raw(untrack(() => beginTrace(site, new Date())))
+  let session = $state.raw(untrack(() => (line ? beginCheck(site, new Date(), line) : beginTrace(site, new Date()))))
   let now = $state.raw(new Date())
   let refused = $state('')
   let asking = $state(false)
@@ -60,7 +62,8 @@
   const found = $derived(session.found)
   // Worked out again only when something is marked or found, not with every reading.
   const parts = $derived({ found, marks })
-  const points = $derived(wholeLine(parts))
+  const later = $derived(!!session.line)
+  const points = $derived(session.line ?? wholeLine(parts))
   const gaps = $derived(traceGaps(parts))
   const round = $derived(goesRound(parts))
   const made = $derived(howMade(parts))
@@ -82,7 +85,9 @@
   const sheet = $derived(asking || session.stuck || session.step === 'gaps' || listing || !!session.proposal)
 
   const advice = $derived(
-    `To go on without tracing, choose Cancel, then Import mask or ${hasMask ? 'Edit' : 'Start with an open horizon'}.`,
+    later
+      ? 'Your tree line stays as it is. Choose Cancel to go back.'
+      : `To go on without tracing, choose Cancel, then Import mask or ${hasMask ? 'Edit' : 'Start with an open horizon'}.`,
   )
   const message = $derived.by(() => {
     if (mustRaise(session)) return 'North found. Raise the phone.'
@@ -109,7 +114,7 @@
   }
 
   function cancel() {
-    if (points.length) asking = true
+    if (points.length && !later) asking = true
     else oncancel()
   }
 
@@ -139,18 +144,27 @@
   }}
 >
   <header>
-    <h2 id="trace-title">{checking ? 'Check north (optional)' : 'Trace a tree line'}</h2>
+    <h2 id="trace-title">{checking || later ? 'Check north (optional)' : 'Trace a tree line'}</h2>
     <button type="button" class="button" onclick={cancel}>Cancel</button>
   </header>
 
   {#if session.step === 'intro'}
     <div class="text">
-      <p>
-        Stand where your telescope goes, hold the phone up and turn slowly on the spot. The app finds where the sky
-        stops, all the way round. It works by day, clear or cloudy, and needs no moon or stars.
-      </p>
-      <p>It draws the line it found over the picture. If a stretch is wrong, choose Pause and mark over it.</p>
-      <p>The camera’s picture is measured on this device and dropped. It is never saved or sent.</p>
+      {#if later}
+        <p>
+          Stand where you traced it. Point the phone at the moon or a bright star and choose Mark, and the whole tree
+          line turns to match.
+        </p>
+        <p>This is optional. The tree line is ready to use as it is.</p>
+        <p>The camera is only for aiming. Nothing from it is saved or sent.</p>
+      {:else}
+        <p>
+          Stand where your telescope goes, hold the phone up and turn slowly on the spot. The app finds where the sky
+          stops, all the way round. It works by day, clear or cloudy, and needs no moon or stars.
+        </p>
+        <p>It draws the line it found over the picture. If a stretch is wrong, choose Pause and mark over it.</p>
+        <p>The camera’s picture is measured on this device and dropped. It is never saved or sent.</p>
+      {/if}
       <p>Never point the camera at the sun.</p>
       <p class="muted">Your browser may ask to use the motion sensors and the camera.</p>
       {#if refused}
@@ -180,11 +194,14 @@
           {:else}
             <TraceStrip {points} {marks} {missing} heading={direction?.heading ?? null} />
           {/if}
-          {#if session.step !== 'measure' || points.length}
+          <!-- A saved line has nothing to choose another of until one is chosen. -->
+          {#if (session.step !== 'measure' || points.length) && (!later || session.target)}
             <div class="row">
               {#if checking}
                 <button type="button" class="button" onclick={() => send({ type: 'back' })}>Choose another</button>
-                <button type="button" class="button" onclick={() => send({ type: 'skip' })}>Skip</button>
+                {#if !later}
+                  <button type="button" class="button" onclick={() => send({ type: 'skip' })}>Skip</button>
+                {/if}
               {:else}
                 <button type="button" class="button" disabled={!marks.length} onclick={() => send({ type: 'undo' })}>
                   Undo last
@@ -242,44 +259,15 @@
             </button>
           </div>
         </div>
-      {:else if session.proposal}
-        <div class="text sheet" role="group" aria-label="The north check">
-          <p>{describeShift(session.proposal.shift, session.proposal.name)}</p>
-          {#if session.proposal.large}
-            <p>
-              <strong>
-                That is a long way. {session.proposal.kind === 'moon' ? 'Was the moon in the crosshair?' : 'Is it the right star?'}
-              </strong>
-            </p>
-          {/if}
-          <TraceStrip points={session.proposal.points} marks={made.swept ? [] : session.proposal.points} heading={null} />
-          <div class="actions">
-            <button type="button" class="button" onclick={() => send({ type: 'retry' })}>Mark it again</button>
-            <button type="button" class="button" onclick={() => send({ type: 'back' })}>Choose another</button>
-            <button type="button" class={['button', { main: !session.proposal.large }]} onclick={() => send({ type: 'accept' })}>
-              Save
-            </button>
-          </div>
-        </div>
-      {:else if listing}
-        <div class="text sheet">
-          <p>
-            Your tree line is complete. Choose <strong>Skip</strong> to save it with north from the compass. If you like,
-            point at one of these first, and the line turns to match.
-          </p>
-          <button type="button" class="button main" onclick={() => send({ type: 'skip' })}>Skip</button>
-          <ul>
-            {#each objects as object (object.id)}
-              <li>
-                <button type="button" class="button" onclick={() => send({ type: 'choose', id: object.id })}>
-                  {object.name}: {compassName(object.az)}, {Math.round(object.alt)}° high
-                </button>
-              </li>
-            {:else}
-              <li>{describeNoCheck(whyNothing(site, now))}</li>
-            {/each}
-          </ul>
-        </div>
+      {:else if session.proposal || listing}
+        <TraceNorthCheck
+          proposal={session.proposal}
+          dots={!made.swept && !later}
+          {objects}
+          why={whyNothing(site, now)}
+          {later}
+          {send}
+        />
       {/if}
     </div>
   {/if}
@@ -314,7 +302,7 @@
     {:else}
       <p>Starting the motion sensors…</p>
     {/if}
-    {#if points.length}<p>What you have so far is kept.</p>{/if}
+    {#if points.length && !later}<p>What you have so far is kept.</p>{/if}
   </div>
 {/snippet}
 
@@ -403,16 +391,5 @@
     width: 100%;
     height: 16px;
     accent-color: var(--accent);
-  }
-  ul {
-    display: grid;
-    gap: 8px;
-    margin: 16px 0 0;
-    padding: 0;
-    list-style: none;
-  }
-  li .button {
-    width: 100%;
-    text-align: left;
   }
 </style>

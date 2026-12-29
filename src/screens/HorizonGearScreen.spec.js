@@ -70,4 +70,18 @@ describe('tracing with the phone', () => {
     settings.horizons = [{ id: 'a', name: 'Traced', points: [{ az: 0, alt: 10 }], compassNorth: true }]
     expect(text()).toContain('North from the compass')
   })
+  const check = () => text().match(/<button[^>]*>Check north<\/button>/)?.[0]
+  test('offers to check north only on a mask marked as from the compass', () => {
+    support.touch = true
+    expect(check()).toBeDefined()
+    expect(check()).not.toContain('disabled')
+    settings.horizons = [{ id: 'a', name: 'Imported', points: [{ az: 0, alt: 10 }] }]
+    expect(check()).toBeUndefined()
+  })
+  test('and not on a laptop, where the line still shows', () => {
+    support.touch = false
+    settings.horizons = [{ id: 'a', name: 'Traced', points: [{ az: 0, alt: 10 }], compassNorth: true }]
+    expect(text()).toContain('North from the compass')
+    expect(check()).toBeUndefined()
+  })
 })

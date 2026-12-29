@@ -70,6 +70,7 @@ import {
  * @typedef {object} TraceSession
  * @property {'intro' | 'find-north' | Tracing | 'gaps' | 'check-north' | 'done'} step
  * @property {Site} site
+ * @property {HorizonPoint[] | null} line  a saved tree line whose north is being checked. Null in a trace.
  * @property {number} declination  degrees
  * @property {Direction[]} recent  the latest readings, oldest first
  * @property {Reading['north'] | null} north  null until a reading comes
@@ -160,6 +161,7 @@ export function traceBlocker({ site, support }) {
 export const beginTrace = (site, date) => ({
   step: 'intro',
   site,
+  line: null,
   declination: declination(site, date).deg,
   recent: [],
   north: null,
@@ -181,6 +183,16 @@ export const beginTrace = (site, date) => ({
   proposal: null,
   result: null,
 })
+
+/**
+ * A check of north on a tree line saved earlier, without tracing again (D-46). It starts as a trace
+ * does, then goes straight to the check.
+ * @param {Site} site
+ * @param {Date} date
+ * @param {HorizonPoint[]} line  from true north, as saved
+ * @returns {TraceSession}
+ */
+export const beginCheck = (site, date, line) => ({ ...beginTrace(site, date), resume: 'check-north', line })
 
 /** The parts of a session that the line comes from. @typedef {Pick<TraceSession, 'found' | 'marks'>} Parts */
 
@@ -306,6 +318,34 @@ const NO_CHECK = {
  * @returns {string}
  */
 export const describeNoCheck = (reason) => NO_CHECK[reason]
+
+const NO_LATER_CHECK = {
+  daylight: 'The moon isn’t well placed now. Stars can be used once it is dark.',
+  'none-up':
+    'Neither the moon nor a bright star is well placed and clear of your trees now. Try again later tonight or on another night.',
+}
+
+/**
+ * @param {NoCheck} reason
+ * @returns {string} why a saved line's north can't be checked now, and when to try
+ */
+export const describeNoLaterCheck = (reason) => NO_LATER_CHECK[reason]
+
+/**
+ * @param {Site} site
+ * @param {Date} date
+ * @param {HorizonPoint[]} line
+ * @returns {string} why there is nothing to check a saved line on, or '' when there is
+ */
+export const whyNoLaterCheck = (site, date, line) =>
+  brightObjects(site, date, line).length ? '' : describeNoLaterCheck(whyNothing(site, date))
+
+/**
+ * @param {Shift} shift
+ * @param {string} name  what it was checked on
+ * @returns {string} what to say once a saved line has been turned
+ */
+export const describeChecked = (shift, name) => `North checked. ${describeShift(shift, name)}`
 
 /**
  * @param {Traced} traced
@@ -570,7 +610,8 @@ function check(session, date) {
   const steady = markable(session.recent)
   if (!actual || typeof steady === 'string') return { ...session, notice: typeof steady === 'string' ? steady : '' }
   const shift = shiftBetween({ az: steady.heading, alt: steady.height }, actual)
-  const points = shiftPoints(tracedPoints(session), shift)
+  // A saved line keeps every point. Only one just traced is thinned.
+  const points = shiftPoints(session.line ?? tracedPoints(session), shift)
   const { name, kind } = actual
   return { ...session, notice: '', proposal: { name, kind, shift, large: isLargeShift(shift), points } }
 }
@@ -642,7 +683,8 @@ export function traceStep(session, event) {
       return { ...session, step: 'done', result: { ...outcome(session), points, shift, checkedOn: name } }
     }
     case 'skip':
-      if (!checking) return session
+      // A saved line has nothing to skip to: leaving the check keeps it as it is.
+      if (!checking || session.line) return session
       return { ...session, step: 'done', result: { ...outcome(session), compassNorth: true } }
   }
 }

@@ -128,7 +128,7 @@
   "trace.gif": {
     "spec": "e2e/docs/trace.docs.js",
     "specHash": "1b9a57a31abcaa378c1f5ae9d4b23f1b7831cbc4c263ae85b5947482c3581c52",
-    "bytes": 1450323,
+    "bytes": 1486065,
     "seconds": 12.83
   }
 }

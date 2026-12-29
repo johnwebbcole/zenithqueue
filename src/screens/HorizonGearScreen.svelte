@@ -1,5 +1,5 @@
 <script>
-  import { flushSync } from 'svelte'
+  import { flushSync, tick } from 'svelte'
   import { exportSettings } from '../backup.svelte.js'
   import BackupSection from '../components/BackupSection.svelte'
   import FilterList from '../components/FilterList.svelte'
@@ -18,6 +18,7 @@
   import { chooseHorizonFiles, horizonFromMask, openHorizon, parseHorizon } from '../core/horizon.js'
   import {
     addMask,
+    checkedMask,
     findMask,
     guessesOf,
     maskInUse,
@@ -32,7 +33,7 @@
     replaceMask,
     unusedName,
   } from '../core/settings.js'
-  import { describeTraced, traceBlocker } from '../core/traceSession.js'
+  import { describeChecked, describeTraced, traceBlocker, whyNoLaterCheck } from '../core/traceSession.js'
   import { askToKeepData, keeping, lookKept } from '../keeping.svelte.js'
   import { offline } from '../offline.svelte.js'
   import { traceSupport } from '../platform/motion.js'
@@ -98,7 +99,8 @@
     const { name, points } = clash
     // Looked up now, because the list may have changed since the file was read.
     const existing = findMask(settings, name)
-    change(existing ? replaceMask(settings, existing.id, points) : addMask(settings, name, points))
+    // An imported line is taken as true (Q-9), whatever the mask held before.
+    change(existing ? checkedMask(settings, existing.id, points) : addMask(settings, name, points))
     clash = null
   }
 
@@ -143,6 +145,47 @@
     change(addMask(settings, unusedName(settings, 'Traced tree line'), traced.points, traced))
     read = describeTraced(traced)
     tracing = false
+  }
+
+  /** The mask whose north is being checked, as it was when **Check north** was tapped. @type {{ id: string, points: import('../core/horizon.js').HorizonPoint[] } | null} */
+  let checking = $state.raw(null)
+  /** Why **Check north** did nothing, for the mask it was tapped on. @type {{ mask: import('../core/settings.js').Mask, reason: string } | null} */
+  let unchecked = $state.raw(null)
+  /** @type {HTMLParagraphElement | undefined} */
+  let uncheckedLine = $state()
+
+  function checkNorth() {
+    if (!mask) return
+    if (blocker?.kind === 'site') {
+      siteForm?.lead('Checking north needs your site. Save it, then choose Check north.')
+      return
+    }
+    const site = $state.snapshot(settings.site)
+    const reason = blocker?.reason ?? (site ? whyNoLaterCheck(site, new Date(), mask.points) : '')
+    unchecked = reason ? { mask, reason } : null
+    read = ''
+    if (reason) {
+      flushSync()
+      uncheckedLine?.scrollIntoView({ block: 'nearest' })
+      return
+    }
+    checking = $state.snapshot(mask)
+    error = ''
+    clash = null
+  }
+
+  /** @type {HTMLParagraphElement | undefined} */
+  let readLine = $state()
+
+  /** @param {import('../core/traceSession.js').Traced} checked */
+  async function saveCheck({ points, shift, checkedOn = '' }) {
+    if (checking && shift) {
+      change(checkedMask(settings, checking.id, points))
+      read = describeChecked(shift, checkedOn)
+    }
+    checking = null
+    await tick()
+    readLine?.scrollIntoView({ block: 'nearest' })
   }
 
   const { rigs, filters } = $derived(gear())
@@ -252,7 +295,15 @@
         }}
       />
       <HorizonChart points={mask.points} />
-      {#if mask.compassNorth}<p class="muted">North from the compass</p>{/if}
+      {#if mask.compassNorth}
+        <p class="muted north">
+          <span>North from the compass</span>
+          {#if support.touch}<button type="button" class="button" onclick={checkNorth}>Check north</button>{/if}
+        </p>
+        {#if unchecked?.mask === mask}
+          <p class="in-view" role="alert" bind:this={uncheckedLine}>{unchecked.reason}</p>
+        {/if}
+      {/if}
       <!-- A new one for each mask, so what was said about saving one doesn't stay under another. -->
       {#key mask}
         <SaveMask name={mask.name} points={mask.points}>
@@ -293,12 +344,12 @@
     </div>
     {#if support.touch && blocker}
       {#if refused && blocker.kind === 'device'}
-        <p id="trace-blocker" class="error refusal" role="alert" bind:this={blockerLine}>{blocker.reason}</p>
+        <p id="trace-blocker" class="error in-view" role="alert" bind:this={blockerLine}>{blocker.reason}</p>
       {:else}
         <p id="trace-blocker" class="muted">{blocker.reason}</p>
       {/if}
     {/if}
-    {#if read}<p role="status">{read}</p>{/if}
+    {#if read}<p class="in-view" role="status" bind:this={readLine}>{read}</p>{/if}
     <p class="muted">
       Reads Observer Pro, Stellarium, N.I.N.A. and Telescopius horizons. Observer Pro’s maker didn’t make or endorse
       ZenithQueue.
@@ -324,6 +375,15 @@
   {/if}
   {#if tracing && settings.site}
     <HorizonTrace site={$state.snapshot(settings.site)} hasMask={!!mask} onsave={saveTrace} oncancel={() => (tracing = false)} />
+  {/if}
+  {#if checking && settings.site}
+    <HorizonTrace
+      site={$state.snapshot(settings.site)}
+      hasMask
+      line={checking.points}
+      onsave={saveCheck}
+      oncancel={() => (checking = null)}
+    />
   {/if}
 </section>
 
@@ -393,7 +453,16 @@
 <p><a href="#credits">Credits and licenses</a></p>
 
 <style>
-  .refusal {
+  .in-view {
     scroll-margin-bottom: max(8px, env(safe-area-inset-bottom));
+  }
+  .north {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+  }
+  .north .button {
+    min-height: 44px;
   }
 </style>

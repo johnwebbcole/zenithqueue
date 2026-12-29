@@ -235,6 +235,25 @@ export function replaceMask(settings, id, points) {
 }
 
 /**
+ * For points whose north isn't the compass's: checked on the moon or a star (D-46), or imported.
+ * @param {Settings} settings
+ * @param {string} id
+ * @param {HorizonPoint[]} points
+ * @returns {Settings} as `replaceMask` gives it, without the mask's `compassNorth`. Unchanged when
+ *   there is no such mask.
+ */
+export function checkedMask(settings, id, points) {
+  if (!settings.horizons.some((mask) => mask.id === id)) return settings
+  const replaced = replaceMask(settings, id, points)
+  const horizons = replaced.horizons.map((mask) => {
+    if (mask.id !== id) return mask
+    const { compassNorth, ...rest } = mask
+    return rest
+  })
+  return { ...replaced, horizons }
+}
+
+/**
  * @param {Settings} settings
  * @param {string} id
  * @param {string} name
