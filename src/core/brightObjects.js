@@ -33,7 +33,7 @@ function sunAt(site, date, refraction) {
 }
 
 /**
- * Where the sun is, to warn before the camera is pointed at it. North is never checked on it (D-26).
+ * Where the sun is, to warn before the camera is pointed at it. North is never checked on it (D-46).
  * @param {Site} site
  * @param {Date} date
  * @returns {{ az: number, alt: number }}
@@ -49,7 +49,7 @@ export const sunAim = (site, date) => sunAt(site, date, 'normal')
 const starsShow = (site, date) => sunAt(site, date).alt < -STAR_SUN_ALT
 
 /**
- * What a trace's north can be checked on now (D-26): the moon, then stars by brightness.
+ * What a trace's north can be checked on now (D-46): the moon, then stars by brightness.
  * @param {Site} site
  * @param {Date} date
  * @param {import('./horizon.js').HorizonPoint[]} points  the tree line, sorted by direction

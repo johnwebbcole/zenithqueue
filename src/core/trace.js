@@ -1,5 +1,5 @@
 /**
- * Which way a phone's rear camera points, and how a tree line is made from that (D-26).
+ * Which way a phone's rear camera points, and how a tree line is made from that (D-46).
  *
  * Axes. Phone: x to the right of the screen, y to its top, z out of the screen toward you. Earth:
  * x east, y north, z up. The W3C angles alpha, beta and gamma turn one into the other:
