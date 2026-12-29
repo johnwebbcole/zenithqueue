@@ -104,7 +104,8 @@ export async function record(page, name, steps) {
 }
 
 /**
- * Recordings leave out the mouse pointer, so draw one that swells when pressed.
+ * Recordings leave out the mouse pointer, so draw one that swells when pressed. It goes inside an open
+ * dialog, which covers everything outside it.
  * @param {Page} page
  * @returns {Promise<void>}
  */
@@ -117,6 +118,8 @@ async function drawPointer(page) {
       'pointer-events:none;z-index:2;transition:transform .12s'
     document.body.append(dot)
     addEventListener('pointermove', (e) => {
+      const host = document.querySelector('dialog[open]') ?? document.body
+      if (dot.parentNode !== host) host.append(dot)
       dot.style.left = `${e.clientX}px`
       dot.style.top = `${e.clientY}px`
     })

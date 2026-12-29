@@ -66,6 +66,7 @@ function isMaskList(horizons, chosen) {
     const { id, name } = mask
     if (typeof id !== 'string' || !id || ids.has(id)) return false
     if (typeof name !== 'string' || !name.trim()) return false
+    if ('compassNorth' in mask && typeof mask.compassNorth !== 'boolean') return false
     ids.add(id)
   }
   return chosen === null || ids.has(chosen)

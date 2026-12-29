@@ -126,6 +126,18 @@ test('adding a mask keeps the others and uses the new one', () => {
   expect(maskInUse(result)?.name).toBe('Winter')
 })
 
+test('a mask traced by compass says so through a save, a load and an edit, and others gain nothing', () => {
+  const points = [{ az: 5, alt: 20 }]
+  const traced = addMask(settings, 'Traced tree line', points, { compassNorth: true })
+  const store = memoryStore()
+  saveSettings(store, traced)
+  expect(loadSettings(store)).toEqual(traced)
+  expect(maskInUse(replaceMask(traced, 'mask-2', [{ az: 5, alt: 30 }]))).toHaveProperty('compassNorth', true)
+  expect(traced.horizons[0]).not.toHaveProperty('compassNorth')
+  expect(maskInUse(addMask(settings, 'Checked', points))).not.toHaveProperty('compassNorth')
+  const odd = toSettings({ ...settings, horizons: [{ ...settings.horizons[0], compassNorth: 'yes' }] })
+  expect(odd.horizons[0]).not.toHaveProperty('compassNorth')
+})
 test('no mask is in use when there are none', () => {
   expect(maskInUse(toSettings(null))).toBeNull()
 })

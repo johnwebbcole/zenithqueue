@@ -1,8 +1,11 @@
 import { render } from 'svelte/server'
-import { expect, test, vi } from 'vitest'
+import { describe, expect, test, vi } from 'vitest'
 
 // The screen reads what is saved on this device as soon as it is imported.
 vi.hoisted(() => vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => {} }))
+
+const support = vi.hoisted(() => ({ secure: true, camera: true, motion: true, touch: false }))
+vi.mock('../platform/motion.js', async (original) => ({ ...(await original()), traceSupport: () => support }))
 
 const { settings } = await import('../state.svelte.js')
 const { default: HorizonGearScreen } = await import('./HorizonGearScreen.svelte')
@@ -31,4 +34,35 @@ test('links to the credits page at the bottom (D-35)', () => {
 test('offers to edit the tree line in use, and not to draw another', () => {
   expect(text()).toContain('aria-label="Edit Made up"')
   expect(text()).not.toContain('Start with an open horizon')
+})
+
+describe('tracing with the phone', () => {
+  const button = /<button[^>]*>Trace with this phone<\/button>/
+  const found = () => text().match(button)?.[0]
+  const site = { name: 'Chicago', lat: 41.9, lon: -87.6, elevM: 180, tz: 'America/Chicago' }
+
+  test('is not offered on a laptop', () => {
+    expect(found()).toBeUndefined()
+  })
+  test('asks for a site first', () => {
+    support.touch = true
+    expect(found()).toContain('disabled')
+    expect(text()).toContain('Set your site first.')
+  })
+  test('is offered on a phone with a site', () => {
+    settings.site = site
+    expect(found()).not.toContain('disabled')
+    expect(text()).not.toContain('Set your site first.')
+  })
+  test('says what is missing', () => {
+    support.camera = false
+    expect(found()).toContain('disabled')
+    expect(text()).toContain('Tracing needs a camera')
+    support.camera = true
+  })
+  test('only a trace whose north is from the compass says so', () => {
+    expect(text()).not.toContain('North from the compass')
+    settings.horizons = [{ id: 'a', name: 'Traced', points: [{ az: 0, alt: 10 }], compassNorth: true }]
+    expect(text()).toContain('North from the compass')
+  })
 })

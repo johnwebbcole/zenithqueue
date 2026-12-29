@@ -118,5 +118,11 @@
     "specHash": "ff6fec1943dfef1faff8844cc433c4d261c46d65127451277c328d7e059c1643",
     "bytes": 1495171,
     "seconds": 14.66
+  },
+  "trace.gif": {
+    "spec": "e2e/docs/trace.docs.js",
+    "specHash": "82ced5da85062b09376590928f674b1f2daa400f825505c230d65d0e2aa68420",
+    "bytes": 1403389,
+    "seconds": 14.66
   }
 }

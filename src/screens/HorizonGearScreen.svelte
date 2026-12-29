@@ -4,6 +4,7 @@
   import FilterList from '../components/FilterList.svelte'
   import HorizonChart from '../components/HorizonChart.svelte'
   import HorizonEditor from '../components/HorizonEditor.svelte'
+  import HorizonTrace from '../components/HorizonTrace.svelte'
   import ImportHours from '../components/ImportHours.svelte'
   import KeptData from '../components/KeptData.svelte'
   import MeasuredTimes from '../components/MeasuredTimes.svelte'
@@ -29,8 +30,10 @@
     replaceMask,
     unusedName,
   } from '../core/settings.js'
+  import { describeTraced, traceBlocker } from '../core/traceSession.js'
   import { askToKeepData, keeping, lookKept } from '../keeping.svelte.js'
   import { offline } from '../offline.svelte.js'
+  import { traceSupport } from '../platform/motion.js'
   import { targets } from '../previews.svelte.js'
   import {
     backup,
@@ -101,6 +104,24 @@
     if (!clash) return
     change(addMask(settings, unusedName(settings, clash.name), clash.points))
     clash = null
+  }
+
+  const support = traceSupport()
+  const blocker = $derived(traceBlocker({ site: settings.site, support }))
+  let tracing = $state(false)
+
+  function trace() {
+    tracing = true
+    read = ''
+    error = ''
+    clash = null
+  }
+
+  /** @param {import('../core/traceSession.js').Traced} traced */
+  function saveTrace(traced) {
+    change(addMask(settings, unusedName(settings, 'Traced tree line'), traced.points, traced))
+    read = describeTraced(traced)
+    tracing = false
   }
 
   const { rigs, filters } = $derived(gear())
@@ -209,6 +230,7 @@
         }}
       />
       <HorizonChart points={mask.points} />
+      {#if mask.compassNorth}<p class="muted">North from the compass</p>{/if}
       <button
         type="button"
         class="button"
@@ -221,17 +243,29 @@
     {:else}
       <p>Import your horizon from Observer Pro, Stellarium, N.I.N.A. or Telescopius, or draw one here.</p>
     {/if}
-    <label class="button">
-      Import mask
-      <input type="file" accept=".hzn,.png,.txt,.hrz,.ini,.zip" multiple onchange={importMask} />
-    </label>
-    {#if !mask}
-      <button
-        type="button"
-        class="button"
-        onclick={() => edit({ id: null, name: 'Tree line', points: openHorizon() })}>Start with an open horizon</button
-      >
-    {/if}
+    <div class="actions">
+      <label class="button">
+        Import mask
+        <input type="file" accept=".hzn,.png,.txt,.hrz,.ini,.zip" multiple onchange={importMask} />
+      </label>
+      {#if !mask}
+        <button
+          type="button"
+          class="button"
+          onclick={() => edit({ id: null, name: 'Tree line', points: openHorizon() })}>Start with an open horizon</button
+        >
+      {/if}
+      {#if support.touch}
+        <button
+          type="button"
+          class="button"
+          disabled={!!blocker}
+          aria-describedby={blocker ? 'trace-blocker' : undefined}
+          onclick={trace}>Trace with this phone</button
+        >
+      {/if}
+    </div>
+    {#if support.touch && blocker}<p id="trace-blocker" class="muted">{blocker}</p>{/if}
     {#if read}<p role="status">{read}</p>{/if}
     <p class="muted">
       Reads Observer Pro, Stellarium, N.I.N.A. and Telescopius horizons. Observer Pro’s maker didn’t make or endorse
@@ -255,6 +289,9 @@
       </div>
     {/if}
     {#if error}<p role="alert" class="error">{error}</p>{/if}
+  {/if}
+  {#if tracing && settings.site}
+    <HorizonTrace site={$state.snapshot(settings.site)} hasMask={!!mask} onsave={saveTrace} oncancel={() => (tracing = false)} />
   {/if}
 </section>
 

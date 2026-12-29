@@ -3,7 +3,14 @@ import { isStoredFilter, isStoredRig } from './gear.js'
 import { DEFAULT_SEEING, SEEING } from './suggest.js'
 
 /** @typedef {import('./horizon.js').HorizonPoint} HorizonPoint */
-/** @typedef {{ id: string, name: string, points: HorizonPoint[] }} Mask a named tree line */
+/**
+ * A named tree line.
+ * @typedef {object} Mask
+ * @property {string} id
+ * @property {string} name
+ * @property {HorizonPoint[]} points
+ * @property {true} [compassNorth]  there only on a trace whose north is the compass's own (D-46)
+ */
 /**
  * @typedef {object} Settings
  * @property {import('./sky.js').Site | null} site
@@ -206,11 +213,14 @@ export function unusedName(settings, name) {
  * @param {Settings} settings
  * @param {string} name
  * @param {HorizonPoint[]} points
+ * @param {Pick<Mask, 'compassNorth'>} [marks]
  * @returns {Settings} with the new mask added and in use
  */
-export function addMask(settings, name, points) {
+export function addMask(settings, name, points, { compassNorth } = {}) {
   const id = freeId(new Set(settings.horizons.map((mask) => mask.id)))
-  return { ...settings, horizons: [...settings.horizons, { id, name, points }], horizonId: id }
+  /** @type {Mask} */
+  const mask = { id, name, points, ...(compassNorth && { compassNorth }) }
+  return { ...settings, horizons: [...settings.horizons, mask], horizonId: id }
 }
 
 /**
@@ -383,7 +393,13 @@ function toMasks(saved) {
       taken.add(/** @type {string} */ (id))
     }
     used.add(id)
-    return { ...mask, id: /** @type {string} */ (id), name: nameOf(mask) }
+    const { compassNorth, ...rest } = mask
+    return {
+      ...rest,
+      id: /** @type {string} */ (id),
+      name: nameOf(mask),
+      ...(compassNorth === true && { compassNorth }),
+    }
   })
 }
 
