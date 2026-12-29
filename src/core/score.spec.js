@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest'
 import { FILTERS, RIGS } from '../data/gear.js'
 import { TARGETS } from '../data/targets.js'
 import { frameArcmin, pixelScale } from './gear.js'
-import { MARKS, WEIGHTS, bestFilter, scoreTarget } from './score.js'
+import { MARKS, SII_MARGIN, WEIGHTS, bestFilter, scoreTarget } from './score.js'
 
 /**
  * @template T
@@ -200,5 +200,67 @@ describe('bestFilter', () => {
   test('a wheel without the right kind: nebulae can use broadband, galaxies cannot use dual-band', () => {
     expect(best({}, [filterNamed('dark'), filterNamed('l-pro')])).toBe('l-pro')
     expect(best({ type: 'galaxy' }, [extreme])).toBeUndefined()
+  })
+
+  describe('between Ha/OIII and SII (D-44)', () => {
+    // L-eXtreme takes (Ha + OIII) / 2 and Askar D2 (SII + OIII) / 2, so D2 leads by half of SII - Ha.
+    const led = (/** @type {number} */ sii, filters = FILTERS) => best({ signal: { ha: 0.2, oiii: 0.2, sii } }, filters)
+    const d2 = filterNamed('askar-d2')
+    const antlia = filterNamed('antlia-hb-sii')
+
+    test('the margin starts at 0.05', () => {
+      expect(SII_MARGIN).toBe(0.05)
+    })
+    test.each([
+      ['no lead', 0.2, 'l-extreme'],
+      ['a lead just under the margin', 0.299, 'l-extreme'],
+      ['a lead of exactly the margin', 0.3, 'askar-d2'],
+      ['a lead over the margin', 0.34, 'askar-d2'],
+    ])('%s', (_name, sii, id) => {
+      expect(led(sii)).toBe(id)
+    })
+    test('a lead of exactly the margin counts, though floating point puts it a hair under', () => {
+      expect((0.3 + 0.2) / 2 - (0.2 + 0.2) / 2).toBeLessThan(0.05)
+      expect(led(0.3)).toBe('askar-d2')
+    })
+    test('the order of the wheel makes no difference', () => {
+      const reversed = [...FILTERS].reverse()
+      expect(led(0.299, reversed)).toBe('l-extreme')
+      expect(led(0.3, reversed)).toBe('askar-d2')
+      expect(led(0.2, [d2, extreme])).toBe('l-extreme')
+    })
+    test('goes by the light a filter passes, not its name or id', () => {
+      const renamed = [
+        { id: 'one', name: 'L-eXtreme', passes: d2.passes },
+        { id: 'two', name: 'Askar D2 SII', passes: extreme.passes },
+      ]
+      expect(led(0.299, renamed)).toBe('two')
+      expect(led(0.3, renamed)).toBe('one')
+    })
+    test('a filter for SII alone needs the margin too', () => {
+      const sii = { id: 'sii', name: 'SII', passes: /** @type {const} */ (['sii']) }
+      const wheel = [{ ...sii, passes: [...sii.passes] }, extreme]
+      expect(led(0.24, wheel)).toBe('l-extreme')
+      expect(led(0.25, wheel)).toBe('sii')
+    })
+    test('two SII filters are compared without a margin', () => {
+      // Antlia (SII, Hb) leads D2 by under the margin here.
+      const signal = { ha: 1, oiii: 0.34, sii: 0.9 }
+      expect(best({ signal }, [d2, antlia])).toBe('antlia-hb-sii')
+      expect(best({ signal }, [antlia, d2])).toBe('antlia-hb-sii')
+    })
+    test('a wheel of only one kind picks its brightest', () => {
+      const oiii = { id: 'oiii', name: 'OIII', passes: [.../** @type {const} */ (['oiii'])] }
+      const signal = { ha: 0.2, oiii: 0.22, sii: 0.21 }
+      expect(best({ signal }, [extreme, oiii])).toBe('oiii')
+      expect(best({ signal }, [antlia, d2])).toBe('askar-d2')
+    })
+    test('with no known brightness, the first in the wheel stays', () => {
+      expect(best({}, [d2, extreme])).toBe('askar-d2')
+      expect(best({ signal: {} }, [antlia, extreme])).toBe('antlia-hb-sii')
+    })
+    test('an SII filter is kept when nothing is known about the Ha/OIII one', () => {
+      expect(best({ signal: { oiii: 0, sii: 0 } })).toBe('askar-d2')
+    })
   })
 })

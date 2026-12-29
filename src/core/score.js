@@ -15,6 +15,12 @@ import { frameArcmin, isBroadband, isFineScale, pixelScale } from './gear.js'
 /** The most points each part can earn (D-43). Starting points, to tune after real nights. */
 export const WEIGHTS = { clearTime: 30, frameFit: 25, signal: 25, altitude: 10, project: 10 }
 
+/**
+ * How much higher an SII filter's signal share must be to beat an Ha/OIII one (D-44). Each line is
+ * measured against its own full mark, which flatters SII. To tune after real nights.
+ */
+export const SII_MARGIN = 0.05
+
 /** Where each part reaches full marks and nothing. Points fall in straight lines between (Q-4). */
 export const MARKS = {
   clearTime: { zeroMinutes: 0, fullMinutes: 240 },
@@ -125,8 +131,9 @@ export function averageScore(scores) {
 
 /**
  * The filter that suits a target best (D-19). Galaxies, clusters and reflection nebulae need a
- * broadband one. The rest take the dual-band filter whose lines are brightest, or the first in
- * the wheel when no brightness is known, or broadband when the wheel has nothing narrower.
+ * broadband one. The rest take the narrowband filter whose lines are brightest, except that one
+ * passing SII must beat the best without it by `SII_MARGIN` (D-44). With no brightness known it is
+ * the first in the wheel, and broadband when the wheel has nothing narrower.
  * @param {Target} target
  * @param {Filter[]} filters  in wheel order
  * @returns {Filter | undefined} undefined when nothing in the wheel suits it
@@ -140,5 +147,12 @@ export function bestFilter(target, filters) {
   // A rated filter beats an unrated one, however faint.
   const brightness = (/** @type {Filter} */ filter) => signalShare(target, filter) ?? -1
   // The sort keeps wheel order between equals.
-  return narrow.sort((a, b) => brightness(b) - brightness(a))[0] ?? broadband
+  const [top, ...others] = narrow.sort((a, b) => brightness(b) - brightness(a))
+  if (!top) return broadband
+  if (!top.passes.includes('sii')) return top
+
+  const plain = others.find((filter) => !filter.passes.includes('sii'))
+  if (!plain || signalShare(target, plain) === undefined) return top
+  // The allowance lets a lead of exactly the margin count, which floating point can put a hair under.
+  return brightness(top) - brightness(plain) < SII_MARGIN - 1e-9 ? plain : top
 }
