@@ -1,4 +1,4 @@
-/** A run of nights: which are chosen, and which targets give the most clear hours across them. */
+/** A run of nights: which are chosen, and which targets make the most of them. */
 import { isClear } from './forecast.js'
 import { availableMinutes } from './gallery.js'
 import { averageScore, withProgress } from './score.js'
@@ -74,8 +74,9 @@ export function movedRun({ last, ticks }, { from, to }) {
  * @param {import('./target.js').Target[]} targets
  * @param {(Evening & { found?: NightRows })[]} evenings  a ticked night without `found` counts as having nothing
  * @param {Record<string, import('./score.js').Progress>} [progress]  by target id
- * @returns {RunTarget[]} those that can be shot on a ticked night: most clear time in all first, then
- *   the higher average score (D-43). One ticked night keeps that night's own order, by score.
+ * @returns {RunTarget[]} those that can be shot on a ticked night, by each night's clear time times
+ *   its score, added up (D-45). More clear time breaks a tie. One ticked night keeps that night's own
+ *   order, by score.
  */
 export function totalNights(targets, evenings, progress = {}) {
   const nights = evenings.map(({ date, ticked, found }) => ({
@@ -90,21 +91,25 @@ export function totalNights(targets, evenings, progress = {}) {
       const [first] = rows
       if (!first) return []
       const made = progress[target.id]
+      const scores = rows.map(({ score }) => withProgress(score, made))
       /** @type {RunTarget} */
       const total = {
         target,
         filter: first.filter,
         mosaic: first.mosaic,
         windows: rows.flatMap(({ windows }) => windows),
-        score: averageScore(rows.map(({ score }) => withProgress(score, made))),
+        score: averageScore(scores),
         nights: nights.map(({ date, ticked, byId }) => {
           const row = byId.get(target.id)
           return { date, minutes: ticked ? (row ? availableMinutes(row) : 0) : null }
         }),
         ...(made && { progress: made }),
       }
-      return [{ total, minutes: availableMinutes(total) }]
+      const worth = rows.reduce((sum, row, i) => sum + availableMinutes(row) * (scores[i]?.total ?? 0), 0)
+      return [{ total, worth, minutes: availableMinutes(total) }]
     })
-    .sort((a, b) => (byScore ? 0 : b.minutes - a.minutes) || b.total.score.total - a.total.score.total)
+    .sort((a, b) =>
+      byScore ? b.total.score.total - a.total.score.total : b.worth - a.worth || b.minutes - a.minutes,
+    )
     .map(({ total }) => total)
 }
