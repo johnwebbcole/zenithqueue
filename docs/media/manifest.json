@@ -5,6 +5,12 @@
     "bytes": 931369,
     "seconds": 13.75
   },
+  "clear-nights.gif": {
+    "spec": "e2e/docs/clear-nights.docs.js",
+    "specHash": "48414cc2ad4a9147b60090598adc7c414af771c0a1cb8f574e494a23ca8d374d",
+    "bytes": 1409420,
+    "seconds": 14.5
+  },
   "copy-plan.gif": {
     "spec": "e2e/docs/copy-plan.docs.js",
     "specHash": "79df678bf2f9da4d23b0e5fec40e715b5c6a68bc21a5a07e01180b73459b359f",
@@ -98,8 +104,8 @@
   "targets.gif": {
     "spec": "e2e/docs/targets.docs.js",
     "specHash": "38f759784bf49217c3d1726a70db711f1503c9a0c87fcd7253985c69436c63a8",
-    "bytes": 1491162,
-    "seconds": 16.66
+    "bytes": 1461305,
+    "seconds": 16.75
   },
   "tonight.gif": {
     "spec": "e2e/docs/tonight.docs.js",

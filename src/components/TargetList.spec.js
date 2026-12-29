@@ -3,7 +3,10 @@ import { expect, test } from 'vitest'
 import { examplePack } from '../core/fixtures/pack.js'
 import { NO_FILTERS } from '../core/gallery.js'
 import { toPack } from '../core/pack.js'
+import { nightOf } from '../core/sky.js'
+import { clearTargets } from '../core/tonight.js'
 import { FILTERS, RIGS } from '../data/gear.js'
+import { targets } from '../previews.svelte.js'
 import TargetList from './TargetList.svelte'
 
 const huntsville = { name: 'Huntsville', lat: 34.7304, lon: -86.5861, elevM: 190, tz: 'America/Chicago' }
@@ -149,4 +152,58 @@ test('says so above the cards, where it is seen without scrolling', () => {
   const body = search('m8')
   expect(body).toContain('Bode’s Galaxy')
   expect(body.indexOf('Not clear')).toBeLessThan(body.indexOf('Bode’s Galaxy'))
+})
+
+/** Nights as the Targets screen passes them, each worked out unless `known` is false. */
+const run = (/** @type {[string, boolean][]} */ nights, { known = true, site = huntsville, alt = 0 } = {}) =>
+  nights.map(([date, ticked]) => {
+    const night = nightOf(date, site)
+    const options = { site, trees: [{ az: 0, alt }], rig, filters: FILTERS }
+    const rows = night ? clearTargets(targets(), { ...options, night }) : []
+    return { date, ticked, ...(known && { found: { night, rows } }) }
+  })
+
+test('totals the ticked nights on each card, most hours first, with a cell for every night', () => {
+  const body = text({ evenings: run([['2027-01-05', true], ['2027-01-06', false], ['2027-01-07', true]]) })
+  expect(body).toMatch(/2 of 3 nights ticked\. \d+ targets, most clear hours in all first/)
+  expect(body).toMatch(/[\d.]+ h clear in all, over 2 nights Tu 5 [\d.]+ We 6 off Th 7 [\d.]+ /)
+  const hours = [...body.matchAll(/([\d.]+) h clear in all/g)].map(([, n]) => Number(n))
+  expect(hours).toEqual(hours.toSorted((a, b) => b - a))
+  expect(body).toContain('Average score')
+  expect(body).toContain('30 hours or more')
+  expect(body).not.toContain('ends:')
+})
+
+test('time available means the total of several nights', () => {
+  const evenings = run([['2027-01-05', true], ['2027-01-06', true]])
+  const chosen = { ...NO_FILTERS, minHours: 20 }
+  expect(text({ chosen })).toContain('No target matches these filters: 20 hours or more.')
+  const counts = /(\d+) of (\d+) targets/.exec(text({ evenings, chosen }))
+  expect(Number(counts?.[1])).toBeGreaterThan(0)
+  expect(Number(counts?.[1])).toBeLessThan(Number(counts?.[2]))
+})
+
+test('one ticked night is in the order of its scores, and says so', () => {
+  const body = text({ evenings: run([['2027-01-08', true], ['2027-01-09', false]]) })
+  expect(body).toMatch(/1 of 2 nights ticked\. \d+ targets, highest score first/)
+  const scores = (/** @type {string} */ all) => [...all.matchAll(/score (\d+)/gi)].map(([, n]) => Number(n))
+  expect(scores(body)).toEqual(scores(text()))
+})
+
+test('says how far it is while the nights are worked out, and lists nothing yet', () => {
+  const [first, ...rest] = run([['2027-01-05', true], ['2027-01-06', true], ['2027-01-07', false]], { known: false })
+  const body = text({ evenings: [{ ...first, found: { night: null, rows: [] } }, ...rest] })
+  expect(body).toContain('Working out the nights: 1 of 2 done')
+  expect(body).not.toContain('clear in all')
+})
+
+test('says why several nights have nothing', () => {
+  expect(text({ evenings: run([['2027-01-05', false], ['2027-01-06', false]]) })).toContain('No night is ticked')
+  expect(text({ alt: 89, evenings: run([['2027-01-05', true], ['2027-01-06', true]], { alt: 89 }) })).toContain(
+    'Nothing is clear for 90 minutes in one stretch on any night ticked',
+  )
+  const north = { ...huntsville, lat: 60 }
+  expect(text({ site: north, evenings: run([['2027-06-21', true], ['2027-06-22', true]], { site: north }) })).toContain(
+    'never gets fully dark at Huntsville on any night ticked',
+  )
 })

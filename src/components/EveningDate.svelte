@@ -2,10 +2,11 @@
   import { addDays } from '../core/tonight.js'
 
   /**
-   * The evening being looked at. `tonight` is what it is measured against.
-   * @type {{ date: string, tonight: string, onchange: (date: string) => void }}
+   * The evening being looked at. `tonight` is what it is measured against, and `children` are more
+   * buttons beside it.
+   * @type {{ date: string, tonight: string, onchange: (date: string) => void, children?: import('svelte').Snippet }}
    */
-  const { date, tonight, onchange } = $props()
+  const { date, tonight, onchange, children } = $props()
 </script>
 
 <div class="evening">
@@ -16,6 +17,7 @@
   {#if date !== tonight}
     <button type="button" class="button" onclick={() => onchange(tonight)}>Tonight</button>
   {/if}
+  {@render children?.()}
 </div>
 
 <style>

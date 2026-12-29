@@ -2,6 +2,7 @@
   import EveningDate from '../components/EveningDate.svelte'
   import NeedsSetup from '../components/NeedsSetup.svelte'
   import ScopeChoice from '../components/ScopeChoice.svelte'
+  import SeveralNights from '../components/SeveralNights.svelte'
   import TargetDetail from '../components/TargetDetail.svelte'
   import { shownPack } from '../core/pack.js'
   import { angleOf, choiceFor, maskInUse, subSecOf } from '../core/settings.js'
@@ -18,8 +19,11 @@
     setAngle,
     setDate,
     setGoal,
+    setLastNight,
     settings,
     shownDate,
+    shownEvenings,
+    tickNight,
     tonight,
   } from '../state.svelte.js'
 
@@ -29,6 +33,7 @@
   const mask = $derived(maskInUse(settings))
   const date = $derived(shownDate())
   const rig = $derived(rigFor(date))
+  const evenings = $derived(shownEvenings().length > 1 ? shownEvenings() : undefined)
 
   // A page opened directly has no pack to take its picture from until the server is asked.
   $effect(() => {
@@ -50,6 +55,9 @@
       <ScopeChoice rigs={gear().rigs} rigId={rig.id} onchange={lookAt} />
       <EveningDate {date} tonight={tonight()} onchange={setDate} />
     </div>
+    {#if evenings && settings.site}
+      <SeveralNights {evenings} site={settings.site} onlast={setLastNight} ontick={tickNight} />
+    {/if}
   {/snippet}
   <TargetDetail
     {id}
@@ -60,6 +68,7 @@
     {rig}
     filters={gear().filters}
     {date}
+    {evenings}
     pack={shownPack(previews.saved, previews.offered)}
     sizes={previews.sizes}
     server={previews.server}
@@ -71,10 +80,10 @@
     ongoal={(hours) => setGoal(id, hours)}
     progress={progress()[id]}
     subSec={subSecOf(settings)}
-    dropC={choiceFor(nights.choices, date).dropC}
+    dropFor={(on) => choiceFor(nights.choices, on).dropC}
     allowances={allowances()}
     onsubsec={(subSec) => (settings.subSec = subSec)}
-    ondrop={(dropC) => choose(date, { dropC })}
+    ondrop={(dropC, on) => choose(on, { dropC })}
   />
 {:else}
   <h1>Target</h1>

@@ -3,16 +3,53 @@
   import NeedsSetup from '../components/NeedsSetup.svelte'
   import PreviewSave from '../components/PreviewSave.svelte'
   import ScopeChoice from '../components/ScopeChoice.svelte'
+  import SeveralNights from '../components/SeveralNights.svelte'
   import TargetList from '../components/TargetList.svelte'
+  import { NightWork } from '../core/nightWork.js'
   import { shownPack } from '../core/pack.js'
   import { maskInUse } from '../core/settings.js'
-  import { checkOffered, previews, savePreviews } from '../previews.svelte.js'
-  import { lookAt, gallery, gear, progress, rigFor, setDate, settings, shownDate, tonight } from '../state.svelte.js'
+  import { nightRows, workOut } from '../nightWork.svelte.js'
+  import { checkOffered, previews, savePreviews, targets } from '../previews.svelte.js'
+  import {
+    lookAt,
+    gallery,
+    gear,
+    progress,
+    rigFor,
+    setDate,
+    setLastNight,
+    settings,
+    shownDate,
+    shownEvenings,
+    startNights,
+    tickNight,
+    tonight,
+  } from '../state.svelte.js'
 
   const mask = $derived(maskInUse(settings))
   const date = $derived(shownDate())
   const rig = $derived(rigFor(date))
   const hours = $derived(progress())
+  const several = $derived(shownEvenings().length > 1)
+  // Plain copies, since the sky is worked out from them many thousands of times.
+  const options = $derived(
+    several && settings.site && mask && rig
+      ? { site: $state.snapshot(settings.site), trees: $state.snapshot(mask.points), rig, filters: gear().filters }
+      : null,
+  )
+  const key = $derived(options && NightWork.keyOf(options))
+  const evenings = $derived(
+    key ? shownEvenings().map((evening) => ({ ...evening, found: nightRows(key, evening.date) })) : undefined,
+  )
+
+  // Work out the ticked nights not known yet. A change stops it and starts on what is then left.
+  $effect(() => {
+    if (!options) return
+    const stop = new AbortController()
+    const dates = shownEvenings().flatMap(({ date, ticked }) => (ticked ? [date] : []))
+    workOut(targets(), options, dates, stop.signal)
+    return () => stop.abort()
+  })
 
   // The app may have started with no connection, so look again on each visit.
   $effect(() => {
@@ -26,8 +63,15 @@
 {#if settings.site && mask && rig}
   <div class="choices">
     <ScopeChoice rigs={gear().rigs} rigId={rig.id} onchange={lookAt} />
-    <EveningDate {date} tonight={tonight()} onchange={setDate} />
+    <EveningDate {date} tonight={tonight()} onchange={setDate}>
+      {#if date && !several}
+        <button type="button" class="button" onclick={startNights}>Several nights</button>
+      {/if}
+    </EveningDate>
   </div>
+  {#if several}
+    <SeveralNights evenings={shownEvenings()} site={settings.site} onlast={setLastNight} ontick={tickNight} />
+  {/if}
   <PreviewSave
     offered={previews.offered}
     saved={previews.saved}
@@ -42,6 +86,7 @@
     {rig}
     filters={gear().filters}
     {date}
+    {evenings}
     pack={shownPack(previews.saved, previews.offered)}
     sizes={previews.sizes}
     server={previews.server}

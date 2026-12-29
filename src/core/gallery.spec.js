@@ -1,6 +1,6 @@
 import { describe, expect, it, test } from 'vitest'
 import { FILTERS } from '../data/gear.js'
-import { NO_FILTERS, availableMinutes, describeFilters, filterTargets, findByName } from './gallery.js'
+import { NO_FILTERS, availableMinutes, describeFilters, filterTargets, findByName, hourChoices } from './gallery.js'
 
 /** @type {Record<string, string[]>} */
 const NAMES = {
@@ -118,4 +118,11 @@ test('narrows to the targets not shot yet, counting a goal with no hours as not 
   expect(filterTargets(all, { ...NO_FILTERS, unshot: true })).toEqual([aimed, ...others])
   expect(filterTargets(all, NO_FILTERS)).toEqual(all)
   expect(describeFilters({ ...NO_FILTERS, unshot: true }, [])).toEqual(['Not shot yet'])
+})
+
+test('offers longer times for several nights, and always the one chosen', () => {
+  expect(hourChoices(0, false)).toEqual([2, 3, 4, 6])
+  expect(hourChoices(0, true)).toEqual([2, 3, 4, 6, 10, 15, 20, 30, 40])
+  // Chosen for several nights, then back to one.
+  expect(hourChoices(20, false)).toEqual([2, 3, 4, 6, 20])
 })

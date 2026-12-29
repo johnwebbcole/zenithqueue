@@ -168,3 +168,45 @@ test('blames the moon when it leaves too little, since Best months leaves it out
   expect(shoot({ id: 'm81', date: '2027-01-22' })).toContain(hint)
   expect(shoot({ trees: [{ az: 0, alt: 89 }] })).not.toContain(hint)
 })
+
+/** The page of a target for several nights. */
+const several = (/** @type {[string, boolean][]} */ nights, /** @type {Record<string, unknown>} */ more = {}) => {
+  const evenings = nights.map(([date, ticked]) => ({ date, ticked }))
+  const date = evenings[0]?.date ?? ''
+  const props = { id: 'm76', site: huntsville, trees: [{ az: 0, alt: 0 }], rig, filters: FILTERS, date, evenings, ...more }
+  return render(TargetDetail, { props }).body.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ')
+}
+
+test('lists what to set on each ticked night, with the times of its own page and a total to the goal', () => {
+  const progress = { hours: 2, goalHours: 40 }
+  const body = several([['2027-01-05', true], ['2027-01-06', false], ['2027-01-07', true]], { progress })
+  const shoot = body.split('Shoot this')[1]?.split('The target')[0] ?? ''
+  expect(shoot).toContain('2 ticked nights')
+  expect(shoot).toMatch(/In all \d+ frames, [\d.]+ h of exposure, on 2 of 2 nights/)
+  expect(shoot).toMatch(/Goal 38 h to go, [\d.]+ h after this/)
+  expect(shoot).not.toContain('Wed, Jan 6')
+  for (const [date, name] of [['2027-01-05', 'Tue, Jan 5'], ['2027-01-07', 'Thu, Jan 7']]) {
+    const [time] = text({ date }).match(times) ?? []
+    expect(shoot).toContain(`${name} ${time}`)
+  }
+  expect(shoot.match(/Copy for the ASIAIR/g)).toHaveLength(2)
+  expect(shoot.match(/Temperature drop/g)).toHaveLength(2)
+})
+
+test('says which of the nights give nothing, and why', () => {
+  // M81 is a galaxy, and January 22 has a full moon.
+  const body = several([['2027-01-08', true], ['2027-01-22', true]], { id: 'm81' })
+  expect(body).toMatch(/on 1 of 2 nights/)
+  expect(body).toMatch(/Fri, Jan 22 Not clear for 90 minutes in one stretch\. The moon takes \d+ minutes/)
+})
+
+test('charts the first night there is something to shoot', () => {
+  expect(several([['2027-01-22', true], ['2027-01-08', true]], { id: 'm81' })).toContain('Evening of Jan 8, 2027')
+})
+
+test('with no night ticked, or none with anything, says so', () => {
+  expect(several([['2027-01-05', false], ['2027-01-06', false]])).toContain('No night is ticked, so there is nothing to shoot.')
+  const blocked = several([['2027-01-05', true], ['2027-01-06', true]], { trees: [{ az: 0, alt: 89 }] })
+  expect(blocked).toContain('See its best months')
+  expect(blocked).not.toContain('Copy shot list')
+})

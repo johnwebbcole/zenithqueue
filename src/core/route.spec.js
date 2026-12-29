@@ -73,3 +73,34 @@ test.each([
 ])('says of %j only %j', (plan, view) => {
   expect(writtenView(plan, night)).toEqual(view)
 })
+
+const run = { last: '2027-01-09', ticks: { '2027-01-06': true, '2027-01-07': false, '2027-01-08': false } }
+
+test('a run of nights reads back as written, with those set by hand', () => {
+  const view = { date: '2027-01-05', rigId: 'f4', nights: run }
+  const hash = hashFor({ screen: 'targets', id: 'm1' }, view)
+  expect(hash).toBe('#targets/m1?date=2027-01-05&scope=f4&through=2027-01-09&on=2027-01-06&off=2027-01-07.2027-01-08')
+  expect(read(hash)).toEqual(view)
+  expect(read('#targets?through=2027-01-09')).toEqual({ date: null, rigId: null, nights: { last: '2027-01-09', ticks: {} } })
+})
+
+test('ignores a last night that isn’t a date, and ticks that aren’t', () => {
+  expect(read('#targets?date=2027-01-05&through=2027-01-32&off=2027-01-06')).toEqual({ date: '2027-01-05', rigId: null })
+  expect(read('#targets?through=soon')).toEqual({ date: null, rigId: null })
+  expect(read('#targets?through=2027-01-09&off=.x.2027-01-06.&on=__proto__')?.nights?.ticks).toEqual({ '2027-01-06': false })
+})
+
+test.each([
+  ['a run from tonight', { date: null, rigId: null, nights: { last: '2026-12-31', ticks: {} } }, '2026-12-31'],
+  ['more than 14 nights', { date: '2027-01-05', rigId: null, nights: { last: '2027-03-01', ticks: {} } }, '2027-01-18'],
+  ['an end before the start', { date: '2027-01-05', rigId: null, nights: { last: '2027-01-04', ticks: {} } }, undefined],
+  ['a run that ended last night', { date: null, rigId: null, nights: { last: '2026-12-28', ticks: {} } }, undefined],
+])('says the last night of %s', (_, plan, last) => {
+  expect(writtenView(plan, night).nights?.last).toBe(last)
+})
+
+test('leaves out ticks for nights outside the run', () => {
+  const nights = { last: '2027-01-07', ticks: { ...run.ticks, '2027-01-04': false } }
+  const view = writtenView({ date: '2027-01-06', rigId: null, nights }, night)
+  expect(view.nights).toEqual({ last: '2027-01-07', ticks: { '2027-01-06': true, '2027-01-07': false } })
+})

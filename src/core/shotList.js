@@ -1,8 +1,7 @@
 /**
  * What to set at the scope to shoot one target the person chose: when to start and stop, the frames
- * that fill each stretch, and how to point and frame it. It takes several nights, though a target's
- * page passes one for now. The rows here are both shown and copied, so the two can't differ, and
- * none of them says where the site is (D-40).
+ * that fill each stretch, and how to point and frame it, on one night or several. The rows here are
+ * both shown and copied, so the two can't differ, and none of them says where the site is (D-40).
  */
 import { positionOf } from './asiair.js'
 import { shotsFor, waitMinutes } from './frames.js'
@@ -11,7 +10,7 @@ import { TYPE_NAMES } from './gallery.js'
 import { frameArcmin } from './gear.js'
 import { countOptions } from './overhead.js'
 import { hoursText, hoursToGo } from './progress.js'
-import { MIN_WINDOW_MINUTES, clockTime, eveningName, needsMosaic } from './tonight.js'
+import { MIN_WINDOW_MINUTES, clockTime, eveningName, needsMosaic, nightName } from './tonight.js'
 
 /** @typedef {import('./gear.js').Filter} Filter */
 /** @typedef {import('./gear.js').Rig} Rig */
@@ -25,6 +24,7 @@ import { MIN_WINDOW_MINUTES, clockTime, eveningName, needsMosaic } from './tonig
  * @property {import('./sky.js').ClearWindow[]} windows  short ones too, with the moon already taken out
  * @property {Date | null} crossing  when it crosses the meridian, if it does that night
  * @property {number} [dropC]  the temperature drop expected that night, in °C
+ * @property {number} [moonMinutes]  the clear time the moon takes from it
  */
 /**
  * @typedef {object} Stretch  one go at the target
@@ -163,11 +163,15 @@ export function goalRows(list, progress) {
   return [{ label: 'Goal', value: `${hoursToGo(hours, goalHours)} h to go${list.frames ? `, ${left}` : ''}` }]
 }
 
-/** @param {{ frames: number, hours: number }} total @returns {Row} */
-export const totalRow = ({ frames, hours }) => ({ label: 'In all', value: `${framesText(frames)}, ${hoursText(hours)} h of exposure` })
+/** @param {ShotList} list @returns {Row} what it adds up to, and over how many nights when there are several */
+export function totalRow({ nights, frames, hours }) {
+  const used = nights.filter(({ why }) => !why).length
+  const over = nights.length > 1 ? `, on ${used} of ${nights.length} nights` : ''
+  return { label: 'In all', value: `${framesText(frames)}, ${hoursText(hours)} h of exposure${over}` }
+}
 
 /** Why a night gives nothing, as a whole line. */
-const NOTHING = {
+export const NOTHING = {
   dark: 'Never fully dark',
   filter: 'No filter in the wheel suits it',
   short: `Not clear for ${MIN_WINDOW_MINUTES} minutes in one stretch`,
@@ -185,7 +189,8 @@ export function shotListText(target, list, { rig, tz, angle, progress }) {
   const goes = list.nights.reduce((sum, { stretches }) => sum + stretches.length, 0)
   const nights = list.nights.map(({ date, stretches, why }, n) =>
     [
-      `Evening of ${eveningName(date)}`,
+      // The day of the week tells nights apart at a glance.
+      `Evening of ${list.nights.length > 1 ? `${nightName(date).split(',')[0]}, ` : ''}${eveningName(date)}`,
       ...(n ? [] : [`Scope: ${rig.name}`]),
       ...(why ? [NOTHING[why]] : []),
       ...stretches.flatMap((stretch, i) => [

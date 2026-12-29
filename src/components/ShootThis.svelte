@@ -8,35 +8,37 @@
   import { MIN_WINDOW_MINUTES, eveningName } from '../core/tonight.js'
   import CopyButton from './CopyButton.svelte'
   import ExposureFields from './ExposureFields.svelte'
+  import ShootNights from './ShootNights.svelte'
+  import ShotRows from './ShotRows.svelte'
 
   /**
-   * Everything to set at the scope to shoot this target on one night, to read, type or paste (D-11).
+   * Everything to set at the scope to shoot this target on one night or several, to read, type or paste (D-11).
    * @type {{
    *   target: import('../core/target.js').Target,
-   *   night: import('../core/shotList.js').ClearNight,
+   *   nights: import('../core/shotList.js').ClearNight[],
+   *   several?: boolean,
    *   rig: import('../core/gear.js').Rig,
    *   filters: import('../core/gear.js').Filter[],
    *   tz: string,
-   *   moonMinutes?: number,
    *   subSec?: number,
    *   allowances?: import('../core/overhead.js').Allowances,
    *   angle?: number,
    *   progress?: import('../core/score.js').Progress,
    *   onfilter?: (filterId: string) => void,
    *   onsubsec?: (subSec: number) => void,
-   *   ondrop?: (dropC: number) => void,
+   *   ondrop?: (dropC: number, date: string) => void,
    * }}
    *
-   * `moonMinutes` is the clear time the moon takes from the night. `angle` is the camera angle saved
+   * `several` is for a run of nights, of which `nights` are those ticked. `angle` is the camera angle saved
    * for this target and scope.
    */
   const {
     target,
-    night,
+    nights,
+    several = false,
     rig,
     filters,
     tz,
-    moonMinutes = 0,
     subSec = 300,
     allowances = GUESSES,
     angle,
@@ -51,8 +53,12 @@
   const wheel = $derived(wheelOf(rig, filters).filter(({ passes }) => passes.length))
   const best = $derived(bestFilter(target, wheel))
 
-  const list = $derived(shotList([night], { subSec, rig, allowances }))
-  const why = $derived(list.nights[0]?.why ?? null)
+  const list = $derived(shotList(nights, { subSec, rig, allowances }))
+  /** Why there is nothing to shoot on any night, going by one that at least gets dark if there is one. */
+  const why = $derived(list.frames ? null : ((list.nights.find((shot) => shot.why !== 'dark') ?? list.nights[0])?.why ?? null))
+  const [night] = $derived(nights)
+  /** The same every night, as the best filter depends only on the target and the wheel. */
+  const filter = $derived(nights.find((one) => one.filter)?.filter)
   const stretches = $derived(list.nights.flatMap((shot) => shot.stretches))
   const about = $derived(targetRows(target, { rig, angle }))
   const angled = $derived(cameraAngle(target, frameArcmin(rig), angle) !== null)
@@ -69,27 +75,28 @@
   }
 </script>
 
-{#snippet rows(/** @type {import('../core/shotList.js').Row[]} */ listed)}
-  <dl>
-    {#each listed as { label, value } (label)}
-      <div>
-        <dt>{label}</dt>
-        <dd>
-          {value}
-          {#if label === 'Camera angle' && !angled}
-            <button type="button" class="jump" onclick={() => goTo('framing')}>Set it in Framing</button>
-          {:else if label === 'Dec'}
-            <div class="copy"><CopyButton text={toCoordinates(target)} label="Copy coordinates" /></div>
-          {/if}
-        </dd>
-      </div>
-    {/each}
-  </dl>
+{#snippet extras(/** @type {string} */ label)}
+  {#if label === 'Camera angle' && !angled}
+    <button type="button" class="jump" onclick={() => goTo('framing')}>Set it in Framing</button>
+  {:else if label === 'Dec'}
+    <div class="copy"><CopyButton text={toCoordinates(target)} label="Copy coordinates" /></div>
+  {/if}
 {/snippet}
 
 <section aria-labelledby="{uid}-title">
   <h2 id="{uid}-title">Shoot this</h2>
-  {#if why}
+  {#if several}
+    {#if nights.length}
+      <ShootNights {target} {list} text={listText} {nights} {rig} {tz} {progress} {ondrop} />
+      {#if why === 'filter'}
+        <p>Choose a filter below to see the times anyway.</p>
+      {:else if why}
+        <p><button type="button" class="jump" onclick={() => goTo('best-months')}>See its best months</button></p>
+      {/if}
+    {:else}
+      <p>No night is ticked, so there is nothing to shoot. Tick the ones you expect to be clear.</p>
+    {/if}
+  {:else if why}
     <p>
       {#if why === 'dark'}
         It never gets fully dark that night, so there is nothing to shoot.
@@ -97,7 +104,7 @@
         No filter in the wheel suits it, so there are no times to give. Choose one below to see them anyway.
       {:else}
         It isn’t clear for {MIN_WINDOW_MINUTES} minutes in one stretch that night, so there is nothing to shoot.
-        {#if moonMinutes}
+        {#if night?.moonMinutes}
           The moon takes some of its time, so try another filter below, or a night when the moon is less full.
         {/if}
       {/if}
@@ -106,7 +113,7 @@
       {/if}
     </p>
   {:else}
-    <p class="muted">Evening of {eveningName(night.date)} with the {rig.name}, in the site’s time.</p>
+    <p class="muted">Evening of {eveningName(night?.date ?? '')} with the {rig.name}, in the site’s time.</p>
     <div class="buttons">
       <div><CopyButton text={planText} label="Copy for the ASIAIR" /></div>
       <div><CopyButton text={listText} label="Copy shot list" /></div>
@@ -117,7 +124,7 @@
     </p>
     {#each stretches as stretch, i (+stretch.start)}
       {#if stretches.length > 1}<h3>Stretch {i + 1} of {stretches.length}</h3>{/if}
-      {@render rows(stretchRows(stretch, { tz, minAltDeg: rig.minAltDeg }))}
+      <ShotRows rows={stretchRows(stretch, { tz, minAltDeg: rig.minAltDeg })} />
     {/each}
     {#if stretches.length > 1}
       <p class="muted">
@@ -125,24 +132,29 @@
         wait given. If not, make each stretch a plan of its own.
       </p>
     {/if}
-    {#if sums.length}{@render rows(sums)}{/if}
+    {#if sums.length}<ShotRows rows={sums} />{/if}
   {/if}
 
-  {#if stretches.length > 1 || why}<h3>The target</h3>{/if}
-  {@render rows(about)}
+  {#if several || stretches.length > 1 || why}<h3>The target</h3>{/if}
+  <ShotRows rows={about} after={extras} />
 
-  {#if why !== 'dark'}
+  {#if nights.length && why !== 'dark'}
     <h3>Change the filter or exposure</h3>
     <label>
       Filter
-      <select value={night.filter?.id ?? ''} onchange={(event) => onfilter(event.currentTarget.value)}>
-        {#if !night.filter}<option value="" disabled>Choose a filter</option>{/if}
+      <select value={filter?.id ?? ''} onchange={(event) => onfilter(event.currentTarget.value)}>
+        {#if !filter}<option value="" disabled>Choose a filter</option>{/if}
         {#each wheel as { id, name } (id)}
           <option value={id}>{name}{id === best?.id ? ' (suits it best)' : ''}</option>
         {/each}
       </select>
     </label>
-    <ExposureFields {subSec} dropC={night.dropC ?? 0} {onsubsec} {ondrop} />
+    <ExposureFields
+      {subSec}
+      dropC={several ? undefined : (night?.dropC ?? 0)}
+      {onsubsec}
+      ondrop={(dropC) => night && ondrop(dropC, night.date)}
+    />
     <p class="muted">
       The frames leave time for setup, dithering and refocusing, counted as on Tonight. The exposure length is the one
       Tonight uses, and changes there too.
@@ -162,24 +174,6 @@
     display: flex;
     flex-wrap: wrap;
     gap: 8px 16px;
-  }
-  dl {
-    margin: 0;
-  }
-  dl > div {
-    display: grid;
-    grid-template-columns: 7rem minmax(0, 1fr);
-    gap: 12px;
-    padding: 8px 0;
-    border-bottom: 1px solid var(--line);
-  }
-  dt {
-    color: var(--muted);
-  }
-  dd {
-    margin: 0;
-    overflow-wrap: anywhere;
-    font-variant-numeric: tabular-nums;
   }
   .copy {
     margin-top: 8px;

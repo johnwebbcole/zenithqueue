@@ -15,8 +15,9 @@ import {
   withGuess,
 } from './core/settings.js'
 import { NO_FILTERS } from './core/gallery.js'
+import { FIRST_NIGHTS, eveningsOf, movedRun } from './core/nights.js'
 import { writtenView } from './core/route.js'
-import { isDate, tonightAt } from './core/tonight.js'
+import { addDays, isDate, tonightAt } from './core/tonight.js'
 import { allowancesFrom, measureOverhead } from './core/overhead.js'
 import { loadProgress, progressByTarget, saveProgress } from './core/progress.js'
 
@@ -101,8 +102,19 @@ const tonightNow = $derived(settings.site ? tonightAt(clock.now, settings.site) 
 /** @returns {string} the evening's date of tonight at the site, or '' with no site */
 export const tonight = () => tonightNow
 
-/** @returns {string} the evening being looked at. '' with no site, or an emptied date field. */
+/**
+ * @returns {string} the evening being looked at, the first when there are several. '' with no site, or
+ *   an emptied date field.
+ */
 export const shownDate = () => plan.date ?? tonightNow
+
+const evenings = $derived(eveningsOf(plan.date ?? tonightNow, plan.nights))
+
+/** @returns {import('./core/nights.js').Evening[]} every night being looked at, one unless several are chosen */
+export const shownEvenings = () => evenings
+
+/** The first night before its field was emptied, to keep the length of a run while a date is retyped. */
+let firstBefore = ''
 
 /**
  * @param {string} date  the evening to look at
@@ -111,8 +123,39 @@ export const shownDate = () => plan.date ?? tonightNow
 export function setDate(date) {
   // While a year is typed the field reports ones such as 0002, which the sky can't be worked out for.
   if (date && !isDate(date)) return
+  const from = shownDate() || firstBefore
+  if (!date) firstBefore = from
+  else if (plan.nights && from) setRun(movedRun(plan.nights, { from, to: date }))
   // Picking tonight means tonight, which moves on at noon.
   plan.date = date === tonightNow ? null : date
+}
+
+/**
+ * @param {string | null} last  the last night of a run, or null for one night
+ * @returns {void}
+ */
+export function setLastNight(last) {
+  setRun(last === null ? null : { last, ticks: plan.nights?.ticks ?? {} })
+}
+
+function setRun(/** @type {import('./core/nights.js').NightRun | null | undefined} */ run) {
+  if (run) plan.nights = run
+  else delete plan.nights
+}
+
+/** Look at a run of nights from the one shown. @returns {void} */
+export function startNights() {
+  setLastNight(addDays(shownDate(), FIRST_NIGHTS - 1))
+}
+
+/**
+ * Set a night by hand. It is kept as set by hand even when that is what it was.
+ * @param {string} date
+ * @param {boolean} ticked  whether it is expected to be clear
+ * @returns {void}
+ */
+export function tickNight(date, ticked) {
+  if (plan.nights) plan.nights.ticks[date] = ticked
 }
 
 /**
@@ -137,9 +180,10 @@ export function viewToWrite() {
  * @param {import('./core/route.js').View} view
  * @returns {void}
  */
-export function show({ date, rigId }) {
+export function show({ date, rigId, nights }) {
   plan.date = date === tonightNow ? null : date
   plan.rigId = rigId
+  setRun(nights)
 }
 
 // An effect also runs once at the start. Skip that run, so opening the app never overwrites

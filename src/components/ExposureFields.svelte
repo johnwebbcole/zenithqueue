@@ -2,15 +2,16 @@
   import { isDropC, isSubSec } from '../core/settings.js'
 
   /**
-   * What the frame counts are worked out from: the exposure length, and how much it will cool.
+   * What the frame counts are worked out from: the exposure length, and how much it will cool. Only
+   * those given are shown, since several nights share an exposure and not a drop.
    * @type {{
-   *   subSec: number,
-   *   dropC: number,
-   *   onsubsec: (subSec: number) => void,
-   *   ondrop: (dropC: number) => void,
+   *   subSec?: number,
+   *   dropC?: number,
+   *   onsubsec?: (subSec: number) => void,
+   *   ondrop?: (dropC: number) => void,
    * }}
    */
-  const { subSec, dropC, onsubsec, ondrop } = $props()
+  const { subSec, dropC, onsubsec = () => {}, ondrop = () => {} } = $props()
 
   let error = $state('')
 
@@ -32,31 +33,35 @@
 </script>
 
 <div class="fields">
-  <label>
-    Exposure length, seconds
-    <input
-      type="number"
-      inputmode="numeric"
-      min="1"
-      max="3600"
-      value={subSec}
-      onchange={(event) =>
-        enter(event, { valid: isSubSec, value: subSec, save: onsubsec, hint: 'Enter 1 to 3600 seconds.' })}
-    />
-  </label>
-  <label>
-    Temperature drop overnight, °C
-    <input
-      type="number"
-      inputmode="decimal"
-      min="0"
-      max="50"
-      step="any"
-      value={dropC}
-      onchange={(event) =>
-        enter(event, { valid: isDropC, value: dropC, save: ondrop, hint: 'Enter a drop of 0 to 50 °C.' })}
-    />
-  </label>
+  {#if subSec !== undefined}
+    <label>
+      Exposure length, seconds
+      <input
+        type="number"
+        inputmode="numeric"
+        min="1"
+        max="3600"
+        value={subSec}
+        onchange={(event) =>
+          enter(event, { valid: isSubSec, value: subSec, save: onsubsec, hint: 'Enter 1 to 3600 seconds.' })}
+      />
+    </label>
+  {/if}
+  {#if dropC !== undefined}
+    <label>
+      Temperature drop overnight, °C
+      <input
+        type="number"
+        inputmode="decimal"
+        min="0"
+        max="50"
+        step="any"
+        value={dropC}
+        onchange={(event) =>
+          enter(event, { valid: isDropC, value: dropC, save: ondrop, hint: 'Enter a drop of 0 to 50 °C.' })}
+      />
+    </label>
+  {/if}
 </div>
 {#if error}<p class="error" role="alert">{error}</p>{/if}
 

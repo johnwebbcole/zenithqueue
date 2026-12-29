@@ -129,25 +129,34 @@ function averageAlt(/** @type {import('./sky.js').TrackPoint[]} */ track, /** @t
  * @returns {ClearTarget[]}
  */
 export function clearTargets(targets, options, moon, tracks) {
+  return targets.flatMap(clearTargetThrough(options, moon, tracks)).sort((a, b) => b.score.total - a.score.total)
+}
+
+/**
+ * `clearTargets` for one target at a time, for work that has to pause between them.
+ * @param {NightOptions} options
+ * @param {(date: Date) => import('./moon.js').MoonPoint} [moon]
+ * @param {(target: Target) => import('./sky.js').TrackPoint[]} [tracks]
+ * @returns {(target: Target) => ClearTarget[]} the target, or nothing when it isn't clear for long enough
+ */
+export function clearTargetThrough(options, moon, tracks) {
   // Plain copies. On screen these are reactive, so each read is tracked, and the sky is worked
   // out from them many thousands of times.
   const site = { ...options.site }
   const plain = { ...options, site, trees: options.trees.map(({ az, alt }) => ({ az, alt })) }
   const moonAtSite = moon ?? moonThrough(site)
   const tracked = tracks ?? tracksThrough(site, options.night)
-  return targets
-    .flatMap((target) => {
-      const { track, filter, windows, mosaic } = targetNight(target, plain, moonAtSite, tracked)
-      const usable = windows
-        .filter((w) => w.minutes >= MIN_WINDOW_MINUTES)
-        .map((w) => ({ minutes: w.minutes, averageAlt: averageAlt(track, w) }))
-      if (!filter || !usable.length) return []
-      const progress = options.progress?.[target.id]
-      const score = scoreTarget(target, usable, options.rig, filter, progress)
-      const crossing = meridianCrossing(target, site, options.night)
-      return [{ target, filter, windows, mosaic, score, crossing, ...(progress && { progress }) }]
-    })
-    .sort((a, b) => b.score.total - a.score.total)
+  return (target) => {
+    const { track, filter, windows, mosaic } = targetNight(target, plain, moonAtSite, tracked)
+    const usable = windows
+      .filter((w) => w.minutes >= MIN_WINDOW_MINUTES)
+      .map((w) => ({ minutes: w.minutes, averageAlt: averageAlt(track, w) }))
+    if (!filter || !usable.length) return []
+    const progress = options.progress?.[target.id]
+    const score = scoreTarget(target, usable, options.rig, filter, progress)
+    const crossing = meridianCrossing(target, site, options.night)
+    return [{ target, filter, windows, mosaic, score, crossing, ...(progress && { progress }) }]
+  }
 }
 
 /**
@@ -201,6 +210,15 @@ export function addDays(date, days) {
  */
 export function eveningName(date) {
   return new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(date))
+}
+
+/**
+ * @param {string} date  YYYY-MM-DD
+ * @returns {string} such as Fri, Jan 8, to tell nights near each other apart
+ */
+export function nightName(date) {
+  const format = new Intl.DateTimeFormat('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' })
+  return format.format(new Date(date))
 }
 
 /**

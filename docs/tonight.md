@@ -15,7 +15,7 @@ Set your site and import your tree line first, on [Horizon and gear](horizon-and
 
 For example, for downtown Chicago, pick January 8, 2027, then tap **Steady**, **Average** and **Poor** to see how the seeing moves the suggestion.
 
-Your choice and the seeing are kept in this browser for that date only, so another night starts afresh. The app remembers the last seven dates you marked. They are not part of a [backup](horizon-and-gear.md#back-up-and-restore).
+Your choice and the seeing are kept in this browser for that date only, so another night starts afresh. The app remembers the last 30 dates you marked. They are not part of a [backup](horizon-and-gear.md#back-up-and-restore).
 
 ## Read a plan
 

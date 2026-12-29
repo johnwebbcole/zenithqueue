@@ -229,9 +229,9 @@ Type: Emission nebula`)
 
   test('heads each night, says which give nothing, and totals them', () => {
     const body = text([evening([clear('01:00', '05:05')]), evening([], { date: '2027-01-09' })])
-    expect(body).toContain('Evening of Jan 8, 2027')
-    expect(body).toContain('Evening of Jan 9, 2027\nNot clear for 90 minutes in one stretch')
-    expect(body).toContain('In all: 43 frames, 3.5 h of exposure')
+    expect(body).toContain('Evening of Fri, Jan 8, 2027')
+    expect(body).toContain('Evening of Sat, Jan 9, 2027\nNot clear for 90 minutes in one stretch')
+    expect(body).toContain('In all: 43 frames, 3.5 h of exposure, on 1 of 2 nights')
     expect(body.match(/Scope:/g)).toHaveLength(1)
   })
 

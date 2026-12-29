@@ -199,9 +199,13 @@ test('planning another date keeps tonight’s choice, and only the latest few ar
   let choices = withChoice([], '2027-01-08', choice)
   choices = withChoice(choices, '2027-01-20', { rigId: 'f10' })
   expect(choiceFor(choices, '2027-01-08')).toEqual(choice)
-  for (let day = 10; day < 20; day++) choices = withChoice(choices, `2027-02-${day}`, choice)
-  expect(choices).toHaveLength(7)
-  expect(choiceFor(choices, '2027-02-19')).toEqual(choice)
+  // Every night of a run can have its own.
+  for (let day = 10; day < 24; day++) choices = withChoice(choices, `2027-02-${day}`, { dropC: day })
+  expect(choiceFor(choices, '2027-01-08')).toEqual(choice)
+  expect(choiceFor(choices, '2027-02-10').dropC).toBe(10)
+  for (let day = 10; day < 31; day++) choices = withChoice(choices, `2027-03-${day}`, choice)
+  expect(choices).toHaveLength(30)
+  expect(choiceFor(choices, '2027-03-30')).toEqual(choice)
 })
 
 test('the choice is kept apart from the settings, so it asks for no backup', () => {
