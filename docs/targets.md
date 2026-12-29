@@ -111,7 +111,7 @@ For example, for downtown Chicago on January 8, 2027, set **Type** to **Planetar
 ## Read a target
 
 - **Score** is out of 100, for the chosen scope. Tap it to see [its parts](#see-what-makes-the-score), and again to close them.
-- **Filter** is the one in that scope's wheel that suits the target best. Galaxies, star clusters and reflection nebulae get a broadband filter. Other nebulae get a dual-band one: the brightest for that target.
+- **Filter** is the one in that scope's wheel that suits the target best. Galaxies, star clusters and reflection nebulae get a broadband filter. Other nebulae get a dual-band one: the brightest for that target, going by the [signal](#see-what-makes-the-score) in each. A filter that passes SII has to be clearly brighter than one that doesn't, by at least 1.25 of the 25 points for signal, or the Ha/OIII filter is chosen. Each line is measured against its own full mark, which makes SII look stronger than it is.
 - **The bar** runs from full dark on the left to dawn on the right. The colored parts are when the target is clear. Every bar uses the same scale, so you can compare them.
 - **The times** under it are on your site's clock, even if this device is set to another time zone. They are worked out in 5-minute steps.
 - **Ends** says why each stretch stops:

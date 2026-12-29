@@ -16,7 +16,7 @@ const rank = (/** @type {string} */ rigId) =>
   plans.find(({ rig }) => rig.id === rigId)?.candidates.map(({ target }) => target.id) ?? []
 
 describe('downtown Chicago on January 8, 2027, with an open horizon', () => {
-  // The California, Soul and Heart nebulae are clear too, but rank 28th, 61st and 65th: they are
+  // The California, Soul and Heart nebulae are clear too, but rank 28th, 60th and 66th: they are
   // larger than 80% of the frame and faint in OIII, while unrated galaxies and clusters get half marks (Q-1).
   test('the wide scope’s first 20 hold the Rosette and Jellyfish nebulae', () => {
     expect(rank('f4').slice(0, 20)).toEqual(expect.arrayContaining(['ngc2237', 'ic443']))
