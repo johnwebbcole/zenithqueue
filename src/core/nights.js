@@ -1,4 +1,5 @@
 /** A run of nights: which are chosen, and which targets give the most clear hours across them. */
+import { isClear } from './forecast.js'
 import { availableMinutes } from './gallery.js'
 import { averageScore, withProgress } from './score.js'
 import { addDays } from './tonight.js'
@@ -10,7 +11,11 @@ import { addDays } from './tonight.js'
  * @typedef {Record<string, boolean>} Ticks
  */
 /** @typedef {{ last: string, ticks: Ticks }} NightRun  what is chosen beyond the first night */
-/** @typedef {{ date: string, ticked: boolean }} Evening  one night of a run, by the evening's date */
+/**
+ * One night of a run, by the evening's date. `cloud` is there once a forecast is in use: its average
+ * in percent, or null for a night with none.
+ * @typedef {{ date: string, ticked: boolean, cloud?: number | null }} Evening
+ */
 /** @typedef {{ night: import('./sky.js').Night | null, rows: ClearTarget[] }} NightRows  what one night has, in any order */
 /** @typedef {ClearTarget & { nights: { date: string, minutes: number | null }[] }} RunTarget
  *   A target across a run. `windows` holds those of every ticked night together, `score` is the
@@ -39,13 +44,20 @@ export function nightsFrom(first, last) {
 /**
  * @param {string} first
  * @param {NightRun | null | undefined} run
+ * @param {import('./forecast.js').Clouds} [clouds]  the forecast, which ticks the clear nights and
+ *   leaves the cloudy ones. A night set by hand stays as set.
  * @returns {Evening[]} one ticked night when there is no run, or when it is over
  */
-export function eveningsOf(first, run) {
+export function eveningsOf(first, run, clouds = {}) {
   const dates = nightsFrom(first, run?.last ?? first)
   // A single night has no box to tick.
   if (!run || dates.length < 2) return dates.map((date) => ({ date, ticked: true }))
-  return dates.map((date) => ({ date, ticked: run.ticks[date] ?? true }))
+  return dates.map((date) => {
+    const cloud = clouds[date]
+    // Without a forecast a night starts ticked.
+    const ticked = run.ticks[date] ?? (cloud == null || isClear(cloud))
+    return { date, ticked, ...(cloud !== undefined && { cloud }) }
+  })
 }
 
 /**

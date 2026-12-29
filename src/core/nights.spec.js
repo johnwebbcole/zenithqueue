@@ -51,6 +51,23 @@ describe('eveningsOf', () => {
       { date: '2027-01-07', ticked: true },
     ])
   })
+  test('a forecast ticks the clear nights, and never changes one set by hand', () => {
+    const run = { last: '2027-01-10', ticks: { '2027-01-06': true, '2027-01-07': false } }
+    const clouds = { '2027-01-05': 80, '2027-01-06': 90, '2027-01-07': 0, '2027-01-08': 30, '2027-01-09': null }
+    expect(eveningsOf('2027-01-05', run, clouds)).toEqual([
+      { date: '2027-01-05', ticked: false, cloud: 80 },
+      { date: '2027-01-06', ticked: true, cloud: 90 },
+      { date: '2027-01-07', ticked: false, cloud: 0 },
+      { date: '2027-01-08', ticked: true, cloud: 30 },
+      // With no forecast, a night starts as it does without one.
+      { date: '2027-01-09', ticked: true, cloud: null },
+      { date: '2027-01-10', ticked: true },
+    ])
+    expect(run.ticks).toEqual({ '2027-01-06': true, '2027-01-07': false })
+  })
+  test('one night stays ticked, whatever the forecast', () => {
+    expect(eveningsOf('2027-01-05', undefined, { '2027-01-05': 100 })).toEqual([{ date: '2027-01-05', ticked: true }])
+  })
   test('a run that is over, or no run, is one ticked night', () => {
     const one = [{ date: '2027-01-08', ticked: true }]
     expect(eveningsOf('2027-01-08', { last: '2027-01-08', ticks: { '2027-01-08': false } })).toEqual(one)

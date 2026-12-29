@@ -15,6 +15,7 @@ import {
   toSettings,
   unusedName,
   withChoice,
+  withCloudForecast,
   angleOf,
   withAngle,
   isGoal,
@@ -370,4 +371,13 @@ describe('scopes and filters', () => {
     expect(settings).not.toHaveProperty('filters')
     expect(toSettings({ ...older, rigs: [], filters: 'all' })).toEqual(older)
   })
+})
+
+test('the cloud forecast is off unless it was turned on, and leaves nothing behind when turned off', () => {
+  const off = toSettings(null)
+  expect(off).not.toHaveProperty('cloudForecast')
+  const on = withCloudForecast(off, true)
+  expect(toSettings(on).cloudForecast).toBe(true)
+  expect(withCloudForecast(on, false)).toEqual(off)
+  for (const odd of ['true', 1, {}, false, null]) expect(toSettings({ cloudForecast: odd })).not.toHaveProperty('cloudForecast')
 })

@@ -1,6 +1,6 @@
 # Security
 
-ZenithQueue runs entirely in the browser. It has no server and no accounts, and it keeps your site and tree line on your own device.
+ZenithQueue runs entirely in the browser. It has no server and no accounts, and it keeps your site and tree line on your own device. The one exception is the [cloud forecast](README.md#personal-data), off until you turn it on, which sends a weather service your position rounded to about 10 km.
 
 ## Reporting a problem
 

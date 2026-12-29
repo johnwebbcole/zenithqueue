@@ -140,6 +140,7 @@ describe('answering', () => {
     [`${SCOPE}previews/m31.jpg`, {}],
     [`${SCOPE}private/yard.hzn`, { mode: 'navigate' }],
     ['https://elsewhere.test/assets/index-1.js', {}],
+    ['https://api.open-meteo.com/v1/forecast?latitude=41.9&longitude=-87.6', {}],
     [`${SCOPE}assets/index-1.js`, { method: 'POST' }],
   ])('leaves %s alone and saves nothing from it', async (url, options) => {
     const worker = await saved()

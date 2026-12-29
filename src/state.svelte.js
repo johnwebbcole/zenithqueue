@@ -1,3 +1,4 @@
+import { untrack } from 'svelte'
 import { loadBackupRecord, saveBackupRecord } from './core/backup.js'
 import { parseHzn } from './core/horizon.js'
 import {
@@ -11,15 +12,18 @@ import {
   saveSettings,
   withAngle,
   withChoice,
+  withCloudForecast,
   withGoal,
   withGuess,
 } from './core/settings.js'
+import { cloudsFor, inReach, isSamePlace, placeOf } from './core/forecast.js'
 import { NO_FILTERS } from './core/gallery.js'
-import { FIRST_NIGHTS, eveningsOf, movedRun } from './core/nights.js'
+import { FIRST_NIGHTS, eveningsOf, movedRun, nightsFrom } from './core/nights.js'
 import { writtenView } from './core/route.js'
 import { addDays, isDate, tonightAt } from './core/tonight.js'
 import { allowancesFrom, measureOverhead } from './core/overhead.js'
 import { loadProgress, progressByTarget, saveProgress } from './core/progress.js'
+import { CloudForecast } from './forecast.svelte.js'
 
 /** The site and tree lines, saved on this device whenever they change. */
 export const settings = $state(loadSettings(localStorage))
@@ -108,7 +112,63 @@ export const tonight = () => tonightNow
  */
 export const shownDate = () => plan.date ?? tonightNow
 
-const evenings = $derived(eveningsOf(plan.date ?? tonightNow, plan.nights))
+const forecast = new CloudForecast({ store: localStorage })
+
+/** Where to ask about, already rounded, or null while the forecast is off (D-40). */
+const forecastPlace = $derived(settings.cloudForecast && settings.site ? placeOf(settings.site) : null)
+/** The nights of the run being looked at, or none for a single night, such as a run that is over. */
+const runDates = $derived.by(() => {
+  const dates = plan.nights ? nightsFrom(plan.date ?? tonightNow, plan.nights.last) : []
+  return dates.length > 1 ? dates : []
+})
+const reachable = $derived(inReach(runDates, +clock.now))
+// Known again when the site changes, before what was held for the old one is deleted.
+const heldForecast = $derived(forecastPlace && isSamePlace(forecast.saved, forecastPlace) ? forecast.saved : null)
+const clouds = $derived(
+  forecastPlace && settings.site && (heldForecast || !reachable)
+    ? cloudsFor(heldForecast, runDates, $state.snapshot(settings.site))
+    : {},
+)
+
+/**
+ * Turn the cloud forecast on or off. Off also deletes the one saved.
+ * @param {boolean} on
+ * @returns {void}
+ */
+export function setCloudForecast(on) {
+  const { cloudForecast } = withCloudForecast($state.snapshot(settings), on)
+  if (cloudForecast) settings.cloudForecast = cloudForecast
+  else delete settings.cloudForecast
+}
+
+/**
+ * Fetch a forecast if it is turned on, one could reach the nights being looked at, and the last is
+ * over an hour old. Only a screen showing several nights asks.
+ * @returns {void}
+ */
+export function checkForecast() {
+  // Looked at again as time passes.
+  void clock.now
+  if (forecastPlace && reachable && document.visibilityState === 'visible') untrack(() => forecast.ask(forecastPlace))
+}
+
+/** Ask again after a failure, without waiting. @returns {void} */
+export function retryForecast() {
+  if (forecast.failure && reachable) forecast.ask(forecastPlace, true)
+}
+
+/** @returns {import('./forecast.svelte.js').Shown} what to say of the forecast */
+export const shownForecast = () => ({
+  on: !!settings.cloudForecast,
+  fetched: heldForecast?.fetched ?? null,
+  reachable,
+  asking: forecast.asking,
+  failure: forecast.failure,
+  now: +clock.now,
+  tz: settings.site?.tz ?? 'UTC',
+})
+
+const evenings = $derived(eveningsOf(plan.date ?? tonightNow, plan.nights, clouds))
 
 /** @returns {import('./core/nights.js').Evening[]} every night being looked at, one unless several are chosen */
 export const shownEvenings = () => evenings
@@ -194,6 +254,11 @@ $effect.root(() => {
     const current = $state.snapshot(settings)
     if (started) saveSettings(localStorage, current)
     started = true
+  })
+  // Turned off, or with the site moved, what was saved goes, whichever screen or backup did it.
+  $effect(() => {
+    const place = forecastPlace
+    untrack(() => forecast.keepFor(place))
   })
 })
 

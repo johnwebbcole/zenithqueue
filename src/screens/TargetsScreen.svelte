@@ -1,4 +1,5 @@
 <script>
+  import CloudForecast from '../components/CloudForecast.svelte'
   import EveningDate from '../components/EveningDate.svelte'
   import NeedsSetup from '../components/NeedsSetup.svelte'
   import PreviewSave from '../components/PreviewSave.svelte'
@@ -11,16 +12,20 @@
   import { nightRows, workOut } from '../nightWork.svelte.js'
   import { checkOffered, previews, savePreviews, targets } from '../previews.svelte.js'
   import {
+    checkForecast,
     lookAt,
     gallery,
     gear,
     progress,
+    retryForecast,
     rigFor,
+    setCloudForecast,
     setDate,
     setLastNight,
     settings,
     shownDate,
     shownEvenings,
+    shownForecast,
     startNights,
     tickNight,
     tonight,
@@ -55,10 +60,16 @@
   $effect(() => {
     checkOffered()
   })
+  $effect(checkForecast)
+
+  function connected() {
+    checkOffered()
+    retryForecast()
+  }
 </script>
 
-<!-- A connection that comes back brings the pictures with it. -->
-<svelte:window ononline={checkOffered} />
+<!-- A connection that comes back brings the pictures and the forecast with it. -->
+<svelte:window ononline={connected} />
 
 {#if settings.site && mask && rig}
   <div class="choices">
@@ -70,7 +81,9 @@
     </EveningDate>
   </div>
   {#if several}
-    <SeveralNights evenings={shownEvenings()} site={settings.site} onlast={setLastNight} ontick={tickNight} />
+    <SeveralNights evenings={shownEvenings()} site={settings.site} onlast={setLastNight} ontick={tickNight}>
+      <CloudForecast {...shownForecast()} onchange={setCloudForecast} onretry={retryForecast} />
+    </SeveralNights>
   {/if}
   <PreviewSave
     offered={previews.offered}

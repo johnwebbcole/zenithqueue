@@ -1,5 +1,6 @@
 <script>
   import { fromBackup } from '../core/backup.js'
+  import { withCloudForecast } from '../core/settings.js'
 
   /** @typedef {import('../core/settings.js').Settings} Settings */
 
@@ -7,14 +8,19 @@
    * @type {{
    *   canExport: boolean,
    *   exported: string | null,
+   *   forecastOn: boolean,
    *   onexport: () => void,
    *   onrestore: (settings: Settings, exported: string) => void,
    * }}
+   *
+   * `forecastOn` is whether this device uses a cloud forecast already.
    */
-  const { canExport, exported, onexport, onrestore } = $props()
+  const { canExport, exported, forecastOn, onexport, onrestore } = $props()
 
   /** A file that has been read and waits for a yes. @type {{ name: string, settings: Settings, exported: string } | null} */
   let waiting = $state(null)
+  /** Whether to turn on the file's cloud forecast. Agreeing on one device doesn't agree on another (D-40). */
+  let agreed = $state(false)
   let status = $state('')
   let error = $state('')
 
@@ -33,6 +39,7 @@
     // Cleared now, so choosing the same file again is noticed.
     input.value = ''
     waiting = null
+    agreed = false
     status = ''
     error = ''
     const result = fromBackup(await file.text().catch(() => ''))
@@ -42,7 +49,8 @@
 
   function replace() {
     if (!waiting) return
-    onrestore(waiting.settings, waiting.exported)
+    const { settings, exported } = waiting
+    onrestore(withCloudForecast(settings, !!settings.cloudForecast && (forecastOn || agreed)), exported)
     waiting = null
     status = 'Settings restored.'
   }
@@ -97,8 +105,20 @@
             ? `Filters: ${names(waiting.settings.filters) || 'none'}`
             : 'The example filters'}
         </li>
+        {#if waiting.settings.cloudForecast || forecastOn}
+          <li>Cloud forecast: {waiting.settings.cloudForecast ? 'on' : 'off'}</li>
+        {/if}
       </ul>
       <p>Any tree line, scope or filter saved on this device but not in the file is removed.</p>
+      {#if waiting.settings.cloudForecast && !forecastOn}
+        <label class="agree">
+          <input type="checkbox" bind:checked={agreed} />
+          <span>
+            Use a cloud forecast on this device too. It sends your position, rounded to about 10 km, to Open-Meteo, a
+            public weather service. It can keep its logs for up to 90 days.
+          </span>
+        </label>
+      {/if}
       <div class="actions">
         <button type="button" class="button" onclick={replace}>Replace my settings</button>
         <button type="button" class="button" onclick={() => (waiting = null)}>Cancel</button>
@@ -109,3 +129,19 @@
   <p role="status">{status}</p>
   {#if error}<p class="error" role="alert">{error}</p>{/if}
 </section>
+
+<style>
+  .agree {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 12px;
+    cursor: pointer;
+  }
+  .agree input {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    margin: 1px 0 0;
+    accent-color: var(--accent);
+  }
+</style>

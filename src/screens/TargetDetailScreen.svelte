@@ -1,4 +1,5 @@
 <script>
+  import CloudForecast from '../components/CloudForecast.svelte'
   import EveningDate from '../components/EveningDate.svelte'
   import NeedsSetup from '../components/NeedsSetup.svelte'
   import ScopeChoice from '../components/ScopeChoice.svelte'
@@ -9,20 +10,24 @@
   import { checkOffered, previews } from '../previews.svelte.js'
   import {
     allowances,
+    checkForecast,
     choose,
     collected,
     gear,
     lookAt,
     nights,
     progress,
+    retryForecast,
     rigFor,
     setAngle,
+    setCloudForecast,
     setDate,
     setGoal,
     setLastNight,
     settings,
     shownDate,
     shownEvenings,
+    shownForecast,
     tickNight,
     tonight,
   } from '../state.svelte.js'
@@ -39,6 +44,12 @@
   $effect(() => {
     checkOffered()
   })
+  $effect(checkForecast)
+
+  function connected() {
+    checkOffered()
+    retryForecast()
+  }
 
   // A new address keeps the list's scroll position, which would open this part way down.
   $effect(() => {
@@ -46,8 +57,8 @@
   })
 </script>
 
-<!-- A connection that comes back brings the pictures with it. -->
-<svelte:window ononline={checkOffered} />
+<!-- A connection that comes back brings the pictures and the forecast with it. -->
+<svelte:window ononline={connected} />
 
 {#if settings.site && mask && rig}
   {#snippet controls()}
@@ -56,7 +67,9 @@
       <EveningDate {date} tonight={tonight()} onchange={setDate} />
     </div>
     {#if evenings && settings.site}
-      <SeveralNights {evenings} site={settings.site} onlast={setLastNight} ontick={tickNight} />
+      <SeveralNights {evenings} site={settings.site} onlast={setLastNight} ontick={tickNight}>
+        <CloudForecast {...shownForecast()} onchange={setCloudForecast} onretry={retryForecast} />
+      </SeveralNights>
     {/if}
   {/snippet}
   <TargetDetail
