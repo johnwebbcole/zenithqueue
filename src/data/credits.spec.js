@@ -19,6 +19,7 @@ test.each([
   ['the preview maker', packSources],
   ['the target list', targetList.sources],
   ['the measured brightness', [signals.source]],
+  ['the cloud forecast', ['open-meteo']],
   ['the catalogs the target list can be built from', Object.keys(CATALOGS)],
 ])('every source in %s is credited', (_, ids) => {
   expect(ids.length).toBeGreaterThan(0)

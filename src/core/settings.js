@@ -15,6 +15,7 @@ import { DEFAULT_SEEING, SEEING } from './suggest.js'
  * @property {string[]} [guesses]  the timings to leave at their guess, though measured (D-31)
  * @property {import('./gear.js').StoredRig[]} [rigs]  your own scopes. Left out, the example ones (D-4).
  * @property {Filter[]} [filters]  your own filter wheel, in slot order. Left out, the example one.
+ * @property {boolean} [cloudForecast]  there only once the cloud forecast is turned on (D-40)
  */
 /** @typedef {import('./gear.js').Filter} Filter */
 /** @typedef {import('./gear.js').Rig} Rig */
@@ -137,6 +138,16 @@ export function withGuess(settings, timing, guess) {
   const guesses = guessesOf(settings).filter((other) => other !== timing)
   if (guess) guesses.push(timing)
   return guesses.length ? { ...rest, guesses } : rest
+}
+
+/**
+ * @param {Settings} settings
+ * @param {boolean} on  whether to use a cloud forecast
+ * @returns {Settings}
+ */
+export function withCloudForecast(settings, on) {
+  const { cloudForecast: _, ...rest } = settings
+  return on ? { ...rest, cloudForecast: true } : rest
 }
 
 /**
@@ -385,7 +396,7 @@ function toMasks(saved) {
 export function toSettings(value) {
   const saved = /** @type {Record<string, unknown>} */ (isObject(value) ? value : {})
   // Fields this version doesn't know are kept, so restoring a backup loses nothing.
-  const { site, horizon, horizons, horizonId, rigs: savedRigs, filters: savedFilters, ...rest } = saved
+  const { site, horizon, horizons, horizonId, rigs: savedRigs, filters: savedFilters, cloudForecast, ...rest } = saved
   // A wheel can be emptied, but there is always a scope.
   const rigs = toGear(savedRigs, isStoredRig)
   const filters = toGear(savedFilters, isStoredFilter)
@@ -399,6 +410,8 @@ export function toSettings(value) {
     horizonId: chosen?.id ?? null,
     ...(rigs?.length && { rigs }),
     ...(filters && { filters }),
+    // Nothing but a plain yes turns it on.
+    ...(cloudForecast === true && { cloudForecast }),
   }
   // Older versions kept one tree line as `horizon`. One that opened newer data may have saved it
   // beside the list, so it is added to the list, and used, without dropping any other.

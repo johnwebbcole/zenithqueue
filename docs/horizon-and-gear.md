@@ -183,7 +183,7 @@ For example, if your last frame of one target ends at 9:00 PM and the next targe
 
 ![On a phone, "Export settings" under Backup saves a file and shows the date of the backup. Choosing it with "Restore from a file" lists the site Chicago and the example tree line, and "Replace my settings" brings them back.](media/backup.gif)
 
-Your settings are saved only in this browser, which can clear them. One file holds them all, including your scopes and filters, and the [camera angles](targets.md#frame-it) and [hour goals](targets.md#hours-and-goals) you set, but not [your own images](targets.md#keep-your-own-images-beside-it). With it you can get them back or move them to another device. **Backup** is at the bottom of the **Horizon** screen.
+Your settings are saved only in this browser, which can clear them. One file holds them all, including your scopes and filters, and the [camera angles](targets.md#frame-it) and [hour goals](targets.md#hours-and-goals) you set, and whether you use a [cloud forecast](targets.md#use-a-cloud-forecast), but not [your own images](targets.md#keep-your-own-images-beside-it). With it you can get them back or move them to another device. **Backup** is at the bottom of the **Horizon** screen.
 
 **The file holds your site's location and your tree lines.** Keep it somewhere private.
 
@@ -192,13 +192,15 @@ To export:
 1. Choose **Export settings**. A phone or tablet opens its share sheet, where it can; anything else downloads the file.
 2. Keep the file. It is named for the day, such as `zenithqueue-2027-01-08.zenithqueue.json`.
 
-After you change your site, tree lines, scopes or filters, or switch masks, a reminder reads **Not backed up since your last change**, with its own **Export settings** button. It shows on every screen except **Next up**, until you export. **Last backup** under **Backup** shows the date of the last one. The app can't tell whether you kept the file.
+After you change your site, tree lines, scopes or filters, switch masks, or turn the cloud forecast on or off, a reminder reads **Not backed up since your last change**, with its own **Export settings** button. It shows on every screen except **Next up**, until you export. **Last backup** under **Backup** shows the date of the last one. The app can't tell whether you kept the file.
 
 To restore, on this device or another:
 
 1. Open **Horizon**, go to **Backup** and choose **Restore from a file**.
 2. Choose your `.zenithqueue.json` file. The app lists what is in it, such as "Site: Chicago", the name of each tree line, and your scopes and filters.
 3. Choose **Replace my settings** to replace everything saved on this device, or **Cancel** to change nothing. A mask, scope or filter that isn't in the file is removed.
+
+If the file has the [cloud forecast](targets.md#use-a-cloud-forecast) on and this device doesn't, the app asks before turning it on here. Tick **Use a cloud forecast on this device too** to agree. Left unticked, everything else is restored and nothing is sent.
 
 A backup made before the app kept several masks still restores, with its one tree line. A newer backup can't be restored by an older copy of the app, which asks you to update it.
 
@@ -266,4 +268,4 @@ Your scopes and filters are saved in this browser and go in a [backup](#back-up-
 
 ## Credits and licenses
 
-**Credits and licenses**, at the bottom of **Horizon**, lists everyone whose work the app uses: the preview pictures, the target list and the software built in. Each has its credit line, what the app has from it, links to it and its license, and the day those were read. **License text** opens the notice for a piece of software. The page is part of the app, so it reads offline; its links need a connection.
+**Credits and licenses**, at the bottom of **Horizon**, lists everyone whose work the app uses: the preview pictures, the target list, the cloud forecast and the software built in. Each has its credit line, what the app has from it, links to it and its license, and the day those were read. **License text** opens the notice for a piece of software. The page is part of the app, so it reads offline; its links need a connection.

@@ -10,11 +10,12 @@
    *   site: import('../core/sky.js').Site,
    *   onlast: (last: string | null) => void,
    *   ontick: (date: string, ticked: boolean) => void,
+   *   children?: import('svelte').Snippet,
    * }}
    *
-   * `onlast` gets null to go back to one night.
+   * `onlast` gets null to go back to one night. `children` go under the boxes.
    */
-  const { evenings, site, onlast, ontick } = $props()
+  const { evenings, site, onlast, ontick, children } = $props()
 
   const uid = $props.id()
   const first = $derived(evenings[0]?.date ?? '')
@@ -22,9 +23,10 @@
   const soonest = $derived(addDays(first, 1))
   const latest = $derived(addDays(first, MAX_NIGHTS - 1))
   const boxes = $derived(
-    evenings.map(({ date, ticked }) => {
+    evenings.map(({ date, ticked, cloud }) => {
       const [weekday, day] = nightName(date).split(', ')
-      return { date, ticked, weekday, day, dark: !!nightOf(date, site) }
+      const forecast = cloud === null ? 'No forecast' : cloud === undefined ? '' : `${cloud}% cloud`
+      return { date, ticked, weekday, day, known: nightOf(date, site) ? forecast : 'Not dark' }
     }),
   )
   /** Whether the field holds a date that can't be the last. It stays there, since it may be half typed. */
@@ -65,17 +67,17 @@
   <fieldset>
     <legend>Tick the nights you expect to be clear</legend>
     <div class="nights">
-      {#each boxes as { date, ticked, weekday, day, dark } (date)}
+      {#each boxes as { date, ticked, weekday, day, known } (date)}
         <label>
           <span>{weekday}</span>
           <span>{day}</span>
           <input type="checkbox" checked={ticked} onchange={(event) => ontick(date, event.currentTarget.checked)} />
-          <!-- What is known of the night goes here, under its box. -->
-          {#if !dark}<small>Not dark</small>{/if}
+          {#if known}<small>{known}</small>{/if}
         </label>
       {/each}
     </div>
   </fieldset>
+  {@render children?.()}
 </div>
 
 <style>
@@ -147,5 +149,7 @@
   small {
     color: var(--muted);
     font-size: 0.6875rem;
+    /* Two lines on a phone. */
+    white-space: normal;
   }
 </style>

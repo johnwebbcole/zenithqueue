@@ -115,6 +115,7 @@ export function fromBackup(text) {
   if (!isObject(angles) || !Object.values(angles).every(isAngle)) return reject(DAMAGED)
   if (!isObject(goals) || !Object.values(goals).every(isGoal)) return reject(DAMAGED)
   if (!isGuesses(guesses)) return reject(DAMAGED)
+  if ('cloudForecast' in settings && typeof settings.cloudForecast !== 'boolean') return reject(DAMAGED)
   // There is always a scope, but the wheel can be empty. An older app keeps both lists as it found
   // them, so the format stays.
   const { rigs, filters } = settings

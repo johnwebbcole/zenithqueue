@@ -316,6 +316,7 @@
 <BackupSection
   canExport={hasSettings(settings)}
   exported={backup.record?.exported ?? null}
+  forecastOn={!!settings.cloudForecast}
   onexport={exportSettings}
   onrestore={restoreSettings}
 />

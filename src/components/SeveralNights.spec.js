@@ -19,6 +19,17 @@ test('has a box for each night with its day, ticked or not, and the last night t
   expect(text(body)).not.toContain('Not dark')
 })
 
+test('shows the cloud of each night, and which are past the forecast', () => {
+  const body = html([
+    { date: '2027-01-05', ticked: true, cloud: 0 },
+    { date: '2027-01-06', ticked: false, cloud: 85 },
+    { date: '2027-01-07', ticked: true, cloud: null },
+    { date: '2027-01-08', ticked: true },
+  ])
+  expect(text(body)).toContain('Tue Jan 5 0% cloud Wed Jan 6 85% cloud Thu Jan 7 No forecast Fri Jan 8 ')
+  expect(text(body).match(/orecast|cloud/g)).toHaveLength(3)
+})
+
 test('says which nights never get dark', () => {
   const body = html(
     [

@@ -9,7 +9,7 @@
 /**
  * @typedef {object} Credit
  * @property {string} id
- * @property {'pictures' | 'targets' | 'software'} group
+ * @property {'pictures' | 'targets' | 'forecast' | 'software'} group
  * @property {string} name
  * @property {string} gives  what the app has from it
  * @property {string[]} credit  the credit lines, in the source's words where it gives them
@@ -199,6 +199,20 @@ export const CREDITS = [
     'Sizes of open clusters.',
   ),
   catalog('snr', 'VII/297', 'A Catalogue of Galactic Supernova Remnants', 'Green D.A., Cavendish Laboratory, Cambridge (2025)', 'Positions and sizes of supernova remnants.'),
+  {
+    id: 'open-meteo',
+    group: 'forecast',
+    name: 'Open-Meteo',
+    gives: 'The cloud forecast, for those who turn it on. Changed: averaged over the dark hours of each night.',
+    credit: ['Weather data by Open-Meteo.com'],
+    links: [link('Open-Meteo', 'https://open-meteo.com/')],
+    licenses: [
+      link('CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/'),
+      link('Its terms in its README', 'https://github.com/open-meteo/open-meteo#terms--privacy'),
+    ],
+    note: 'Free for non-commercial use, up to 10,000 requests a day.',
+    checked: '2026-12-28',
+  },
   {
     id: 'astronomy-engine',
     group: 'software',

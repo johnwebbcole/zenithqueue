@@ -206,3 +206,10 @@ test.each([
 ])('rejects a damaged backup with %s', (_, changes) => {
   expect(fromBackup(file({ settings: { ...settings, ...changes } })).error).toMatch(/damaged/)
 })
+
+test('carries the choice of a cloud forecast, and rejects one that is neither on nor off', () => {
+  const on = { ...settings, cloudForecast: true }
+  expect(fromBackup(toBackup(on, now)).settings).toEqual(on)
+  expect(fromBackup(toBackup({ ...settings, cloudForecast: false }, now)).settings).toEqual(settings)
+  expect(fromBackup(file({ settings: { ...settings, cloudForecast: 'yes' } })).error).toMatch(/damaged/)
+})
