@@ -137,13 +137,25 @@ const azimuth = (east, north) =>
   Math.hypot(east, north) < Math.sin(NO_HEADING_DEG * RAD) ? null : wrap360(Math.atan2(east, north) / RAD)
 
 /**
+ * @param {number} east  of any length, as are the others
+ * @param {number} north
+ * @param {number} up
+ * @returns {{ heading: number | null, height: number }} heading clockwise from north, null within 3°
+ *   of straight up or down, and height above the horizon
+ */
+export function directionOf(east, north, up) {
+  const length = Math.hypot(east, north, up)
+  return { heading: azimuth(east / length, north / length), height: Math.asin(up / length) / RAD }
+}
+
+/**
  * Where the rear camera points. It looks along the phone's -z axis, in portrait and in landscape.
  * @param {Matrix} m
  * @returns {{ heading: number | null, height: number }} heading clockwise from the matrix's north,
  *   null within 3° of straight up or down, and height above the horizon
  */
 export function cameraDirection(m) {
-  return { heading: azimuth(-m[2], -m[5]), height: Math.asin(Math.max(-1, Math.min(1, -m[8]))) / RAD }
+  return directionOf(-m[2], -m[5], -m[8])
 }
 
 /**
@@ -234,7 +246,7 @@ export function steadyAim(readings, windowMs = STEADY_MS) {
 }
 
 /** From the horizon to straight up, which is what a tree line holds. */
-const clampAlt = (/** @type {number} */ alt) => Math.min(90, Math.max(0, alt))
+export const clampAlt = (/** @type {number} */ alt) => Math.min(90, Math.max(0, alt))
 
 /**
  * @param {Tap[]} taps  in any order

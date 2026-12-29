@@ -1,0 +1,232 @@
+import { describe, expect, test } from 'vitest'
+import { below, drawFrame, flat, gaussian, leaves, randomFrom } from './fixtures/madeUpFrames.js'
+import { treeAltitude } from './horizon.js'
+import { findSkyline } from './skyline.js'
+import {
+  FOCAL_MAX_SPREAD,
+  FOCAL_MIN_RANGE,
+  fitFocal,
+  frameMatrix,
+  pixelAim,
+  skylineSamples,
+  sweepLine,
+  sweepToPoints,
+} from './sweep.js'
+import { cameraDirection, cameraRoll, rotationMatrix, turnBetween } from './trace.js'
+
+/** @typedef {import('./trace.js').Matrix} Matrix */
+
+const RAD = Math.PI / 180
+const [WIDTH, HEIGHT] = [120, 160]
+/** For a frame that sees 60° from top to bottom. */
+const FOCAL = HEIGHT / 2 / Math.tan(30 * RAD)
+
+/**
+ * A phone held to look at a heading and height, turned clockwise about the camera by `roll`.
+ * @returns {Matrix}
+ */
+function held(/** @type {number} */ heading, /** @type {number} */ height, roll = 0) {
+  const [m0, m1, m2, m3, m4, m5, m6, m7, m8] = rotationMatrix(-heading, 90 + height, 0)
+  // The phone's top leans toward its right side, and its right side toward its bottom.
+  const [c, s] = [Math.cos(roll * RAD), Math.sin(roll * RAD)]
+  return [
+    m0 * c - m1 * s, m1 * c + m0 * s, m2,
+    m3 * c - m4 * s, m4 * c + m3 * s, m5,
+    m6 * c - m7 * s, m7 * c + m6 * s, m8,
+  ]
+}
+
+/** Where a direction falls in the frame. The reverse of `pixelAim`, written on its own. */
+function pixelOf(/** @type {Matrix} */ m, /** @type {number} */ az, /** @type {number} */ alt) {
+  const ray = [Math.cos(alt * RAD) * Math.sin(az * RAD), Math.cos(alt * RAD) * Math.cos(az * RAD), Math.sin(alt * RAD)]
+  const along = (/** @type {number} */ c) => ray.reduce((sum, v, i) => sum + v * (m[3 * i + c] ?? 0), 0)
+  const ahead = -along(2)
+  return { x: WIDTH / 2 + (FOCAL * along(0)) / ahead, y: HEIGHT / 2 - (FOCAL * along(1)) / ahead }
+}
+
+function nearAngle(/** @type {number | null | undefined} */ actual, /** @type {number} */ expected, within = 1e-6) {
+  expect(actual).toEqual(expect.any(Number))
+  expect(Math.abs(turnBetween(Number(actual), expected)), `${actual} is not near ${expected}`).toBeLessThan(within)
+}
+
+describe('pixelAim', () => {
+  test.each([0, 90, 359].flatMap((heading) => [0, 40].map((height) => ({ heading, height }))))(
+    'the middle pixel looks where the camera does: $heading°, $height° high',
+    ({ heading, height }) => {
+      const matrix = held(heading, height)
+      const aim = pixelAim(matrix, FOCAL, WIDTH / 2, HEIGHT / 2, WIDTH, HEIGHT)
+      nearAngle(aim.heading, heading)
+      expect(aim.height).toBeCloseTo(height, 6)
+      nearAngle(aim.heading, cameraDirection(matrix).heading ?? NaN)
+    },
+  )
+
+  test('the top is up and the right is clockwise, by the angles the field of view gives', () => {
+    const top = pixelAim(held(90, 0), FOCAL, WIDTH / 2, 0, WIDTH, HEIGHT)
+    expect(top.height).toBeCloseTo(30, 6)
+    nearAngle(top.heading, 90)
+    const right = pixelAim(held(90, 0), FOCAL, WIDTH, HEIGHT / 2, WIDTH, HEIGHT)
+    nearAngle(right.heading, 90 + Math.atan(WIDTH / 2 / FOCAL) / RAD)
+    expect(right.height).toBeCloseTo(0, 6)
+  })
+
+  test('a rolled phone gives the same direction for the same place', () => {
+    const matrix = held(200, 15, 10)
+    expect(cameraRoll(matrix)).toBeCloseTo(10, 6)
+    const { x, y } = pixelOf(matrix, 207, 26)
+    const aim = pixelAim(matrix, FOCAL, x, y, WIDTH, HEIGHT)
+    nearAngle(aim.heading, 207, 0.01)
+    expect(aim.height).toBeCloseTo(26, 2)
+  })
+
+  test('straight up has no heading', () => {
+    expect(pixelAim(held(90, 60), FOCAL, WIDTH / 2, 0, WIDTH, HEIGHT).heading).toBeNull()
+  })
+})
+
+describe('frameMatrix', () => {
+  test('changes nothing in portrait', () => {
+    expect(frameMatrix(held(30, 20), 0)).toEqual(held(30, 20))
+  })
+
+  // From the W3C text: at 90 the screen is turned a quarter counterclockwise, so the phone's top is
+  // to the left and its right side is up.
+  test.each([
+    { angle: 90, roll: -90 },
+    { angle: 270, roll: 90 },
+  ])('in landscape at $angle, the top of the frame is up and its right side is clockwise', ({ angle, roll }) => {
+    const phone = held(120, 0, roll)
+    expect(cameraRoll(phone)).toBeCloseTo(roll, 6)
+    const frame = frameMatrix(phone, angle)
+    expect(cameraRoll(frame)).toBeCloseTo(0, 6)
+    const [width, height] = [160, 120]
+    const top = pixelAim(frame, FOCAL, width / 2, 0, width, height)
+    nearAngle(top.heading, 120)
+    expect(top.height).toBeCloseTo(Math.atan(height / 2 / FOCAL) / RAD, 6)
+    nearAngle(pixelAim(frame, FOCAL, width, height / 2, width, height).heading, 120 + Math.atan(width / 2 / FOCAL) / RAD)
+  })
+})
+
+describe('fitFocal', () => {
+  /** A tilt of `range` degrees past a skyline 25° high, `off` rows out at random. */
+  function tilt(/** @type {number} */ range, off = 0, seed = 1) {
+    const random = randomFrom(seed)
+    return Array.from({ length: 40 }, (_, i) => {
+      const height = 25 - range / 2 + (range * i) / 39
+      return { height, row: HEIGHT / 2 - FOCAL * Math.tan((25 - height) * RAD) + off * gaussian(random) }
+    })
+  }
+
+  test('finds the field of view from a 12° tilt', () => {
+    const fit = fitFocal(tilt(12), HEIGHT)
+    expect(Math.abs((fit?.focal ?? 0) / FOCAL - 1)).toBeLessThan(0.01)
+    expect(fit?.spread).toBeLessThan(0.05)
+    expect(fit?.range).toBeCloseTo(12, 6)
+  })
+
+  test.each([1, 2, 3, 4, 5])('is within 3%% with the skyline a row out at random (seed %i)', (seed) => {
+    const fit = fitFocal(tilt(12, 1, seed), HEIGHT)
+    expect(Math.abs((fit?.focal ?? 0) / FOCAL - 1)).toBeLessThan(0.03)
+    expect(fit?.spread).toBeLessThan(FOCAL_MAX_SPREAD)
+  })
+
+  test('says so when the phone was hardly tilted', () => {
+    const range = fitFocal(tilt(3), HEIGHT)?.range
+    expect(range).toBeCloseTo(3, 6)
+    expect(range).toBeLessThan(FOCAL_MIN_RANGE)
+  })
+
+  test('leaves out rows that are only the edge of the frame', () => {
+    const edges = [{ height: 70, row: HEIGHT }, { height: -20, row: 0 }]
+    expect(fitFocal([...tilt(12), ...edges], HEIGHT)).toEqual(fitFocal(tilt(12), HEIGHT))
+  })
+
+  test('a skyline that stays put while the phone tilts fits no field of view', () => {
+    const stuck = tilt(20).map(({ height }) => ({ height, row: 60 }))
+    expect(fitFocal(stuck, HEIGHT)?.spread).toBeGreaterThan(FOCAL_MAX_SPREAD)
+  })
+
+  test('has nothing to say about too few samples', () => {
+    expect(fitFocal([], HEIGHT)).toBeNull()
+    expect(fitFocal(tilt(12).slice(0, 2), HEIGHT)).toBeNull()
+  })
+})
+
+describe('skylineSamples', () => {
+  const frame = { width: WIDTH, height: HEIGHT }
+
+  test('keeps to the middle, and to rows inside the picture', () => {
+    const matrix = held(45, 10)
+    const all = skylineSamples(new Array(WIDTH).fill(HEIGHT / 2), matrix, FOCAL, frame)
+    expect(all.length).toBe(24)
+    for (const { az, alt } of all) {
+      expect(Math.abs(turnBetween(az, 45))).toBeLessThan(5.2)
+      expect(alt).toBeCloseTo(10, 0)
+    }
+    const wide = skylineSamples(new Array(WIDTH).fill(HEIGHT / 2), matrix, FOCAL, frame, { halfWidthDeg: 10 })
+    expect(wide.length).toBeGreaterThan(all.length)
+    for (const row of [null, 0, HEIGHT]) expect(skylineSamples(new Array(WIDTH).fill(row), matrix, FOCAL, frame)).toEqual([])
+  })
+})
+
+describe('sweepToPoints', () => {
+  const at = (/** @type {number} */ az, /** @type {number[]} */ ...alts) => alts.map((alt) => ({ az, alt }))
+
+  test('one wild sample changes nothing', () => {
+    expect(sweepToPoints(at(50, 20, 21, 80, 20.5, 20.4))).toEqual([{ az: 50, alt: 20.5 }])
+    expect(sweepLine(at(50, 20, 21, 22, 80))).toEqual([{ az: 50, alt: 21.5 }])
+  })
+
+  test('two samples are not enough', () => {
+    expect(sweepToPoints([...at(50, 20, 20, 20), ...at(51, 30, 30)])).toEqual([{ az: 50, alt: 20 }])
+    expect(sweepToPoints([])).toEqual([])
+  })
+
+  test('either side of north stays there', () => {
+    expect(sweepLine([...at(359.2, 10, 10, 10), ...at(359.8, 20, 20, 20), ...at(0.3, 20, 20, 20)])).toEqual([
+      { az: 0, alt: 20 },
+      { az: 359, alt: 10 },
+    ])
+  })
+
+  test('a skyline below level is at 0, as tree lines are', () => {
+    expect(sweepToPoints(at(50, -3, -2, -1))).toEqual([{ az: 50, alt: 0 }])
+  })
+
+  test('drops points a straight line passes through, which sweepLine keeps', () => {
+    const level = Array.from({ length: 360 }, (_, az) => at(az, 15, 15, 15)).flat()
+    expect(sweepLine(level)).toHaveLength(360)
+    expect(sweepToPoints(level).length).toBeLessThan(5)
+  })
+})
+
+test('a sweep round a made-up yard gives its tree line', () => {
+  const trees = (/** @type {number} */ az) => 22 + 6 * Math.sin(2 * az * RAD) + 3 * Math.cos(5 * az * RAD)
+  // A narrow frame, since only its middle is used.
+  const width = 48
+  const samples = []
+  for (let heading = 0; heading < 360; heading += 2) {
+    const matrix = held(heading, 20, 3)
+    /** Ground is wherever a pixel looks lower than the trees that way. */
+    const ground = {
+      inside: (/** @type {number} */ x, /** @type {number} */ y) => {
+        const aim = pixelAim(matrix, FOCAL, x, y, width, HEIGHT)
+        return aim.height < trees(aim.heading ?? 0)
+      },
+      paint: leaves([18, 32, 14], [52, 84, 38]),
+    }
+    const frame = drawFrame({ width, sky: flat([120, 165, 220]), things: [ground], noise: 3, seed: heading })
+    const { rows, sure } = findSkyline(frame)
+    expect(sure).toBeGreaterThan(0.95)
+    samples.push(...skylineSamples(rows, matrix, FOCAL, frame))
+  }
+  const points = sweepToPoints(samples)
+  expect(sweepLine(samples)).toHaveLength(360)
+  for (const { az, alt } of points) expect(Math.abs(alt - trees(az)), `at ${az}°`).toBeLessThan(1)
+  for (let az = 0; az < 360; az++) expect(Math.abs(treeAltitude(points, az) - trees(az)), `at ${az}°`).toBeLessThan(1)
+})
+
+test('below draws what it says, so the pictures can be trusted', () => {
+  const { data } = drawFrame({ width: 4, height: 8, sky: flat([200, 200, 200]), things: [below(() => 5, flat([0, 0, 0]))] })
+  expect(Array.from({ length: 8 }, (_, y) => data[y * 16])).toEqual([200, 200, 200, 200, 200, 0, 0, 0])
+})
