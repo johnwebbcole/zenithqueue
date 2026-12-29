@@ -3,6 +3,7 @@ import { SvelteMap } from 'svelte/reactivity'
 import { downloadFiles } from './core/download.js'
 import { missingFiles, packUpdate, toPack, withSignals } from './core/pack.js'
 import { failureOf, NotStored } from './core/saveFailure.js'
+import signals from './data/signals.json' with { type: 'json' }
 import { TARGETS } from './data/targets.js'
 import { askToKeepData } from './keeping.svelte.js'
 import { imageSizes, readPack, removeImage, writeImage, writePack } from './packStore.js'
@@ -14,7 +15,7 @@ import { imageSizes, readPack, removeImage, writeImage, writePack } from './pack
 const address = (/** @type {string} */ name) => `${import.meta.env.BASE_URL}previews/${name}`
 
 class Previews {
-  /** The saved pack, which gives the pictures and the brightness. @type {Pack | null} */
+  /** The saved pack, which gives the pictures. @type {Pack | null} */
   saved = $state.raw(null)
   /** The pack the server has now, when it can be reached. @type {Pack | null} */
   offered = $state.raw(null)
@@ -30,9 +31,10 @@ class Previews {
 
 export const previews = new Previews()
 
-const rated = $derived(withSignals(TARGETS, previews.saved))
+// The app's own file, never a pack's, so that saving pictures changes no score.
+const rated = withSignals(TARGETS, signals.targets)
 
-/** @returns {import('./core/target.js').Target[]} every target, with the brightness the saved pack measured */
+/** @returns {import('./core/target.js').Target[]} every target, with the brightness measured for it */
 export const targets = () => rated
 
 /**
@@ -121,7 +123,7 @@ export async function savePreviews() {
     await checkOffered()
     const pack = previews.offered
     if (!pack) throw new Error('The previews can’t be reached')
-    // First, so that the pictures already here can be shown and scored.
+    // First, so that the pictures already here can be shown.
     await stored(writePack(pack))
     previews.saved = pack
     await downloadFiles(missingFiles(pack, previews.sizes), {

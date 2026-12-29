@@ -1,5 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { examplePack } from './core/fixtures/pack.js'
+import { scoreTarget } from './core/score.js'
+import { FILTERS, RIGS } from './data/gear.js'
+import signals from './data/signals.json' with { type: 'json' }
+import { TARGETS } from './data/targets.js'
 import { askToKeep } from './platform/persist.js'
 import { imageSizes, readPack, writeImage, writePack } from './packStore.js'
 
@@ -144,5 +148,48 @@ describe('savePreviews', () => {
     vi.mocked(writePack).mockRejectedValue(new DOMException('', 'InvalidStateError'))
     const previews = await save()
     expect([previews.status, previews.failure]).toEqual(['failed', 'refused'])
+  })
+})
+
+describe('targets', () => {
+  const measured = /** @type {Record<string, object>} */ (signals.targets)
+  const unmeasured = TARGETS.find(({ id }) => !(id in measured))?.id ?? ''
+
+  /** A pack whose brightness is not the app's own, such as an older one. */
+  const other = {
+    ...examplePack,
+    targets: {
+      ic1805: { previews: {}, signal: { ha: 0.01, oiii: 0.01, sii: 0.01 } },
+      [unmeasured]: { previews: {}, signal: { ha: 1, oiii: 1, sii: 1 } },
+    },
+  }
+
+  /** Each target's signal points for one scope and filter, with this pack saved and offered. */
+  const scores = async (/** @type {unknown} */ pack) => {
+    vi.resetModules()
+    vi.mocked(readPack).mockResolvedValue(pack)
+    serve(pack)
+    const { checkOffered, targets } = await start()
+    await checkOffered()
+    const rig = /** @type {import('./core/gear.js').Rig} */ (RIGS[0])
+    const filter = /** @type {import('./core/gear.js').Filter} */ (FILTERS.find(({ id }) => id === 'l-extreme'))
+    return targets().map((target) => {
+      const { parts, rated } = scoreTarget(target, [], rig, filter)
+      return { id: target.id, signal: parts.signal, rated }
+    })
+  }
+
+  it('comes with the app’s brightness before anything is saved', async () => {
+    const { targets } = await start()
+    expect(targets().find(({ id }) => id === 'ic1805')?.signal).toEqual(measured.ic1805)
+  })
+  it('scores the same with no pack, a current one and an old one', async () => {
+    const none = await scores(undefined)
+    expect(await scores({ ...examplePack, targets: signals.targets })).toEqual(none)
+    expect(await scores(other)).toEqual(none)
+  })
+  it('leaves a target with no measurement not rated', async () => {
+    const all = await scores(other)
+    expect(all.find(({ id }) => id === unmeasured)).toEqual({ id: unmeasured, signal: 12.5, rated: false })
   })
 })

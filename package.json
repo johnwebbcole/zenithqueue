@@ -11,6 +11,7 @@
     "prepare": "node scripts/install-hooks.mjs",
     "test": "npm run typecheck && npm run test:unit",
     "targets": "node scripts/build-targets.mjs",
+    "signals": "node scripts/signals.mjs",
     "progress": "node scripts/progress.mjs",
     "previews": "tools/previews/.venv/bin/python -I tools/previews/previews.py",
     "test:previews": "tools/previews/.venv/bin/python -I tools/previews/test_previews.py",

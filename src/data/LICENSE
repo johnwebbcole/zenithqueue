@@ -1,7 +1,10 @@
-Target data license
+Target data licenses
 
-This covers the target list in this folder, targets.json. It is not covered by
-the MIT license at the root of the repository.
+The data files in this folder are not covered by the MIT license at the root of
+the repository. They have two different licenses, one to each file.
+
+
+targets.json, the target list
 
 The list is shared under the Creative Commons Attribution-ShareAlike 4.0
 International license (CC BY-SA 4.0):
@@ -15,3 +18,20 @@ It has been changed: targets were chosen, sizes corrected and others added.
 Other positions and sizes come from the catalogs named under "Target list" in
 the README at the root of the repository, which also says what is known about
 their terms.
+
+
+signals.json, the measured brightness
+
+Each target's brightness in Ha, OIII and SII, from 0 to 1. It is not part of the
+target list and is not under CC BY-SA 4.0. It is shared under the Creative
+Commons Attribution-NonCommercial-ShareAlike 4.0 International license
+(CC BY-NC-SA 4.0), which allows only non-commercial use:
+https://creativecommons.org/licenses/by-nc-sa/4.0/
+Full text: https://creativecommons.org/licenses/by-nc-sa/4.0/legalcode
+
+It is measured from the Northern Sky Narrowband Survey, DR0.2, by Stefan
+Ziegenbalg, https://doi.org/10.3847/2515-5172/adfec7, which is calibrated with
+data from the Wisconsin H-Alpha Mapper (WHAM), and is under the same license:
+https://www.simg.de/nebulae3/dr0_2/
+Changed: the mean brightness inside each target was taken, above the sky around
+it, and scaled from 0 to 1.

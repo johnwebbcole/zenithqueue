@@ -211,13 +211,12 @@ export function coversTurns(covers, frame) {
 
 /**
  * @param {Target[]} targets
- * @param {Pack | null} pack
- * @returns {Target[]} with the brightness the pack measured, for scoring
+ * @param {Record<string, NonNullable<Target['signal']>>} signals  measured brightness, by target id
+ * @returns {Target[]} with that brightness, for scoring
  */
-export function withSignals(targets, pack) {
-  if (!pack) return targets
+export function withSignals(targets, signals) {
   return targets.map((target) => {
-    const signal = pack.targets[target.id]?.signal
+    const signal = signals[target.id]
     return signal ? { ...target, signal } : target
   })
 }
@@ -236,7 +235,7 @@ export function missingFiles(pack, saved) {
 }
 
 /**
- * A change only in pack.json, such as a new note or brightness, has no image to fetch, so nothing
+ * A change only in pack.json, such as a new note or credit, has no image to fetch, so nothing
  * would ask for it to be saved.
  * @param {Pack | null} saved
  * @param {Pack | null} offered  null when the server's can't be fetched or read

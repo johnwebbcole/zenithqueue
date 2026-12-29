@@ -34,7 +34,7 @@ Saving also asks the browser to [keep your data](offline.md#keep-what-you-saved)
 
 Without a connection, a picture that isn't saved leaves an empty frame saying **No connection, and this picture isn’t saved on this device.** **This picture couldn’t be fetched** means the server didn't send it, so reload later. **No preview** means there is no picture of that target for this scope and filter. If every frame says **No preview** and there is no **Save** button, this copy of the app was built without pictures, which [the preview maker](../tools/previews/README.md) makes.
 
-Saving also gives the app the brightness measured for each target, which changes [scores](#see-what-makes-the-score) and which filter suits it, on every screen.
+Saving changes only the pictures. Scores, the filter suggested and the plan are the same before and after.
 
 ## Read a picture
 
@@ -59,7 +59,7 @@ For example, for downtown Chicago on January 8, 2027, set **Type** to **Planetar
 ## Read a target
 
 - **Score** is out of 100, for the chosen scope. Tap it to see [its parts](#see-what-makes-the-score), and again to close them.
-- **Filter** is the one in that scope's wheel that suits the target best. Galaxies, star clusters and reflection nebulae get a broadband filter. Other nebulae get a dual-band one: the brightest for that target once the pictures are saved.
+- **Filter** is the one in that scope's wheel that suits the target best. Galaxies, star clusters and reflection nebulae get a broadband filter. Other nebulae get a dual-band one: the brightest for that target.
 - **The bar** runs from full dark on the left to dawn on the right. The colored parts are when the target is clear. Every bar uses the same scale, so you can compare them.
 - **The times** under it are on your site's clock, even if this device is set to another time zone. They are worked out in 5-minute steps.
 - **Ends** says why each stretch stops:
@@ -85,7 +85,7 @@ A target can have more than one stretch, such as one either side of a tall tree.
 | Altitude | 10 | It averages 60° or more above the horizon. At 30° it gets none |
 | Unfinished project | 10 | Your hours on it are under its [goal](#hours-and-goals), or it has no goal |
 
-Until you [save the pictures](#save-the-pictures), the app has no brightness measurements, so every target says **not rated** and gets half marks for signal, 12.5 points. A broadband filter, and a target the survey doesn't cover, stay **not rated**.
+The app comes with each target's brightness, measured from the narrowband survey. Through a broadband filter, and for a target the survey doesn't cover, signal says **not rated** and gets half marks, 12.5 points.
 
 For example, for downtown Chicago on January 8, 2027, tap the Jellyfish Nebula's score with the EdgeHD 8, then with the FLT 91. It is larger than the first scope's picture, so it gets only 2.5 of the 25 points for fitting the frame. In the second it fits well and gets all 25.
 

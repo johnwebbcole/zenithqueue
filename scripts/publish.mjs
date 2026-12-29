@@ -10,6 +10,7 @@ import { tmpdir } from 'node:os'
 import { basename, dirname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { PERSONAL } from './offline-plugin.mjs'
+import { SIGNALS, differingSignals } from './signals.mjs'
 
 const DOMAIN = 'zenithqueue.jwc.dev'
 /** The only ref this script ever pushes to. */
@@ -240,18 +241,25 @@ function builtFiles(folder) {
 }
 
 /**
- * Publishing without the whole pack would take pictures off the live site.
+ * Publishing without the whole pack would take pictures off the live site. One measured differently
+ * from the app's brightness file would show pictures the scores don't go with.
  * @param {string} folder  the pack's
+ * @param {string | null} signals  the brightness file in the commit being published, or null when
+ *   it has none
  * @returns {void}
- * @throws {Error} if it is missing, unreadable, incomplete, or older than `covers`
+ * @throws {Error} if the pack is missing, unreadable, incomplete, older than `covers`, or measures
+ *   other brightness than the file
  */
-export function checkPack(folder) {
+export function checkPack(folder, signals) {
   const file = join(folder, 'pack.json')
   if (!existsSync(file)) throw new Error(`There is no preview pack at ${folder}. Make one with: npm run previews`)
+  /** @type {import('./signals.mjs').MeasuredPack} */
+  let pack
   /** @type {[string, { covers?: unknown }][]} */
   let images
   try {
-    images = Object.entries(JSON.parse(readFileSync(file, 'utf8')).images)
+    pack = JSON.parse(readFileSync(file, 'utf8'))
+    images = Object.entries(/** @type {{ images: Record<string, { covers?: unknown }> }} */ (/** @type {unknown} */ (pack)).images)
   } catch {
     throw new Error(`Can't read the images listed in ${file}`)
   }
@@ -260,6 +268,15 @@ export function checkPack(folder) {
   if (missing.length) throw new Error(`The preview pack lacks ${missing.length} of its images, such as ${missing[0]?.[0]}`)
   if (images.some(([, image]) => !Array.isArray(image?.covers))) {
     throw new Error('The preview pack is an old one, with images lacking `covers`. Make it again with: npm run previews')
+  }
+  if (signals === null) throw new Error(`The commit to publish has no ${SIGNALS}. Make it with npm run signals, and merge it first.`)
+  const differing = differingSignals(pack, JSON.parse(signals))
+  if (differing.length) {
+    throw new Error(
+      `The preview pack’s brightness differs from ${SIGNALS} in the commit to publish, for ${differing.length} ` +
+        `${differing.length === 1 ? 'target' : 'targets'}, such as ${differing[0]}. If the pack is right, run ` +
+        'npm run signals and merge the file. If not, make the pack again with npm run previews.',
+    )
   }
 }
 
@@ -388,8 +405,11 @@ async function publish(root, dryRun) {
   const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['inherit', 'pipe', 'inherit'] }).trim()
 
   // Everything quick that could stop it comes first.
+  git(root, 'fetch', '--quiet', 'origin', 'main')
+  const source = git(root, 'rev-parse', 'FETCH_HEAD')
   const pack = join(root, PACK)
-  checkPack(pack)
+  // Read from the commit, since the working folder's may be newer or older than what gets built.
+  checkPack(pack, git(root, 'ls-tree', '--name-only', source, '--', SIGNALS) ? git(root, 'show', `${source}:${SIGNALS}`) : null)
   const email = git(root, 'config', '--default', '', '--get', 'user.email')
   checkEmail(email)
   const author = { name: git(root, 'config', '--default', 'ZenithQueue', '--get', 'user.name'), email }
@@ -401,8 +421,6 @@ async function publish(root, dryRun) {
   if (!secrets.places.length) console.log('publish: no private site on this machine, so no search for its coordinates')
   if (!secrets.trees.length) console.log('publish: no private tree line on this machine, so no search for its points')
 
-  git(root, 'fetch', '--quiet', 'origin', 'main')
-  const source = git(root, 'rev-parse', 'FETCH_HEAD')
   console.log(`publish: building origin/main, ${git(root, 'log', '-1', '--format=%h %s', source)}`)
 
   const temporary = mkdtempSync(join(tmpdir(), 'zenithqueue-publish-'))
