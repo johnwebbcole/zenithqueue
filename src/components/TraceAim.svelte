@@ -10,19 +10,23 @@
    * @type {{
    *   direction: { heading: number | null, height: number } | null,
    *   canMark: boolean,
+   *   hideMark?: boolean,
    *   message?: string,
    *   warning?: string,
    *   advice?: string,
    *   onaim: (aim: import('../platform/motion.js').Aim | null) => void,
    *   onmark: () => void,
    *   cover?: import('svelte').Snippet,
+   *   picture?: import('svelte').Snippet<[() => HTMLVideoElement | undefined]>,
+   *   beside?: import('svelte').Snippet,
    *   children?: import('svelte').Snippet,
    * }}
    * `direction` is what to show, from true north. `onaim` gets the phone's own readings, and null
    * when they stop. `advice` says what else to do if the camera or the sensors fail. `cover` hides the
-   * picture, and `children` go between the direction and Mark.
+   * picture. `picture` is drawn over it while the camera runs, and gets a way to reach the video.
+   * `children` go between the direction and Mark, and `beside` goes next to Mark.
    */
-  const { direction, canMark, message = '', warning = '', advice = '', onaim, onmark, cover, children } = $props()
+  const { direction, canMark, message = '', warning = '', advice = '', onaim, onmark, cover, picture, beside, children, hideMark = false } = $props()
 
   /** With no reading for this long, in milliseconds, the sensors are taken to be off. */
   const SILENT_MS = 5000
@@ -91,7 +95,7 @@
   }
   $effect(() => keepAwake())
 
-  const marking = $derived(canMark && showing && !problem && !cover)
+  const marking = $derived(canMark && !hideMark && showing && !problem && !cover)
 </script>
 
 <svelte:document onvisibilitychange={() => (document.visibilityState === 'visible' ? restart() : stop())} />
@@ -101,6 +105,7 @@
   <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
   <div class="view" onclick={() => marking && onmark()}>
     <video muted playsinline aria-hidden="true" {@attach attach}></video>
+    {#if showing}{@render picture?.(() => video)}{/if}
     <svg class="crosshair" viewBox="-40 -40 80 80" aria-hidden="true">
       {#each ['under', 'over'] as layer (layer)}
         <path class={layer} d="M-38 0H-8M8 0H38M0 -38V-8M0 8V38" />
@@ -131,7 +136,10 @@
       {/if}
     </p>
     {@render children?.()}
-    <button type="button" class="mark" disabled={!marking} onclick={onmark}>Mark</button>
+    <div class="buttons">
+      {@render beside?.()}
+      {#if !hideMark}<button type="button" class="mark" disabled={!marking} onclick={onmark}>Mark</button>{/if}
+    </div>
   </div>
 </div>
 
@@ -227,7 +235,12 @@
     text-align: center;
     font-variant-numeric: tabular-nums;
   }
+  .buttons {
+    display: flex;
+    gap: 8px;
+  }
   .mark {
+    flex: 1;
     min-height: 64px;
     border: 0;
     border-radius: 10px;

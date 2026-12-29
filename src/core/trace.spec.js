@@ -6,6 +6,7 @@ import {
   MIN_TAPS,
   NorthFinder,
   SWEEP_DRIFT,
+  angleBetween,
   cameraDirection,
   cameraRoll,
   closeSweep,
@@ -70,6 +71,12 @@ function angles(/** @type {Matrix} */ m) {
   beta += beta >= 0 ? -Math.PI : Math.PI
   return [Math.atan2(m[1], -m[4]) / RAD, beta / RAD, Math.atan2(m[6], -m[8]) / RAD]
 }
+
+test('angleBetween is the turn, the tilt or the roll', () => {
+  expect(angleBetween(rotationMatrix(10, 90, 0), rotationMatrix(355, 90, 0))).toBeCloseTo(15, 6)
+  expect(angleBetween(rotationMatrix(10, 80, 0), rotationMatrix(10, 92, 0))).toBeCloseTo(12, 6)
+  expect(angleBetween(rotationMatrix(10, 80, 5), rotationMatrix(10, 80, 5))).toBeCloseTo(0, 5)
+})
 
 describe('angles', () => {
   test('wrap, and go the short way round', () => {

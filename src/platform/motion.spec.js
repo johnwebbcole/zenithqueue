@@ -1,6 +1,6 @@
 import { describe, expect, test, vi } from 'vitest'
 import { ABSOLUTE_WAIT_MS, cameraDirection } from '../core/trace.js'
-import { askForMotion, traceSupport, watchAim } from './motion.js'
+import { askForMotion, screenAngle, traceSupport, watchAim } from './motion.js'
 
 /** @typedef {import('./motion.js').Aim} Aim */
 
@@ -175,4 +175,12 @@ describe('traceSupport', () => {
       touch: false,
     })
   })
+})
+
+test('how the screen is turned, on phones that say it either way', () => {
+  expect(screenAngle({ screen: { orientation: { angle: 270 } } })).toBe(270)
+  expect(screenAngle({ screen: { orientation: { angle: 90 } }, orientation: 0 })).toBe(0)
+  expect(screenAngle({ orientation: -90 })).toBe(270)
+  expect(screenAngle({ orientation: 90 })).toBe(90)
+  expect(screenAngle({})).toBe(0)
 })

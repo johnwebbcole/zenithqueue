@@ -1,22 +1,28 @@
 <script>
   import { untrack } from 'svelte'
   import { brightObjects, sunAim, whyNothing } from '../core/brightObjects.js'
-  import { compassName } from '../core/horizon.js'
-  import { coverageGaps } from '../core/trace.js'
+  import { compassName, wrap360 } from '../core/horizon.js'
   import {
     beginTrace,
     canFinish,
     describeGap,
     describeNoCheck,
     describeShift,
+    describeSweep,
+    goesRound,
+    howMade,
+    measureProgress,
+    missingParts,
     mustRaise,
     nearSun,
+    traceGaps,
     traceStep,
-    tracedPoints,
+    wholeLine,
   } from '../core/traceSession.js'
   import { askForMotion } from '../platform/motion.js'
   import TraceAim from './TraceAim.svelte'
   import TraceStrip from './TraceStrip.svelte'
+  import TraceSweep from './TraceSweep.svelte'
 
   /**
    * Tracing a tree line with the phone, over the whole screen.
@@ -51,23 +57,39 @@
   })
 
   const marks = $derived(session.marks)
-  // Worked out again only when a mark is made, not with every reading.
-  const points = $derived(tracedPoints({ marks }))
+  const found = $derived(session.found)
+  // Worked out again only when something is marked or found, not with every reading.
+  const parts = $derived({ found, marks })
+  const points = $derived(wholeLine(parts))
+  const gaps = $derived(traceGaps(parts))
+  const round = $derived(goesRound(parts))
+  const made = $derived(howMade(parts))
+  /** With nothing swept, the chart is only of marks, and a gap between two is not worth showing. */
+  const missing = $derived(made.swept || session.step === 'sweep' ? missingParts(parts) : [])
+  const covered = $derived(360 - Math.round(missing.reduce((sum, { from, to }) => sum + (wrap360(to - from) || 360), 0)))
   const direction = $derived(session.recent.at(-1) ?? null)
   const sun = $derived(sunAim(site, now))
-  const warning = $derived(nearSun(sun, direction) ? 'Keep the sun out of the picture.' : '')
+  const looking = $derived(session.step === 'measure' || session.step === 'sweep')
+  const warning = $derived.by(() => {
+    if (nearSun(sun, direction)) return 'Keep the sun out of the picture.'
+    return looking && (session.trouble === 'fast' || session.trouble === 'glare') ? describeSweep(session) : ''
+  })
   const checking = $derived(session.step === 'check-north' || (session.step === 'find-north' && session.resume === 'check-north'))
   const objects = $derived(checking ? brightObjects(site, now, points) : [])
   const target = $derived(objects.find(({ id }) => id === session.target))
   const listing = $derived(session.step === 'check-north' && !session.target)
   /** Something to read or answer is over the camera's picture. */
-  const sheet = $derived(asking || session.step === 'gaps' || listing || !!session.proposal)
+  const sheet = $derived(asking || session.stuck || session.step === 'gaps' || listing || !!session.proposal)
 
   const advice = $derived(
     `To go on without tracing, choose Cancel, then Import mask or ${hasMask ? 'Edit' : 'Start with an open horizon'}.`,
   )
   const message = $derived.by(() => {
     if (mustRaise(session)) return 'North found. Raise the phone.'
+    if (looking) {
+      const words = describeSweep(session, round)
+      return words === warning ? '' : words
+    }
     if (session.notice) return session.notice
     if (checking) return target ? `Center ${nameOf(target)} in the crosshair, then choose Mark.` : 'Center it in the crosshair, then choose Mark.'
     if (marks.length) return ''
@@ -87,7 +109,7 @@
   }
 
   function cancel() {
-    if (marks.length) asking = true
+    if (points.length) asking = true
     else oncancel()
   }
 
@@ -124,13 +146,11 @@
   {#if session.step === 'intro'}
     <div class="text">
       <p>
-        Stand where your telescope goes. Point the phone at the treetops and mark them, all the way round. It works in
-        daylight, and needs no moon or stars.
+        Stand where your telescope goes, hold the phone up and turn slowly on the spot. The app finds where the sky
+        stops, all the way round. It works by day, clear or cloudy, and needs no moon or stars.
       </p>
-      <p>
-        The phone gives the direction and height of each mark. The camera’s picture is only shown to you. It is never
-        saved or sent.
-      </p>
+      <p>It draws the line it found over the picture. If a stretch is wrong, choose Pause and mark over it.</p>
+      <p>The camera’s picture is measured on this device and dropped. It is never saved or sent.</p>
       <p>Never point the camera at the sun.</p>
       <p class="muted">Your browser may ask to use the motion sensors and the camera.</p>
       {#if refused}
@@ -144,56 +164,82 @@
       <div class="under" inert={sheet}>
         <TraceAim
           {direction}
-          canMark={session.step === 'mark' || (session.step === 'check-north' && !!session.target)}
+          canMark={session.step === 'sweep' || session.step === 'mark' || (session.step === 'check-north' && !!session.target)}
           {message}
           {warning}
           {advice}
           cover={session.step === 'find-north' ? findNorth : undefined}
           onaim={(aim) => send({ type: 'aim', aim })}
           onmark={mark}
+          hideMark={session.step === 'measure'}
+          {picture}
+          beside={checking || session.step === 'find-north' ? undefined : beside}
         >
-          <TraceStrip {points} heading={direction?.heading ?? null} />
-          <div class="row">
-            {#if checking}
-              <button type="button" class="button" onclick={() => send({ type: 'back' })}>Choose another</button>
-              <button type="button" class="button" onclick={() => send({ type: 'skip' })}>Skip</button>
-            {:else}
-              <button type="button" class="button" disabled={!marks.length} onclick={() => send({ type: 'undo' })}>
-                Undo last
-              </button>
-              <span>{points.length === 1 ? '1 mark' : `${points.length} marks`}</span>
-              <button
-                type="button"
-                class="button"
-                disabled={!canFinish(session)}
-                onclick={() => send({ type: 'finish', date: new Date() })}>Finish</button
-              >
-            {/if}
-          </div>
+          {#if session.step === 'measure'}
+            <progress aria-label="Tilt seen so far" value={measureProgress(session)}></progress>
+          {:else}
+            <TraceStrip {points} {marks} {missing} heading={direction?.heading ?? null} />
+          {/if}
+          {#if session.step !== 'measure' || points.length}
+            <div class="row">
+              {#if checking}
+                <button type="button" class="button" onclick={() => send({ type: 'back' })}>Choose another</button>
+                <button type="button" class="button" onclick={() => send({ type: 'skip' })}>Skip</button>
+              {:else}
+                <button type="button" class="button" disabled={!marks.length} onclick={() => send({ type: 'undo' })}>
+                  Undo last
+                </button>
+                <span>
+                  {#if missing.length || made.swept}
+                    {covered}° of 360°
+                  {:else}
+                    {points.length === 1 ? '1 mark' : `${points.length} marks`}
+                  {/if}
+                </span>
+                <button
+                  type="button"
+                  class="button"
+                  disabled={!canFinish(parts)}
+                  onclick={() => send({ type: 'finish', date: new Date() })}>Finish</button
+                >
+              {/if}
+            </div>
+          {/if}
         </TraceAim>
       </div>
 
       {#if asking}
         <div class="text sheet" role="group" aria-labelledby="drop-question">
           <p id="drop-question"><strong>Drop this trace?</strong></p>
-          <p>Its marks are not saved.</p>
+          <p>Nothing of it is saved.</p>
           <div class="actions">
             <button type="button" class="button" onclick={oncancel}>Drop it</button>
             <button type="button" class="button main" onclick={() => (asking = false)}>Keep it</button>
           </div>
         </div>
+      {:else if session.stuck}
+        <div class="text sheet" role="group" aria-label="The picture wasn’t measured">
+          <p><strong>It couldn’t measure the camera’s picture.</strong></p>
+          <p>Choose a clear edge, such as a roof or a treetop against plain sky. Keep it in the middle and tilt slowly.</p>
+          <div class="actions">
+            <button type="button" class="button" onclick={() => send({ type: 'by-hand' })}>Mark by hand</button>
+            <button type="button" class="button main" onclick={() => send({ type: 'measure-again' })}>Try again</button>
+          </div>
+        </div>
       {:else if session.step === 'gaps'}
-        <div class="text sheet" role="group" aria-label="Stretches with no mark">
-          {#each coverageGaps(points) as gap (gap.from)}
+        <div class="text sheet" role="group" aria-label="Stretches with nothing">
+          {#each gaps as gap (gap.from)}
             <p>{describeGap(gap)}</p>
           {/each}
           <p>The line will run straight across.</p>
-          <TraceStrip {points} heading={null} />
+          <TraceStrip {points} {marks} {missing} heading={null} />
           <div class="actions">
             <button type="button" class="button" onclick={() => send({ type: 'finish-anyway', date: new Date() })}>
               Finish anyway
             </button>
-            <button type="button" class="button main" onclick={() => send({ type: 'keep-marking' })}>Keep marking</button>
+            <button type="button" class="button main" onclick={() => send({ type: 'keep-going' })}>
+              {session.resume === 'mark' ? 'Keep marking' : 'Keep going'}
+            </button>
           </div>
         </div>
       {:else if session.proposal}
@@ -206,7 +252,7 @@
               </strong>
             </p>
           {/if}
-          <TraceStrip points={session.proposal.points} heading={null} />
+          <TraceStrip points={session.proposal.points} marks={made.swept ? [] : session.proposal.points} heading={null} />
           <div class="actions">
             <button type="button" class="button" onclick={() => send({ type: 'retry' })}>Mark it again</button>
             <button type="button" class="button" onclick={() => send({ type: 'back' })}>Choose another</button>
@@ -239,6 +285,24 @@
   {/if}
 </dialog>
 
+{#snippet picture(/** @type {() => HTMLVideoElement | undefined} */ video)}
+  {#if looking}
+    <TraceSweep {session} {video} resting={sheet} onframe={(frame) => send({ type: 'frame', frame })} />
+  {/if}
+{/snippet}
+
+{#snippet beside()}
+  {#if session.step === 'measure'}
+    <button type="button" class="button wide" onclick={() => send({ type: 'by-hand' })}>Mark by hand</button>
+  {:else if session.step === 'sweep'}
+    <button type="button" class="button beside" onclick={() => send({ type: session.paused ? 'resume' : 'pause' })}>
+      {session.paused ? 'Resume' : 'Pause'}
+    </button>
+  {:else}
+    <button type="button" class="button beside" onclick={() => send({ type: 'by-sweep' })}>Sweep</button>
+  {/if}
+{/snippet}
+
 {#snippet findNorth()}
   <div role="status">
     {#if session.north === 'hold-flat'}
@@ -250,7 +314,7 @@
     {:else}
       <p>Starting the motion sensors…</p>
     {/if}
-    {#if marks.length}<p>The marks you made are kept.</p>{/if}
+    {#if points.length}<p>What you have so far is kept.</p>{/if}
   </div>
 {/snippet}
 
@@ -323,6 +387,22 @@
   }
   .row .button {
     padding-inline: 12px;
+  }
+  /* Beside Mark, and as tall. */
+  .wide,
+  .beside {
+    min-height: 64px;
+  }
+  .wide {
+    flex: 1;
+  }
+  .beside {
+    flex: 0 0 32%;
+  }
+  progress {
+    width: 100%;
+    height: 16px;
+    accent-color: var(--accent);
   }
   ul {
     display: grid;

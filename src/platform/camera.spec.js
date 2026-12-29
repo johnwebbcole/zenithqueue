@@ -1,5 +1,5 @@
-import { expect, test, vi } from 'vitest'
-import { startCamera } from './camera.js'
+import { describe, expect, test, vi } from 'vitest'
+import { nextPicture, readFrame, startCamera } from './camera.js'
 
 /** A video element and a camera, as far as this uses them. */
 function fakes() {
@@ -76,4 +76,54 @@ test('a picture that won’t play turns the camera off again', async () => {
   await expect(startCamera(video, media)).rejects.toThrow('The camera would not start.')
   for (const track of tracks) expect(track.stop).toHaveBeenCalledOnce()
   expect(video.srcObject).toBeNull()
+})
+
+describe('reading a frame', () => {
+  /** A canvas that notes what was drawn on it. */
+  function paper() {
+    const context = {
+      imageSmoothingQuality: 'low',
+      drawImage: vi.fn(),
+      getImageData: vi.fn((_x, _y, width, height) => ({ data: new Uint8ClampedArray(width * height * 4), width, height })),
+    }
+    const canvas = { width: 0, height: 0, getContext: vi.fn(() => context) }
+    return { context, canvas: /** @type {HTMLCanvasElement} */ (/** @type {unknown} */ (canvas)) }
+  }
+
+  test.each([
+    { videoWidth: 480, videoHeight: 640, width: 120, height: 160 },
+    { videoWidth: 1920, videoHeight: 1080, width: 160, height: 90 },
+  ])('takes the whole $videoWidth × $videoHeight picture, 160 on its long side', ({ videoWidth, videoHeight, width, height }) => {
+    const { context, canvas } = paper()
+    const video = { videoWidth, videoHeight }
+    expect(readFrame(video, canvas)).toMatchObject({ width, height })
+    expect(context.drawImage).toHaveBeenCalledExactlyOnceWith(video, 0, 0, width, height)
+    expect(canvas.getContext).toHaveBeenCalledWith('2d', { willReadFrequently: true })
+  })
+
+  test('has nothing before the first picture', () => {
+    const { context, canvas } = paper()
+    expect(readFrame({ videoWidth: 0, videoHeight: 0 }, canvas)).toBeNull()
+    expect(context.drawImage).not.toHaveBeenCalled()
+  })
+
+  test('waits for the next picture, but not for ever', async () => {
+    vi.useFakeTimers()
+    try {
+      const size = { videoWidth: 4, videoHeight: 4 }
+      let told = () => {}
+      const seen = vi.fn()
+      const next = nextPicture({ ...size, requestVideoFrameCallback: (done) => ((told = done), 1) }).then(seen)
+      await vi.advanceTimersByTimeAsync(100)
+      expect(seen).not.toHaveBeenCalled()
+      told()
+      await next
+      expect(seen).toHaveBeenCalledOnce()
+      const silent = nextPicture({ ...size, requestVideoFrameCallback: () => 1 })
+      await vi.advanceTimersByTimeAsync(600)
+      await silent
+    } finally {
+      vi.useRealTimers()
+    }
+  })
 })

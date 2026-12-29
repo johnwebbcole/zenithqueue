@@ -2,64 +2,104 @@ import { expect, test } from '@playwright/test'
 import { click, record } from './support.js'
 
 /** @typedef {import('@playwright/test').Page} Page */
-/** @typedef {{ h: number, e: number }} Aim  degrees clockwise from true north, and above the horizon */
+/** @typedef {Window & { turn?: (h: number, e: number, ms: number, speed: number) => Promise<void> }} PretendWindow */
 
 // A phone, which is what the button is shown on. No real camera or sensor is used.
 test.use({
-  viewport: { width: 320, height: 568 },
+  viewport: { width: 320, height: 500 },
   hasTouch: true,
   isMobile: true,
   permissions: ['accelerometer', 'gyroscope', 'magnetometer'],
 })
 
-/** Made-up trees. @param {number} h */
-const yard = (h) => 18 + 9 * Math.sin((h * Math.PI) / 90) + 5 * Math.sin((h * Math.PI) / 45)
-
 /**
- * Stand in for a phone: a drawn yard for its camera, and motion events for the way it is held.
- * Both follow `window.aim`, a turn at a time.
+ * Stand in for a phone: a drawn yard for its camera, and motion events for the way it is held. Both
+ * follow `window.turn`, so the picture and the sensors agree. The page's clock runs fast, since a turn
+ * slow enough to trace is longer than a GIF.
  */
 function pretendPhone() {
+  const clock = performance.now.bind(performance)
+  let speed = 1
+  let last = clock()
+  /** The page's time, which moves only as the readings below do. */
+  let time = last
+  performance.now = () => time
+  const later = window.setTimeout.bind(window)
+  window.setTimeout = /** @type {typeof setTimeout} */ (
+    (/** @type {() => void} */ run, /** @type {number | undefined} */ ms) => later(run, (ms ?? 0) / speed)
+  )
+
+  const RAD = Math.PI / 180
   /** How far a compass points from true north in Chicago, roughly. */
   const compassOff = -4
-  const DEG_PER_PX = 60 / 320
-  const at = { h: 0, e: 12 }
-  const want = { h: 0, e: 12 }
-  Object.assign(window, { aim: want })
-  const trees = (/** @type {number} */ h) => 18 + 9 * Math.sin((h * Math.PI) / 90) + 5 * Math.sin((h * Math.PI) / 45)
-  const canvas = Object.assign(document.createElement('canvas'), { width: 240, height: 320 })
+  /** Made-up trees. */
+  const trees = (/** @type {number} */ h) =>
+    18 + 7 * Math.sin(2 * h * RAD) + 4 * Math.sin(5 * h * RAD) + 1.5 * Math.sin(17 * h * RAD)
+  const [WIDTH, HEIGHT] = [240, 320]
+  /** For a picture that sees 60° from top to bottom. */
+  const FOCAL = HEIGHT / 2 / Math.tan(30 * RAD)
+  const path = { h0: 0, e0: 12, h1: 0, e1: 12, from: 0, ms: 1 }
+  const now = () => {
+    const share = Math.min(1, (performance.now() - path.from) / path.ms)
+    return { h: path.h0 + (path.h1 - path.h0) * share, e: path.e0 + (path.e1 - path.e0) * share }
+  }
+  Object.assign(window, {
+    turn(/** @type {number} */ h, /** @type {number} */ e, /** @type {number} */ ms, /** @type {number} */ faster) {
+      speed = faster
+      const at = now()
+      Object.assign(path, { h0: at.h, e0: at.e, h1: h, e1: e, from: performance.now(), ms })
+      return new Promise((done) => setTimeout(() => done(undefined), ms))
+    },
+  })
+
+  /** As many readings as a real phone gives in that much of the page's time. */
+  function read() {
+    const end = time + (clock() - last) * speed
+    last = clock()
+    while (time < end) {
+      time = Math.min(end, time + 20)
+      const { h, e } = now()
+      const alpha = (((compassOff - h) % 360) + 360) % 360
+      const event = new Event('deviceorientationabsolute')
+      window.dispatchEvent(Object.assign(event, { alpha, beta: 90 + e, gamma: 0, absolute: true }))
+    }
+  }
+
+  const canvas = Object.assign(document.createElement('canvas'), { width: WIDTH, height: HEIGHT })
   const pen = /** @type {CanvasRenderingContext2D} */ (canvas.getContext('2d'))
   setInterval(() => {
-    const alpha = (((compassOff - at.h) % 360) + 360) % 360
-    const event = new Event('deviceorientationabsolute')
-    window.dispatchEvent(Object.assign(event, { alpha, beta: 90 + at.e, gamma: 0, absolute: true }))
-  }, 20)
-  let drawn = ''
-  // The phone turns in two jumps and is drawn only when it does, since every change adds to the GIF.
-  setInterval(() => {
-    const near = Math.abs(want.h - at.h) < 4
-    at.h = near ? want.h : (at.h + 3 * want.h) / 4
-    at.e = near ? want.e : (at.e + 3 * want.e) / 4
-    if (drawn === `${at.h} ${at.e}`) return
-    drawn = `${at.h} ${at.e}`
+    read()
+    const { h, e } = now()
+    const [sin, cos] = [Math.sin(e * RAD), Math.cos(e * RAD)]
     pen.fillStyle = '#8fb8dc'
-    pen.fillRect(0, 0, 240, 320)
+    pen.fillRect(0, 0, WIDTH, HEIGHT)
     pen.fillStyle = '#27452f'
     pen.beginPath()
-    pen.moveTo(0, 320)
-    for (let x = 0; x <= 240; x += 4) pen.lineTo(x, 160 - (trees(at.h + (x - 120) * DEG_PER_PX) - at.e) / DEG_PER_PX)
-    pen.lineTo(240, 320)
+    pen.moveTo(-WIDTH, HEIGHT * 4)
+    for (let off = -40; off <= 40; off++) {
+      const alt = trees(h + off) * RAD
+      const [across, up, along] = [Math.cos(alt) * Math.sin(off * RAD), Math.sin(alt), Math.cos(alt) * Math.cos(off * RAD)]
+      const ahead = along * cos + up * sin
+      pen.lineTo(WIDTH / 2 + (FOCAL * across) / ahead, HEIGHT / 2 - (FOCAL * (up * cos - along * sin)) / ahead)
+    }
+    pen.lineTo(WIDTH * 2, HEIGHT * 4)
     pen.fill()
-  }, 120)
-  navigator.mediaDevices.getUserMedia = () => {
-    drawn = ''
-    return Promise.resolve(canvas.captureStream(8))
-  }
+  }, 16)
+  navigator.mediaDevices.getUserMedia = () => Promise.resolve(canvas.captureStream(60))
 }
 
-/** @param {Page} page @param {Aim} to */
-const point = (page, to) =>
-  page.evaluate((aim) => void Object.assign(/** @type {Window & { aim?: Aim }} */ (window).aim ?? {}, aim), to)
+/**
+ * @param {Page} page
+ * @param {number} h  degrees from true north
+ * @param {number} e  above the horizon
+ * @param {number} ms  by the page's clock
+ * @param {number} speed  of that clock
+ */
+const turn = (page, h, e, ms, speed) =>
+  page.evaluate(
+    ([h = 0, e = 0, ms = 0, speed = 1]) => /** @type {PretendWindow} */ (window).turn?.(h, e, ms, speed),
+    [h, e, ms, speed],
+  )
 
 test('trace', async ({ page }) => {
   // A city center and a summer morning with the moon down.
@@ -79,24 +119,17 @@ test('trace', async ({ page }) => {
   await record(page, 'trace', async () => {
     await click(page, start)
     await click(page, page.getByRole('button', { name: 'Start', exact: true }))
-    await expect(page.getByText('Direction 0° (north)')).toBeVisible()
-    await point(page, { h: 0, e: yard(0) })
-    await page.waitForTimeout(800)
-    const mark = page.getByRole('button', { name: 'Mark', exact: true })
-    await click(page, mark)
-    const turns = 13
-    for (let i = 1; i < turns; i++) {
-      const h = (i * 360) / turns
-      await point(page, { h, e: yard(h) })
-      // Long enough to settle, since a mark is the average of the last moments.
-      await page.waitForTimeout(480)
-      await page.mouse.down()
-      await page.mouse.up()
-    }
-    await expect(page.getByText('13 marks')).toBeVisible()
+    await expect(page.getByText('Tilt the phone slowly')).toBeVisible()
+    const pause = page.getByRole('button', { name: 'Pause' })
+    for (let i = 0; i < 4 && !(await pause.isVisible()); i++) await turn(page, 0, i % 2 ? 12 : 24, 4000, 4)
+    await expect(pause).toBeVisible()
+    await turn(page, 0, 18, 1000, 4)
+    const round = page.getByText('That is all the way round')
+    // On past north until it says so, however quick this machine is.
+    for (let h = 40; h <= 720 && !(await round.isVisible()); h += 40) await turn(page, h, 18, 5000, 10)
     await click(page, page.getByRole('button', { name: 'Finish', exact: true }))
     await expect(page.getByRole('radio', { name: 'Traced tree line' })).toBeChecked()
     await toTop()
     await page.waitForTimeout(600)
-  })
+  }, 0.8)
 })
