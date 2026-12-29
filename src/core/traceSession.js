@@ -10,27 +10,37 @@ import { compassName } from './horizon.js'
 import {
   FOCAL_MAX_SPREAD,
   FOCAL_MIN_RANGE,
+  FOCAL_TRIPOD_RANGE,
   addSamples,
+  closeFound,
+  cutSamples,
   fitFocal,
   frameMatrix,
   nothingFound,
   pixelAim,
   skylineSamples,
+  sweepLine,
   thinLine,
   unjoinedGaps,
   unmarkedLine,
 } from './sweep.js'
 import {
   MIN_TAPS,
+  SWEEP_DRIFT,
   angleBetween,
+  cameraDirection,
+  closeSweep,
   coverageGaps,
   isLargeShift,
   shiftBetween,
   shiftPoints,
   steadyAim,
   tapsToPoints,
+  turnBetween,
   turnMatrix,
+  wrap360,
 } from './trace.js'
+import { SPOT_MS, addLevel, beginTripod, followTurn, roomIn } from './tripod.js'
 
 /** @typedef {import('./horizon.js').HorizonPoint} HorizonPoint */
 /** @typedef {import('./sky.js').Site} Site */
@@ -49,6 +59,9 @@ import {
  */
 /** What keeps a frame from being used. @typedef {'' | 'fast' | 'glare' | 'unclear' | 'all-sky' | 'no-sky' | 'unsteady'} Trouble */
 /** The steps that point the phone at the skyline. @typedef {'measure' | 'sweep' | 'mark'} Tracing */
+/** The steps that aim a phone on a tripod, before it sweeps. @typedef {'clamp' | 'level' | 'tilt' | 'point-north'} Setting */
+/** Every step that points the phone and needs north. @typedef {Tracing | Setting | 'close' | 'check-north'} Aiming */
+/** Trees the locked head left out of the picture. @typedef {{ side: 'above' | 'below', az: number }} CutOff  az is the middle of the widest stretch */
 /** @typedef {{ az: number, alt: number }} Shift */
 /** @typedef {'daylight' | 'none-up'} NoCheck  why there was nothing to check north on */
 /**
@@ -61,6 +74,7 @@ import {
  * @property {{ swept: number, byHand: number }} [made]  there only when a sweep found some of it: the
  *   degrees it found, and the marks made
  * @property {NoCheck} [noCheck]
+ * @property {number} [drift]  degrees the compass drifted over a sweep on a tripod, taken out of the line
  */
 /**
  * What a check of north would do, before it is accepted.
@@ -68,18 +82,19 @@ import {
  */
 /**
  * @typedef {object} TraceSession
- * @property {'intro' | 'find-north' | Tracing | 'gaps' | 'check-north' | 'done'} step
+ * @property {'intro' | 'find-north' | Aiming | 'cut-off' | 'gaps' | 'done'} step
  * @property {Site} site
  * @property {HorizonPoint[] | null} line  a saved tree line whose north is being checked. Null in a trace.
  * @property {number} declination  degrees
  * @property {Direction[]} recent  the latest readings, oldest first
  * @property {Reading['north'] | null} north  null until a reading comes
- * @property {Tracing | 'check-north'} resume  where finding north, or going back from the gaps, leads
+ * @property {import('./tripod.js').Tripod | null} tripod  null when it is held in the hand
+ * @property {Aiming} resume  where finding north, or going back from the gaps, leads
  * @property {Mark[]} marks  in the order they were made
  * @property {number} run  given to each mark. It goes up whenever a sweep may have found something since.
  * @property {string} notice  what the last tap did, or why it did nothing
  * @property {number} noticeAt  when that was, by the readings' clock
- * @property {(import('./sweep.js').TiltSample & { t: number })[]} tilts  while measuring
+ * @property {(import('./sweep.js').TiltSample & { t: number, heading: number | null })[]} tilts  while measuring
  * @property {number | null} measuringSince  the time of the first frame
  * @property {boolean} stuck  whether measuring has gone on too long
  * @property {number | null} focal  in pixels of a frame, once measured
@@ -94,11 +109,13 @@ import {
  */
 /**
  * `aim` with null is the sensors stopping, as when the app is left.
- * @typedef {{ type: 'start' | 'mark' | 'undo' | 'keep-going' | 'back' | 'retry' | 'accept' | 'skip' }
+ * @typedef {{ type: 'start', tripod?: boolean }
+ *   | { type: 'mark' | 'undo' | 'keep-going' | 'back' | 'retry' | 'accept' | 'skip' }
  *   | { type: 'by-hand' | 'by-sweep' | 'measure-again' | 'pause' | 'resume' }
+ *   | { type: 'next' | 'next-round' | 'trace-again' | 'start-over' }
  *   | { type: 'aim', aim: Reading | null }
  *   | { type: 'frame', frame: Frame }
- *   | { type: 'finish' | 'finish-anyway' | 'check', date: Date }
+ *   | { type: 'finish' | 'finish-anyway' | 'check' | 'close' | 'keep-drift', date: Date }
  *   | { type: 'choose', id: string }} TraceEvent
  */
 
@@ -116,8 +133,19 @@ const RATE_LEAST_MS = 100
 const PAIR_MS = 100
 /** Measuring the picture gives up after this long, in milliseconds. */
 export const MEASURE_MS = 20_000
+/** Later on a tripod, where the head must first be turned to the tallest trees. */
+export const TRIPOD_MEASURE_MS = 60_000
 /** And uses only what it saw in this long, so that a bad start doesn't spoil it. */
 const TILTS_MS = 10_000
+/** Longer on a tripod, which must be tilted further. */
+const TRIPOD_TILTS_MS = 20_000
+/**
+ * On a tripod, tilts seen this far from where it points now don't count, in degrees, nor any seen while
+ * it turned faster than the rate below, in degrees a second. Turning over trees that slope mixes one
+ * treetop with another. With 4° and no rate, that put the field of view 3% out.
+ */
+const SAME_SPOT_DEG = 2
+const TURNING_RATE = 1.5
 /** The fewest frames that measure it. */
 const MIN_TILTS = 8
 /** This many dark frames in a row are the dark, not a finger over the lens. */
@@ -135,6 +163,8 @@ const NOTICE_MS = 3000
 const RECENT_MS = 1500
 /** The phone counts as raised once its camera is higher than this, in degrees. */
 const RAISED_DEG = -45
+/** How long a phone must lie flat to find north again, in milliseconds. */
+const RELEARN_MS = 2000
 /** The crosshair is warned off the sun within this many degrees. */
 export const SUN_WARN_DEG = 15
 
@@ -162,6 +192,7 @@ export const beginTrace = (site, date) => ({
   step: 'intro',
   site,
   line: null,
+  tripod: null,
   declination: declination(site, date).deg,
   recent: [],
   north: null,
@@ -254,6 +285,38 @@ export function traceGaps(parts) {
 export const missingParts = (parts) => unjoinedGaps(coverageGaps(wholeLine(parts), MISSING_DEG), parts.marks)
 
 /**
+ * @param {TraceSession} session
+ * @returns {CutOff | null} trees that a locked head left above or below the picture, and nothing since
+ *   has found. Those above come first.
+ */
+export function cutOff(session) {
+  if (!session.tripod) return null
+  const missing = unjoinedGaps(coverageGaps(wholeLine(session), 1.5), session.marks)
+  const within = (/** @type {number} */ az) =>
+    missing.some(({ from, to }) => wrap360(az - from) < (wrap360(to - from) || 360))
+  const cut = sweepLine(session.tripod.cut.flat()).filter(({ az }) => within(az))
+  for (const side of /** @type {const} */ (['above', 'below'])) {
+    const degrees = cut.filter(({ alt }) => alt > 45 === (side === 'above')).map(({ az }) => az)
+    /** @type {number[][]} */
+    const stretches = []
+    for (const az of degrees) {
+      const last = stretches.at(-1)
+      if (last && az - (last.at(-1) ?? az) <= 3) last.push(az)
+      else stretches.push([az])
+    }
+    // One that crosses north was cut in two.
+    const [first, end] = [stretches[0], stretches.at(-1)]
+    if (first && end && first !== end && wrap360((first[0] ?? 0) - (end.at(-1) ?? 0)) <= 3) {
+      stretches.splice(-1)
+      stretches[0] = [...end, ...first]
+    }
+    const widest = stretches.sort((a, b) => b.length - a.length)[0]
+    if (widest) return { side, az: widest[widest.length >> 1] ?? 0 }
+  }
+  return null
+}
+
+/**
  * @param {Parts} parts
  * @returns {'' | 'partly' | 'whole'} whether the line goes all the way round, or does but for small gaps
  */
@@ -268,13 +331,16 @@ export function goesRound(parts) {
  */
 export const canFinish = (parts) => wholeLine(parts).length >= MIN_TAPS
 
+/** @param {TraceSession['tripod']} tripod */
+const tiltNeeded = (tripod) => (tripod ? FOCAL_TRIPOD_RANGE : FOCAL_MIN_RANGE)
+
 /**
  * @param {TraceSession} session
  * @returns {number} how much of the tilt it needs has been seen, 0 to 1
  */
-export function measureProgress({ tilts }) {
+export function measureProgress({ tilts, tripod }) {
   const heights = tilts.map(({ height }) => height)
-  return tilts.length ? Math.min(1, (Math.max(...heights) - Math.min(...heights)) / FOCAL_MIN_RANGE) : 0
+  return tilts.length ? Math.min(1, (Math.max(...heights) - Math.min(...heights)) / tiltNeeded(tripod)) : 0
 }
 
 /** @param {number} deg */
@@ -347,14 +413,18 @@ export const whyNoLaterCheck = (site, date, line) =>
  */
 export const describeChecked = (shift, name) => `North checked. ${describeShift(shift, name)}`
 
+/** @param {number} drift  degrees, either way */
+export const describeDrift = (drift) =>
+  `The compass drifted ${whole(Math.abs(drift))}° during the sweep. It has been spread back over the turn.`
+
 /**
  * @param {Traced} traced
  * @returns {string} what to say once it is saved
  */
-export function describeTraced({ points, made, shift, checkedOn, noCheck }) {
+export function describeTraced({ points, made, shift, checkedOn, noCheck, drift }) {
   const hand = made?.byHand ? `, ${made.byHand} ${made.byHand === 1 ? 'point' : 'points'} by hand` : ''
   const how = made ? `${made.swept}° of the skyline automatically${hand}` : `with ${points.length} points`
-  const start = `Traced ${how}, and ready to use.`
+  const start = `Traced ${how}, and ready to use.${drift ? ` ${describeDrift(drift)}` : ''}`
   if (shift) return `${start} ${describeShift(shift, checkedOn ?? '')}`
   return `${start} North is from the compass.${noCheck ? ` ${NO_CHECK[noCheck]}` : ''}`
 }
@@ -379,6 +449,20 @@ export function nearSun(sun, aim) {
 const isTracing = (step) => step === 'measure' || step === 'sweep' || step === 'mark'
 
 /**
+ * @param {TraceSession['step']} step
+ * @returns {step is Exclude<Aiming, 'check-north'>} whether it traces, or gets a tripod ready to
+ */
+const isAiming = (step) =>
+  isTracing(step) || step === 'clamp' || step === 'level' || step === 'tilt' || step === 'point-north' || step === 'close'
+
+/**
+ * @param {TraceSession} session
+ * @returns {boolean} whether the skyline is being looked for
+ */
+export const isLooking = ({ step, tripod }) =>
+  step === 'measure' || step === 'sweep' || step === 'tilt' || (step === 'close' && tripod?.way === 'sweep')
+
+/**
  * @param {TraceSession} session
  * @returns {boolean} whether north has just been found with the phone lying flat
  */
@@ -389,7 +473,7 @@ export const mustRaise = ({ step, recent }) => isTracing(step) && (recent.at(-1)
  * @returns {boolean} whether a camera frame would be of any use now
  */
 export const wantsFrames = (session) =>
-  (session.step === 'measure' || session.step === 'sweep') && !session.paused && !session.stuck && !mustRaise(session)
+  isLooking(session) && !session.paused && !session.stuck && !session.tripod?.moved && !mustRaise(session)
 
 /** @type {Record<Trouble, string>} */
 const TROUBLE = {
@@ -443,25 +527,62 @@ function markable(recent) {
 function aimed(session, aim) {
   const north = aim?.north ?? null
   const known = north === 'known'
+  /** Once a tripod sweep has been closed, what the compass had drifted by then is taken off as well. */
+  const correction = session.declination - (session.tripod?.drift ?? 0)
   /** @type {Direction[]} */
   let recent = []
   if (aim && known) {
     const { t, heading, height, matrix } = aim
     const direction = {
       t,
-      heading: heading === null ? null : toTrue(heading, session.declination),
+      heading: heading === null ? null : toTrue(heading, correction),
       height,
       // The same correction, for the rest of the picture.
-      ...(matrix && { matrix: turnMatrix(matrix, session.declination) }),
+      ...(matrix && { matrix: turnMatrix(matrix, correction) }),
     }
     recent = [...session.recent.filter((r) => t - r.t <= RECENT_MS), direction]
   }
   const next = { ...session, north, recent }
+  if (session.tripod) return aimedOnTripod(next, session.tripod, aim)
   if (session.step === 'find-north') return known ? toAiming(next, session.resume) : next
-  if (known) return next
-  if (isTracing(session.step)) return toAiming(next, session.step)
+  return known ? next : lostNorth(next)
+}
+
+/**
+ * @param {TraceSession} session  with north no longer known
+ * @returns {TraceSession}
+ */
+function lostNorth(session) {
+  if (isAiming(session.step)) return toAiming(session, session.step)
   // Lists and questions on show don't need north, so they stay until they are answered.
-  return session.step === 'check-north' && session.target && !session.proposal ? toAiming(next, 'check-north') : next
+  return session.step === 'check-north' && session.target && !session.proposal ? toAiming(session, 'check-north') : session
+}
+
+/**
+ * What a reading does beyond being kept, with the phone on a tripod.
+ * @param {TraceSession} session  with the reading in it
+ * @param {import('./tripod.js').Tripod} was
+ * @param {Reading | null} aim
+ * @returns {TraceSession}
+ */
+function aimedOnTripod(session, was, aim) {
+  const { step, resume, recent, north } = session
+  const known = north === 'known'
+  if (step === 'find-north') {
+    // One that must lie flat to find north can't do it in a clamp. It is lost for this sweep.
+    const lost = was.lost || (north === 'hold-flat' && resume !== 'clamp' && resume !== 'check-north')
+    const flat = known && aim && aim.height < RAISED_DEG ? (was.flatSince ?? aim.t) : null
+    const relearned = !was.relearn || (flat !== null && !!aim && aim.t - flat >= RELEARN_MS)
+    const tripod = { ...was, lost, flatSince: flat, mustLieFlat: was.mustLieFlat || north === 'hold-flat' }
+    if (!known || lost || !relearned) return { ...session, tripod }
+    return toAiming({ ...session, tripod: { ...tripod, relearn: false } }, resume)
+  }
+  // A question on show is answered first.
+  if (!known) return step === 'close' && was.moved !== null ? session : lostNorth(session)
+  if (step === 'level') return { ...session, tripod: { ...was, levels: addLevel(was.levels, recent) } }
+  if (step !== 'sweep' && step !== 'mark' && step !== 'close') return session
+  const { tripod, back } = followTurn(was, recent.at(-1)?.heading ?? null)
+  return { ...session, tripod, step: back && !session.paused ? 'close' : step }
 }
 
 /** What starts afresh whenever the phone is pointed at the skyline again. */
@@ -469,7 +590,7 @@ const FRESH = { tilts: [], measuringSince: null, stuck: false, darks: 0, trouble
 
 /**
  * @param {TraceSession} session
- * @param {Tracing | 'check-north'} step  one that aims the phone
+ * @param {Aiming} step
  * @returns {TraceSession}
  */
 const toAiming = (session, step) => ({
@@ -479,15 +600,16 @@ const toAiming = (session, step) => ({
   step: session.north === 'known' ? step : 'find-north',
   resume: step,
   // Its directions still hold after a break. The bare rows of a frame don't.
-  look: step === 'sweep' && session.look?.aims ? session.look : null,
+  look: (step === 'sweep' || step === 'close') && session.look?.aims ? session.look : null,
 })
 
 /**
  * How the phone was held when a frame was taken.
  * @param {Direction[]} recent  oldest first
  * @param {number} t  when the frame was read
- * @returns {{ height: number, matrix: Matrix, rate: number } | null} `rate` is how fast it was moving,
- *   in degrees a second. Null when there is nothing to tell either by.
+ * @returns {{ height: number, matrix: Matrix, rate: number, turning: boolean } | null} `rate` is how fast
+ *   it was moving, in degrees a second, and `turning` whether that was more round than up or down. Null
+ *   when there is nothing to tell either by.
  */
 export function heldAt(recent, t) {
   const at = t - FRAME_LAG_MS
@@ -497,8 +619,11 @@ export function heldAt(recent, t) {
   const stretch = recent.filter((r) => r.t <= near.t && near.t - r.t <= RATE_MS)
   const first = stretch[0]
   if (!first?.matrix || near.t - first.t < RATE_LEAST_MS) return null
-  const rate = (angleBetween(first.matrix, near.matrix) * 1000) / (near.t - first.t)
-  return { height: near.height, matrix: near.matrix, rate }
+  const each = 1000 / (near.t - first.t)
+  const rate = angleBetween(first.matrix, near.matrix) * each
+  const round = Math.abs(turnBetween(near.heading ?? 0, first.heading ?? 0)) * each
+  const turning = round > TURNING_RATE && round > Math.abs(near.height - first.height) * each
+  return { height: near.height, matrix: near.matrix, rate, turning }
 }
 
 /**
@@ -525,20 +650,21 @@ function framed(was, frame) {
   if (!wantsFrames(was)) return was
   const { t, width, height, angle, skyline } = frame
   const { why, rows } = skyline
+  const measuring = was.step === 'measure' || (was.step === 'tilt' && was.focal === null)
   const darks = why === 'dark' ? was.darks + 1 : 0
   if (darks >= MAX_DARKS) {
     const notice = 'Too dark to find the skyline. Mark the treetops yourself.'
-    return { ...toAiming(was, 'mark'), notice, noticeAt: t }
+    return { ...toHand(was), notice, noticeAt: t }
   }
   const measuringSince = was.measuringSince ?? t
   const session = {
     ...was,
     darks,
     measuringSince,
-    stuck: was.step === 'measure' && t - measuringSince >= MEASURE_MS,
+    stuck: measuring && t - measuringSince >= (was.tripod ? TRIPOD_MEASURE_MS : MEASURE_MS),
     notice: t - was.noticeAt > NOTICE_MS ? '' : was.notice,
     // Bare rows are only right for the frame they came from. Directions stay right.
-    look: was.step === 'measure' ? null : was.look,
+    look: measuring ? null : was.look,
   }
   if (why === 'dark') return session
   if (why === 'glare') return { ...session, trouble: 'glare' }
@@ -548,27 +674,41 @@ function framed(was, frame) {
 
   const middle = middleRow(frame)
   const shape = { width, height, angle }
-  if (was.step === 'measure') {
+  if (measuring) {
     const look = { ...shape, rows, aims: null }
     if (typeof middle === 'string') return { ...session, look, trouble: middle }
-    const tilts = [...was.tilts.filter((tilt) => t - tilt.t <= TILTS_MS), { t, height: held.height, row: middle }]
+    const { heading } = cameraDirection(held.matrix)
+    const same = (/** @type {number | null} */ other) =>
+      !was.tripod || (heading !== null && other !== null && Math.abs(turnBetween(heading, other)) <= SAME_SPOT_DEG)
+    const kept = was.tilts.filter((tilt) => t - tilt.t <= (was.tripod ? TRIPOD_TILTS_MS : TILTS_MS) && same(tilt.heading))
+    const tilts = was.tripod && held.turning ? kept : [...kept, { t, height: held.height, row: middle, heading }]
     const fit = tilts.length >= MIN_TILTS ? fitFocal(tilts, height) : null
-    if (!fit || fit.range < FOCAL_MIN_RANGE) return { ...session, look, tilts, trouble: '' }
+    if (!fit || fit.range < tiltNeeded(was.tripod)) return { ...session, look, tilts, trouble: '' }
     if (fit.spread > FOCAL_MAX_SPREAD) return { ...session, look, tilts, trouble: 'unsteady' }
-    return { ...toAiming(session, 'sweep'), focal: fit.focal }
+    return { ...toAiming(session, was.tripod ? 'tilt' : 'sweep'), focal: fit.focal }
   }
 
   const focal = was.focal ?? 0
   const matrix = frameMatrix(held.matrix, angle)
-  const samples = skylineSamples(rows, matrix, focal, { width, height })
   const aims = rows.map((row, column) => {
     if (row === null || row <= 0 || row >= height) return null
     const { heading: az, height: alt } = pixelAim(matrix, focal, column + 0.5, row, width, height)
     return az === null ? null : { az, alt }
   })
+  const look = { ...shape, rows, aims }
+  if (was.step === 'tilt' && was.tripod) {
+    const trouble = typeof middle === 'string' ? middle : ''
+    const room = trouble ? null : roomIn(matrix, focal, Number(middle), { width, height })
+    return { ...session, look, trouble, tripod: { ...was.tripod, room } }
+  }
+  const of = was.tripod && { round: was.tripod.round, tilt: held.height }
+  const timed = (/** @type {HorizonPoint[]} */ points) => points.map((point) => ({ ...point, t, ...(of && { of }) }))
+  const samples = timed(skylineSamples(rows, matrix, focal, { width, height }))
+  const cut = was.tripod ? timed(cutSamples(rows, matrix, focal, { width, height })) : []
   return {
     ...session,
-    look: { ...shape, rows, aims },
+    look,
+    ...(was.tripod && cut.length && { tripod: { ...was.tripod, cut: addSamples(was.tripod.cut, cut) } }),
     trouble: samples.length || typeof middle === 'number' ? '' : middle,
     found: samples.length ? addSamples(was.found, samples) : was.found,
   }
@@ -576,11 +716,12 @@ function framed(was, frame) {
 
 /**
  * @param {TraceSession} session
- * @returns {Pick<Traced, 'points' | 'made'>}
+ * @returns {Pick<Traced, 'points' | 'made' | 'drift'>}
  */
 function outcome(session) {
   const made = howMade(session)
-  return { points: tracedPoints(session), ...(made.swept && { made }) }
+  const drift = session.tripod?.drift
+  return { points: tracedPoints(session), ...(made.swept && { made }), ...(drift && { drift }) }
 }
 
 /**
@@ -596,6 +737,95 @@ function toCheck(session, date) {
   }
   const result = { ...outcome(session), compassNorth: /** @type {const} */ (true), noCheck: whyNothing(session.site, date) }
   return { ...session, step: 'done', result }
+}
+
+/**
+ * To marking by hand. On a tripod that still isn't pointed anywhere, that comes after.
+ * @param {TraceSession} session
+ * @returns {TraceSession}
+ */
+function toHand(session) {
+  const { tripod, step } = session
+  if (!tripod) return toAiming({ ...session, paused: false }, 'mark')
+  const next = step === 'tilt' || (step === 'find-north' && session.resume === 'tilt') ? 'point-north' : 'mark'
+  return toAiming({ ...session, paused: false, tripod: { ...tripod, way: 'mark' } }, next)
+}
+
+/**
+ * On from tracing: to what the line still lacks, or past it.
+ * @param {TraceSession} session  with enough for a line
+ * @param {Tracing} way  where going on would lead
+ * @param {Date} date
+ * @returns {TraceSession}
+ */
+function toEnd(session, way, date) {
+  if (cutOff(session)) return { ...session, step: 'cut-off', resume: way, notice: '' }
+  return traceGaps(session).length ? { ...session, step: 'gaps', resume: way } : toCheck(session, date)
+}
+
+/**
+ * Back on the spot where a tripod sweep began. How far its heading has moved is the compass's drift.
+ * @param {TraceSession} session
+ * @param {Date} date
+ * @param {boolean} [keep]  leave a large one in
+ * @returns {TraceSession}
+ */
+function closed(session, date, keep = false) {
+  const { tripod, found, marks, step } = session
+  if (step !== 'close' || !tripod?.start || (tripod.moved !== null) !== keep) return session
+  const end = session.recent.at(-1)?.t ?? tripod.start.t
+  const here = steadyAim(session.recent, SPOT_MS)
+  const moved = keep ? tripod.moved : here && turnBetween(here.heading, tripod.start.heading)
+  if (moved === null) return { ...session, notice: String(markable(session.recent)), noticeAt: end }
+  if (!keep && Math.abs(moved) > SWEEP_DRIFT.most) return { ...session, tripod: { ...tripod, moved } }
+  const taken = keep || Math.abs(moved) <= SWEEP_DRIFT.ignore ? 0 : moved
+  const { t, heading } = tripod.start
+  /** The next round's drift is counted from here, against a reading with this one's taken off. */
+  const start = { t: end, heading: wrap360(keep ? heading + moved : heading) }
+  const next = {
+    ...session,
+    tripod: { ...tripod, moved: null, start, turned: 0, away: false, drift: tripod.drift + taken },
+  }
+  const done = !taken
+    ? next
+    : {
+        ...next,
+        // Turned by what was just taken off, they would no longer agree with those to come.
+        recent: [],
+        found: closeFound(found, t, end, taken),
+        marks: closeSweep(marks, t, end, taken),
+        tripod: { ...next.tripod, cut: closeFound(tripod.cut, t, end, taken) },
+      }
+  if (canFinish(done)) return toEnd(done, tripod.way, date)
+  return { ...toAiming(done, tripod.way), notice: 'That is too little for a tree line. Go round again.', noticeAt: end }
+}
+
+/**
+ * On from a step that gets a tripod ready.
+ * @param {TraceSession} session
+ * @param {import('./tripod.js').Tripod} tripod
+ * @returns {TraceSession}
+ */
+function nextSetting(session, tripod) {
+  switch (session.step) {
+    case 'clamp':
+      return toAiming(session, 'level')
+    case 'level':
+      return toAiming(session, 'tilt')
+    case 'tilt':
+      return session.focal === null ? session : toAiming(session, 'point-north')
+    case 'point-north': {
+      const t = session.recent.at(-1)?.t ?? 0
+      const here = steadyAim(session.recent, SPOT_MS)
+      if (!here) return { ...session, notice: String(markable(session.recent)), noticeAt: t }
+      // A second round goes back to the same spot, so what moved since the first shows up as drift.
+      const start = tripod.start ?? { t, heading: here.heading }
+      const last = here.heading
+      return toAiming({ ...session, notice: '', tripod: { ...tripod, start, last, turned: 0, away: false } }, tripod.way)
+    }
+    default:
+      return session
+  }
 }
 
 /**
@@ -617,30 +847,52 @@ function check(session, date) {
 }
 
 /**
+ * A tripod trace from its first step, with nothing kept but the site.
+ * @param {TraceSession} session
+ * @param {boolean} relearn  whether the north the phone has now is no good
+ * @returns {TraceSession}
+ */
+const startOver = ({ site, declination: deg, north, recent }, relearn) => ({
+  ...beginTrace(site, new Date(0)),
+  declination: deg,
+  north,
+  recent,
+  step: 'find-north',
+  resume: 'clamp',
+  tripod: { ...beginTripod(), relearn, mustLieFlat: true },
+})
+
+/**
  * What an event does. One that doesn't belong to the step on show does nothing.
  * @param {TraceSession} session
  * @param {TraceEvent} event
  * @returns {TraceSession}
  */
 export function traceStep(session, event) {
-  const { step, resume, proposal } = session
+  const { step, resume, proposal, tripod } = session
   /** The way of tracing on show, or that finding north goes back to. */
   const way = step === 'find-north' ? resume : step
-  const tracing = way === 'check-north' || !isTracing(way) ? null : way
+  const tracing = way === 'close' ? (tripod?.way ?? null) : isTracing(way) ? way : null
   const checking = step === 'check-north' || (step === 'find-north' && resume === 'check-north')
   switch (event.type) {
     case 'start':
-      return step === 'intro' ? { ...session, step: 'find-north' } : session
+      if (step !== 'intro') return session
+      if (!event.tripod || session.line) return { ...session, step: 'find-north' }
+      return { ...session, step: 'find-north', resume: 'clamp', tripod: beginTripod() }
     case 'aim':
       return step === 'intro' || step === 'done' ? session : aimed(session, event.aim)
     case 'frame':
       return framed(session, event.frame)
     case 'by-hand':
-      return tracing ? toAiming({ ...session, paused: false }, 'mark') : session
+      return tracing || way === 'tilt' ? toHand(session) : session
     case 'by-sweep':
-      return tracing === 'mark' ? toAiming({ ...session, paused: false, notice: '' }, session.focal ? 'sweep' : 'measure') : session
+      if (tracing !== 'mark') return session
+      return toAiming(
+        { ...session, paused: false, notice: '', tripod: tripod && { ...tripod, way: 'sweep' } },
+        session.focal ? 'sweep' : tripod ? 'tilt' : 'measure',
+      )
     case 'measure-again':
-      return tracing === 'measure' ? toAiming(session, 'measure') : session
+      return way === 'measure' || way === 'tilt' ? toAiming(session, way) : session
     case 'pause':
       return step === 'sweep' ? { ...session, paused: true, run: session.run + 1, notice: '', trouble: '' } : session
     case 'resume':
@@ -662,13 +914,34 @@ export function traceStep(session, event) {
       return { ...session, marks: session.marks.slice(0, -1), notice: 'Took back the last mark.', noticeAt }
     }
     case 'finish':
-      if (!tracing || !canFinish(session)) return session
-      if (traceGaps(session).length) return { ...session, step: 'gaps', resume: tracing }
-      return toCheck(session, event.date)
+      if (!tracing || !canFinish(session) || (step === 'close' && tripod?.moved)) return session
+      return toEnd(session, tracing, event.date)
     case 'keep-going':
+      if (step === 'close' && tripod) return toAiming({ ...session, tripod: { ...tripod, away: false } }, tripod.way)
       return step === 'gaps' ? toAiming({ ...session, paused: false }, resume) : session
     case 'finish-anyway':
-      return step === 'gaps' ? toCheck(session, event.date) : session
+      return step === 'gaps' || step === 'cut-off' ? toCheck(session, event.date) : session
+    case 'next':
+      return tripod ? nextSetting(session, tripod) : session
+    case 'close':
+      return closed(session, event.date)
+    case 'keep-drift':
+      return closed(session, event.date, true)
+    case 'next-round': {
+      const cut = cutOff(session)
+      if (step !== 'cut-off' || !tripod || !cut) return session
+      return toAiming({ ...session, paused: false, tripod: { ...tripod, way: 'sweep', round: tripod.round + 1, toward: cut, room: null } }, 'tilt')
+    }
+    case 'trace-again':
+      if (step !== 'close' || !tripod?.moved) return session
+      // Its north came from lying flat, and has moved since. So it must lie flat again.
+      if (tripod.mustLieFlat) return startOver(session, true)
+      return toAiming(
+        { ...session, found: nothingFound(), marks: [], tripod: { ...beginTripod(), levels: tripod.levels, way: tripod.way } },
+        'point-north',
+      )
+    case 'start-over':
+      return tripod?.lost ? startOver(session, false) : session
     case 'choose':
       return step === 'check-north' ? toAiming({ ...session, target: event.id, notice: '' }, 'check-north') : session
     case 'back':

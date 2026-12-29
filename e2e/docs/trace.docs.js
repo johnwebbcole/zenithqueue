@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 import { click, record } from './support.js'
 
 /** @typedef {import('@playwright/test').Page} Page */
-/** @typedef {Window & { turn?: (h: number, e: number, ms: number, speed: number) => Promise<void> }} PretendWindow */
+/** @typedef {Window & { turn?: (h: number, e: number, ms: number, speed: number) => Promise<void>, lean?: (deg: number) => void }} PretendWindow */
 
 // A phone, which is what the button is shown on. No real camera or sensor is used.
 test.use({
@@ -43,7 +43,12 @@ function pretendPhone() {
     const share = Math.min(1, (performance.now() - path.from) / path.ms)
     return { h: path.h0 + (path.h1 - path.h0) * share, e: path.e0 + (path.e1 - path.e0) * share }
   }
+  /** How far the phone leans to its right, in degrees. */
+  let lean = 0
   Object.assign(window, {
+    lean(/** @type {number} */ deg) {
+      lean = deg
+    },
     turn(/** @type {number} */ h, /** @type {number} */ e, /** @type {number} */ ms, /** @type {number} */ faster) {
       speed = faster
       const at = now()
@@ -51,6 +56,23 @@ function pretendPhone() {
       return new Promise((done) => setTimeout(() => done(undefined), ms))
     },
   })
+
+  /**
+   * The angles of a phone turned about its camera.
+   * @param {number} alpha @param {number} beta
+   */
+  function leaning(alpha, beta) {
+    const [cA, sA, cB, sB] = [Math.cos(alpha * RAD), Math.sin(alpha * RAD), Math.cos(beta * RAD), Math.sin(beta * RAD)]
+    const [c, s] = [Math.cos(lean * RAD), Math.sin(lean * RAD)]
+    // The bottom row of the rotation gives beta and gamma, and the middle column gives alpha.
+    const [xUp, yUp, zUp] = [-sB * s, sB * c, cB]
+    const [yEast, yNorth] = [cA * s - sA * cB * c, sA * s + cA * cB * c]
+    const gamma = Math.atan2(-xUp, zUp) / RAD
+    const over = Math.abs(gamma) > 90
+    const turned = Math.atan2(-yEast, yNorth) / RAD + (over ? 180 : 0)
+    const up = Math.asin(yUp) / RAD
+    return { alpha: (turned + 360) % 360, beta: over ? 180 - up : up, gamma: over ? gamma - Math.sign(gamma) * 180 : gamma }
+  }
 
   /** As many readings as a real phone gives in that much of the page's time. */
   function read() {
@@ -61,7 +83,7 @@ function pretendPhone() {
       const { h, e } = now()
       const alpha = (((compassOff - h) % 360) + 360) % 360
       const event = new Event('deviceorientationabsolute')
-      window.dispatchEvent(Object.assign(event, { alpha, beta: 90 + e, gamma: 0, absolute: true }))
+      window.dispatchEvent(Object.assign(event, leaning(alpha, 90 + e), { absolute: true }))
     }
   }
 
@@ -101,8 +123,11 @@ const turn = (page, h, e, ms, speed) =>
     [h, e, ms, speed],
   )
 
-test('trace', async ({ page }) => {
-  // A city center and a summer morning with the moon down.
+/**
+ * The Horizon screen of a phone in Chicago, a city center, on a summer morning with the moon down.
+ * @param {Page} page
+ */
+async function openHorizon(page) {
   const site = { name: 'Chicago', lat: 41.88, lon: -87.63, elevM: 182, tz: 'America/Chicago' }
   const saved = JSON.stringify({ site, horizons: [], horizonId: null })
   await page.clock.setFixedTime(new Date('2027-06-21T16:00:00Z'))
@@ -115,10 +140,15 @@ test('trace', async ({ page }) => {
   await page.addStyleTag({ content: 'main { padding-bottom: 640px } main section:nth-of-type(n + 3), main > p { display: none }' })
   const toTop = () => page.getByRole('heading', { name: 'Tree line' }).evaluate((heading) => heading.scrollIntoView())
   await toTop()
+  return { start, toTop }
+}
+
+test('trace', async ({ page }) => {
+  const { start, toTop } = await openHorizon(page)
 
   await record(page, 'trace', async () => {
     await click(page, start)
-    await click(page, page.getByRole('button', { name: 'Start', exact: true }))
+    await click(page, page.getByRole('button', { name: 'In my hand' }))
     await expect(page.getByText('Tilt the phone slowly')).toBeVisible()
     const pause = page.getByRole('button', { name: 'Pause' })
     for (let i = 0; i < 4 && !(await pause.isVisible()); i++) await turn(page, 0, i % 2 ? 12 : 24, 4000, 4)
@@ -132,4 +162,43 @@ test('trace', async ({ page }) => {
     await toTop()
     await page.waitForTimeout(600)
   }, 0.8)
+})
+
+test('trace on a tripod', async ({ page }) => {
+  const { start, toTop } = await openHorizon(page)
+  const button = (/** @type {string} */ name) => page.getByRole('button', { name, exact: true })
+  const lean = (/** @type {number} */ deg) => page.evaluate((deg) => /** @type {PretendWindow} */ (window).lean?.(deg), deg)
+  await lean(5)
+
+  await record(page, 'trace-tripod', async () => {
+    await click(page, start)
+    await click(page, button('On a tripod'))
+    await click(page, button('Clamped'))
+    for (const deg of [4, 2, 0]) {
+      await lean(deg)
+      await page.waitForTimeout(200)
+    }
+    await expect(page.getByText('Turn the head 90°')).toBeVisible()
+    await turn(page, 100, 12, 4000, 6)
+    await expect(page.getByText('It stays level')).toBeVisible()
+    await click(page, button('Next'))
+    for (const tilt of [6, 27, 6, 27]) {
+      if (!(await page.getByText('Face your tallest trees').isVisible())) break
+      await turn(page, 100, tilt, 5000, 6)
+    }
+    await turn(page, 100, 18, 1500, 4)
+    await expect(button('Locked')).toBeVisible()
+    await click(page, button('Locked'))
+    await turn(page, 0, 18, 4000, 6)
+    await expect(page.getByText('Pointing north')).toBeVisible()
+    await page.waitForTimeout(500)
+    await click(page, button('Start sweep'))
+    for (let h = 40; h <= 360; h += 40) await turn(page, h, 18, 5000, 14)
+    await expect(page.getByText('Stop on your spot')).toBeVisible()
+    await turn(page, 360, 18, 1500, 3)
+    await click(page, button('On the spot'))
+    await expect(page.getByRole('radio', { name: 'Traced tree line' })).toBeChecked()
+    await toTop()
+    await page.waitForTimeout(600)
+  }, 0.65)
 })

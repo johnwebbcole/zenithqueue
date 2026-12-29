@@ -11,6 +11,7 @@
    *   direction: { heading: number | null, height: number } | null,
    *   canMark: boolean,
    *   hideMark?: boolean,
+   *   hideDirection?: boolean,
    *   message?: string,
    *   warning?: string,
    *   advice?: string,
@@ -26,7 +27,7 @@
    * picture. `picture` is drawn over it while the camera runs, and gets a way to reach the video.
    * `children` go between the direction and Mark, and `beside` goes next to Mark.
    */
-  const { direction, canMark, message = '', warning = '', advice = '', onaim, onmark, cover, picture, beside, children, hideMark = false } = $props()
+  const { direction, canMark, message = '', warning = '', advice = '', onaim, onmark, cover, picture, beside, children, hideMark = false, hideDirection = false } = $props()
 
   /** With no reading for this long, in milliseconds, the sensors are taken to be off. */
   const SILENT_MS = 5000
@@ -128,13 +129,15 @@
     </div>
   </div>
   <div class="side">
-    <p class="readout">
-      {#if direction && direction.heading !== null}
-        Direction {describeDirection(direction.heading, direction.height)}
-      {:else}
-        Direction not known {direction ? 'this close to straight up or down' : 'yet'}
-      {/if}
-    </p>
+    {#if !hideDirection}
+      <p class="readout">
+        {#if direction && direction.heading !== null}
+          Direction {describeDirection(direction.heading, direction.height)}
+        {:else}
+          Direction not known {direction ? 'this close to straight up or down' : 'yet'}
+        {/if}
+      </p>
+    {/if}
     {@render children?.()}
     <div class="buttons">
       {@render beside?.()}

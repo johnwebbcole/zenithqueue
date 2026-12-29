@@ -13,16 +13,24 @@
  * - Thin branches. Where the line runs through them is a choice, `SOLID_SHARE` in skyline.js.
  */
 import { simplify } from './horizon.js'
-import { MERGE_DEG, clampAlt, directionOf, turnBetween, wrap360 } from './trace.js'
+import { MERGE_DEG, clampAlt, closeSweep, directionOf, turnBetween, wrap360 } from './trace.js'
 
 /** @typedef {import('./horizon.js').HorizonPoint} HorizonPoint */
 /** @typedef {import('./trace.js').Matrix} Matrix */
-/** Samples by the whole degree they are nearest, 0 to 359. @typedef {(readonly HorizonPoint[])[]} Found */
+/** How the picture was tilted in one round of a sweep. @typedef {{ round: number, tilt: number }} Round  in degrees */
+/** One sight of the skyline, and when. @typedef {HorizonPoint & { t: number, of?: Round }} Sample  t in milliseconds, and `of` only on a tripod */
+/** Samples by the whole degree they are nearest, 0 to 359. @typedef {(readonly Sample[])[]} Found */
 /** Marks with the same `run` were made one after another, with nothing found in between. @typedef {import('./trace.js').Tap & { run: number }} Mark */
 /** @typedef {{ height: number, row: number }} TiltSample  the camera's height above the horizon in degrees, and the skyline's row in the middle column */
 
 /** The least tilt, in degrees, that measures the field of view. */
 export const FOCAL_MIN_RANGE = 8
+/**
+ * The same for a phone on a tripod. With the head locked the skyline can be 20° from the middle of the
+ * picture, where an error in the field of view counts, and a head tilts this far easily. Over 8° the
+ * field of view came out within 3.5%, 19 times in 20, and over 16° within 1.7%.
+ */
+export const FOCAL_TRIPOD_RANGE = 15
 /** The most that the skyline's height may still vary over it, in degrees. */
 export const FOCAL_MAX_SPREAD = 0.5
 /** The fewest samples that make a point. */
@@ -147,45 +155,112 @@ export function skylineSamples(rows, matrix, focal, { width, height }, { halfWid
   })
 }
 
+/**
+ * Where the skyline ran off the top or the bottom of a frame, near its middle.
+ * @param {(number | null)[]} rows  from `findSkyline`
+ * @param {Matrix} matrix  the frame's, from `frameMatrix`
+ * @param {number} focal
+ * @param {{ width: number, height: number }} frame
+ * @param {{ halfWidthDeg?: number }} [options]  as for `skylineSamples`
+ * @returns {HorizonPoint[]} a height of 90 for trees above the frame, and 0 for trees below it
+ */
+export function cutSamples(rows, matrix, focal, { width, height }, { halfWidthDeg = 5 } = {}) {
+  const reach = focal * Math.tan(halfWidthDeg * RAD)
+  return rows.flatMap((row, column) => {
+    const x = column + 0.5
+    if (row === null || (row > 0 && row < height) || Math.abs(x - width / 2) > reach) return []
+    const { heading } = pixelAim(matrix, focal, x, row, width, height)
+    return heading === null ? [] : [{ az: heading, alt: row > 0 ? 0 : 90 }]
+  })
+}
+
 /** @returns {Found} */
 export const nothingFound = () => Array.from({ length: 360 }, () => [])
 
 /**
  * @param {Found} found
- * @param {HorizonPoint[]} samples
- * @returns {Found} a copy with these added, never holding more than `MAX_SAMPLES` for a degree
+ * @param {Sample[]} samples  oldest first
+ * @returns {Found} a copy with these added, never holding more than `MAX_SAMPLES` for a degree, of each
+ *   round on a tripod
  */
 export function addSamples(found, samples) {
   const next = [...found]
   for (const sample of samples) {
     const degree = wrap360(Math.round(sample.az))
-    next[degree] = [...(next[degree] ?? []), sample].slice(-MAX_SAMPLES)
+    const all = [...(next[degree] ?? []), sample]
+    const extra = all.filter(({ of }) => of?.round === sample.of?.round).length - MAX_SAMPLES
+    const oldest = extra > 0 ? all.findIndex(({ of }) => of?.round === sample.of?.round) : -1
+    next[degree] = oldest < 0 ? all : all.toSpliced(oldest, 1)
   }
   return next
 }
 
 /**
+ * Take a compass's drift out of what a sweep found. Each sample moves by its own time, so one degree
+ * may hold samples from a first and a second round, and each then goes to the degree it belongs to.
+ * @param {Found} found
+ * @param {number} start  as for `closeSweep`, and so are the others. Samples from before it stay put.
+ * @param {number} end
+ * @param {number} drift
+ * @returns {Found}
+ */
+export const closeFound = (found, start, end, drift) =>
+  addSamples(nothingFound(), closeSweep(found.flat(), start, end, drift).sort((a, b) => a.t - b.t))
+
+/**
+ * @template T
+ * @param {T[]} items
+ * @param {(item: T) => number} by
+ * @returns {Map<number, T[]>} `Map.groupBy`, which an iPhone from before 2024 lacks
+ */
+function grouped(items, by) {
+  /** @type {Map<number, T[]>} */
+  const groups = new Map()
+  for (const item of items) {
+    const group = groups.get(by(item))
+    if (group) group.push(item)
+    else groups.set(by(item), [item])
+  }
+  return groups
+}
+
+/** @param {number[]} values  at least one @returns {number} */
+function median(values) {
+  const sorted = values.toSorted((a, b) => a - b)
+  const half = sorted.length / 2
+  return ((sorted[Math.ceil(half) - 1] ?? 0) + (sorted[Math.floor(half)] ?? 0)) / 2
+}
+
+/**
+ * The height that enough samples of one direction give. Where rounds at different tilts both saw it,
+ * it is from the one that had it nearest the middle of the picture, where the field of view matters
+ * least. The mean of a good one and a poor one would be worse than the good one.
+ * @param {Pick<Sample, 'alt' | 'of'>[]} samples
+ * @returns {number | null} null when there are too few
+ */
+function heightFrom(samples) {
+  const rounds = grouped(samples, ({ of }) => of?.round ?? 0)
+  const heights = [...rounds.values()]
+    .filter((round) => round.length >= MIN_SAMPLES)
+    .map((round) => {
+      const alt = median(round.map((sample) => sample.alt))
+      return { alt, off: Math.abs(alt - median(round.map((sample) => sample.of?.tilt ?? alt))) }
+    })
+  return heights.sort((a, b) => a.off - b.off)[0]?.alt ?? null
+}
+
+/**
  * One point for each whole degree of direction with enough samples, at their median height, so that
  * the odd wrong frame changes nothing.
- * @param {HorizonPoint[]} samples
+ * @param {(HorizonPoint & Pick<Sample, 'of'>)[]} samples
  * @returns {HorizonPoint[]} sorted by direction. Use this one to see what a sweep has covered:
  *   `sweepToPoints` drops points along a level stretch, which leaves gaps that aren't.
  */
 export function sweepLine(samples) {
-  /** @type {Map<number, number[]>} */
-  const byDegree = new Map()
-  for (const { az, alt } of samples) {
-    const degree = wrap360(Math.round(az))
-    const alts = byDegree.get(degree)
-    if (alts) alts.push(alt)
-    else byDegree.set(degree, [alt])
-  }
-  return [...byDegree]
-    .filter(([, alts]) => alts.length >= MIN_SAMPLES)
-    .map(([az, alts]) => {
-      const sorted = alts.toSorted((a, b) => a - b)
-      const half = sorted.length / 2
-      return { az, alt: clampAlt(((sorted[Math.ceil(half) - 1] ?? 0) + (sorted[Math.floor(half)] ?? 0)) / 2) }
+  return [...grouped(samples, ({ az }) => wrap360(Math.round(az)))]
+    .flatMap(([az, all]) => {
+      const alt = heightFrom(all)
+      return alt === null ? [] : [{ az, alt: clampAlt(alt) }]
     })
     .sort((a, b) => a.az - b.az)
 }

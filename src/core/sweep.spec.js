@@ -9,6 +9,8 @@ import {
   addSamples,
   fitFocal,
   frameMatrix,
+  closeFound,
+  cutSamples,
   nothingFound,
   pixelAim,
   pixelOf,
@@ -183,6 +185,16 @@ describe('skylineSamples', () => {
   })
 })
 
+test('cutSamples says which side of the picture the skyline left by, near the middle only', () => {
+  const frame = { width: WIDTH, height: HEIGHT }
+  const cut = (/** @type {number | null} */ row) => cutSamples(new Array(WIDTH).fill(row), held(80, 20), FOCAL, frame)
+  expect(cut(HEIGHT / 2)).toEqual([])
+  expect(cut(null)).toEqual([])
+  expect(new Set(cut(0).map(({ alt }) => alt))).toEqual(new Set([90]))
+  expect(new Set(cut(HEIGHT).map(({ alt }) => alt))).toEqual(new Set([0]))
+  for (const { az } of [...cut(0), ...cut(HEIGHT)]) expect(Math.abs(az - 80)).toBeLessThan(9)
+})
+
 describe('sweepToPoints', () => {
   const at = (/** @type {number} */ az, /** @type {number[]} */ ...alts) => alts.map((alt) => ({ az, alt }))
 
@@ -215,7 +227,7 @@ describe('sweepToPoints', () => {
 })
 
 describe('keeping samples', () => {
-  const level = (/** @type {number} */ alt) => Array.from({ length: 360 }, (_, az) => [0, 0, 0].map(() => ({ az, alt }))).flat()
+  const level = (/** @type {number} */ alt) => Array.from({ length: 360 }, (_, az) => [0, 0, 0].map(() => ({ az, alt, t: 0 }))).flat()
 
   test('never holds more than so many for a degree, and the newest win', () => {
     let found = nothingFound()
@@ -226,9 +238,41 @@ describe('keeping samples', () => {
   })
   test('leaves what it was given alone, and puts 359.7° at north', () => {
     const before = nothingFound()
-    const after = addSamples(before, [{ az: 359.7, alt: 5 }])
+    const after = addSamples(before, [{ az: 359.7, alt: 5, t: 0 }])
     expect(before[0]).toEqual([])
-    expect(after[0]).toEqual([{ az: 359.7, alt: 5 }])
+    expect(after[0]).toEqual([{ az: 359.7, alt: 5, t: 0 }])
+  })
+
+  test('closing a sweep moves each sample by its own time, and to the degree it belongs to', () => {
+    // North, seen first at 0° and again at 6° once the compass had drifted, and 180° half way.
+    const seen = (/** @type {number} */ az, /** @type {number} */ alt, /** @type {number} */ t) => [0, 0, 0].map(() => ({ az, alt, t }))
+    const found = addSamples(nothingFound(), [...seen(0, 10, 1000), ...seen(183, 20, 2000), ...seen(6, 10, 3000)])
+    expect(sweepLine(closeFound(found, 1000, 3000, 6).flat())).toEqual([{ az: 0, alt: 10 }, { az: 180, alt: 20 }])
+    // A second round closes only its own part.
+    const again = addSamples(closeFound(found, 1000, 3000, 6), seen(92, 30, 4000))
+    expect(sweepLine(closeFound(again, 3000, 5000, 4).flat())).toEqual([
+      { az: 0, alt: 10 },
+      { az: 90, alt: 30 },
+      { az: 180, alt: 20 },
+    ])
+    expect(found[183]).toHaveLength(3)
+  })
+  test('where two rounds saw one direction, the one that had it nearer the middle of the picture counts', () => {
+    const seen = (/** @type {number} */ az, /** @type {number} */ alt, /** @type {number} */ round, count = 5) =>
+      Array.from({ length: count }, () => ({ az, alt, t: round, of: { round, tilt: round ? 42 : 20 } }))
+    const line = (/** @type {import('./sweep.js').Sample[]} */ ...samples) => sweepLine(addSamples(nothingFound(), samples).flat())
+    expect(line(...seen(50, 25, 0), ...seen(50, 25.8, 1, 9))).toEqual([{ az: 50, alt: 25 }])
+    expect(line(...seen(50, 39.2, 0, 9), ...seen(50, 40, 1))).toEqual([{ az: 50, alt: 40 }])
+    // Too few there, so the other stands.
+    expect(line(...seen(50, 39.2, 0), ...seen(50, 45, 1, 2))).toEqual([{ az: 50, alt: 39.2 }])
+    // A slow second round doesn't push the first one out.
+    expect(line(...seen(50, 25, 0), ...seen(50, 26, 1, 3 * MAX_SAMPLES))).toEqual([{ az: 50, alt: 25 }])
+  })
+  test('closing keeps the newest of too many for one degree, though they came from another', () => {
+    const many = (/** @type {number} */ az, /** @type {number} */ alt, /** @type {number} */ t) =>
+      Array.from({ length: 40 }, () => ({ az, alt, t }))
+    const found = addSamples(nothingFound(), [...many(4, 30, 3000), ...many(0, 10, 1000)])
+    expect(closeFound(found, 1000, 3000, 4)[0]?.filter(({ alt }) => alt === 30)).toHaveLength(40)
   })
 
   const all = addSamples(nothingFound(), level(10))
