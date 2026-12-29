@@ -8,6 +8,7 @@
     { id: 'pictures', title: 'Preview pictures' },
     { id: 'targets', title: 'Target list' },
     { id: 'stars', title: 'Bright stars' },
+    { id: 'compass', title: 'Compass correction' },
     { id: 'forecast', title: 'Cloud forecast' },
     { id: 'software', title: 'Software' },
   ]

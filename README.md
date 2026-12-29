@@ -69,6 +69,7 @@ The code is under the [MIT license](LICENSE). It doesn't cover:
 - the target list, `src/data/targets.json`, which is under [CC BY-SA 4.0](src/data/LICENSE). See [Target list](#target-list).
 - each target's measured brightness, `src/data/signals.json`, which is under [CC BY-NC-SA 4.0](src/data/LICENSE), for non-commercial use only. See [Measured brightness](#measured-brightness).
 - the bright star table, `src/data/brightStars.js`, which is under [CC BY 4.0](src/data/LICENSE), from the [IAU Catalog of Star Names](https://www.pas.rochester.edu/~emamajek/WGSN/IAU-CSN.txt).
+- the World Magnetic Model's numbers, `src/data/wmm.js`, which are [U.S. Government material](https://www.ncei.noaa.gov/products/world-magnetic-model), not subject to copyright.
 - the preview pictures, which have their sources' licenses. See [Pictures](#pictures).
 
 ## Pictures

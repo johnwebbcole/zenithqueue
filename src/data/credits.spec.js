@@ -5,6 +5,7 @@ import { STAR_SOURCE } from './brightStars.js'
 import { CREDITS, PACK_DOWNLOAD, uncredited } from './credits.js'
 import signals from './signals.json' with { type: 'json' }
 import targetList from './targets.json' with { type: 'json' }
+import { WMM_SOURCE } from './wmm.js'
 
 /** @param {string} path  from the project's root */
 const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8')
@@ -21,6 +22,7 @@ test.each([
   ['the target list', targetList.sources],
   ['the measured brightness', [signals.source]],
   ['the bright star table', [STAR_SOURCE]],
+  ['the compass correction', [WMM_SOURCE]],
   ['the cloud forecast', ['open-meteo']],
   ['the catalogs the target list can be built from', Object.keys(CATALOGS)],
 ])('every source in %s is credited', (_, ids) => {

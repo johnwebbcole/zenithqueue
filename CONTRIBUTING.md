@@ -64,6 +64,14 @@ To add one, write a `record(page, '<name>', …)` test in `e2e/docs/<topic>.docs
 
 Every image source, target catalog and package built into the app needs an entry in `src/data/credits.js`, with the credit line copied from its own page and the day you read it. `npm test` fails for a source with no entry, and `npm run build` fails for a package with none.
 
+## Compass correction
+
+`src/data/wmm.js` holds the World Magnetic Model for 2025 to 2029. After December 31, 2029 the correction is marked out of date and slowly gets worse, so replace it when the next model comes out, about every five years:
+
+1. Download the new coefficient file and its test values from [NOAA's page](https://www.ncei.noaa.gov/products/world-magnetic-model). Never use an online declination calculator, which takes a site's position.
+2. Replace the coefficients, the epoch and the last day in `src/data/wmm.js`, and the test values in `src/core/fixtures/`.
+3. Update its entry in `src/data/credits.js`, and the dates in `declination.spec.js`.
+
 ## Personal data
 
 Never commit coordinates, horizon files or tree lines, and keep them out of issues and pull requests. Git ignores `private/` and `*.hzn` for this reason. Use a city-center or made-up site in tests.

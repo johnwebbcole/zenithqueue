@@ -9,7 +9,7 @@
 /**
  * @typedef {object} Credit
  * @property {string} id
- * @property {'pictures' | 'targets' | 'stars' | 'forecast' | 'software'} group
+ * @property {'pictures' | 'targets' | 'stars' | 'compass' | 'forecast' | 'software'} group
  * @property {string} name
  * @property {string} gives  what the app has from it
  * @property {string[]} credit  the credit lines, in the source's words where it gives them
@@ -211,6 +211,20 @@ export const CREDITS = [
       link('The IAU’s terms', 'https://web.archive.org/web/20241217180424/https://www.iau.org/copyright/'),
     ],
     note: 'The catalog says it is under a Creative Commons Attribution license. The IAU’s page giving the version was unavailable that day, and was read in an Internet Archive copy of December 17, 2024.',
+    checked: '2026-12-29',
+  },
+  {
+    id: 'wmm',
+    group: 'compass',
+    name: 'World Magnetic Model, WMM2025',
+    gives: 'The difference between a compass and true north, worked out on your device.',
+    credit: [
+      'NOAA NCEI Geomagnetic Modeling Team; British Geological Survey. 2024: World Magnetic Model 2025. NOAA National Centers for Environmental Information. https://doi.org/10.25921/aqfd-sd83. Accessed 2026-12-29.',
+      'The model’s numbers are U.S. Government material, not subject to copyright protection.',
+    ],
+    links: [link('The model', 'https://www.ncei.noaa.gov/products/world-magnetic-model')],
+    licenses: [link('Terms on its page', 'https://www.ncei.noaa.gov/products/world-magnetic-model')],
+    note: 'Its page says the source code is in the public domain and not under copyright, and that the information and software may be used freely.',
     checked: '2026-12-29',
   },
   {
