@@ -98,7 +98,7 @@
   {/each}
   <label class="button">
     {busy ? 'Adding…' : 'Add your image'}
-    <input class="hidden" type="file" accept="image/*" disabled={busy} onchange={add} />
+    <input type="file" accept="image/*" disabled={busy} onchange={add} />
   </label>
   {#if error}<p class="error" role="alert">{error}</p>{/if}
   <p class="muted">A smaller copy is kept on this device only. Backups don’t hold it.</p>
@@ -121,11 +121,5 @@
   }
   button {
     min-height: 44px;
-  }
-  .hidden {
-    position: absolute;
-    opacity: 0;
-    width: 1px;
-    height: 1px;
   }
 </style>
