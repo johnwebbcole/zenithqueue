@@ -1,5 +1,5 @@
 /**
- * The brightest stars, to check a traced tree line's north on (D-26). Built in, so it works offline.
+ * The brightest stars, to check a traced tree line's north on (D-46). Built in, so it works offline.
  *
  * From the IAU Catalog of Star Names, version of 2022-04-04, by the IAU Working Group on Star Names,
  * under CC BY 4.0: https://creativecommons.org/licenses/by/4.0/. Changed: 21 stars were chosen, and

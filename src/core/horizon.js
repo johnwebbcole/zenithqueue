@@ -334,7 +334,7 @@ export function openHorizon() {
 const FALL_BACK_DEG = 3
 
 /**
- * Raise the trees to an altitude in one direction (D-26), falling back to the old line over 3° on
+ * Raise the trees to an altitude in one direction (D-46), falling back to the old line over 3° on
  * each side. A mask may have a point at every degree, so a single new point would be a narrow spike.
  * No point is ever lowered.
  * @param {HorizonPoint[]} points sorted by direction

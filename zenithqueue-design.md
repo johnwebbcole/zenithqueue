@@ -126,11 +126,11 @@ Stellarium and N.I.N.A. files use similar pairs, and so does [Telescopius](https
 
 These tools fix small errors in an imported mask, and let people without Observer Pro make one:
 
-- **Trace with the phone:** stand at the mount, follow the treetops with the camera, and tap as you go.
+- **Trace with the phone:** stand at the mount and turn slowly with the camera on the treetops, holding the phone or with it on a tripod. The app finds the skyline in the picture, by day and under cloud. Tap the treetops where it can't, such as after dark.
 - **Drag points:** adjust the line on a chart, or type pairs in.
 - **Learn from real nights:** when a target fades into branches, tap **Hit the trees**. The app adds that exact direction and altitude to the mask.
 
-Phone compasses can be off by several degrees near metal. The trace therefore ends with a calibration step: point at the moon or a bright star, and the app shifts the whole mask to match. Keep separate masks for summer leaves and bare winter branches.
+A trace takes its directions from the phone's compass, corrected on the device for magnetic declination, so one made in daylight is complete. Phone compasses can still be off by several degrees near metal. To correct that, point at the moon or a bright star, at the end of the trace or on a later night, and the app shifts the whole mask to match. This is optional. Keep separate masks for summer leaves and bare winter branches.
 
 ## Dual-band filter previews
 
@@ -365,7 +365,7 @@ This register is the authority on what is settled. The sections above explain th
 | D-23 | The scope suggestion weighs score-weighted hours, seeing (steady, average or poor), unfinished projects, and the moon. Poor seeing counts against f/10. | Choosing the scope for the night |
 | D-24 | Masks import from Observer Pro as .hzn (preferred) or PNG. PNGs are read by proportion, and the false drop in the last degree is skipped. | Reading Observer Pro files |
 | D-25 | The app keeps several masks by name, such as summer and winter, and can switch for a night. | The horizon mask |
-| D-26 | A mask can be traced with the phone, edited by dragging or typing points, and corrected with Hit the trees. A trace ends by calibrating on the moon or a bright star. | Correcting or replacing a mask |
+| D-26 | Replaced by D-46 | Correcting or replacing a mask |
 | D-27 | Preview channels follow the design's filter table. Hb is estimated from Ha, because the survey has no Hb map. | Dual-band filter previews |
 | D-28 | Each line has one brightness scale across all targets, so faint targets look faint. Previews are labeled as survey data, and the measured brightness feeds the signal score. | Dual-band filter previews |
 | D-29 | Targets below −16° use a broadband image instead. Targets for f/10 also get a sharper broadband image. | Dual-band filter previews |
@@ -385,6 +385,7 @@ This register is the authority on what is settled. The sections above explain th
 | D-43 | Scores are out of 100: clear time 30, frame fit 25, filter signal 25, altitude 10, unfinished project 10. Full marks are as in the design's table, where framing keeps full marks up to 80% of the frame's long side. A large nebula's signal is judged by its bright parts, so a low average over its whole outline doesn't mark it down. The weights are starting points, kept in one place for tuning. This replaced a rule that took framing points off above 80% of the short side. | How targets are chosen |
 | D-44 | An SII filter is chosen over an Ha/OIII one only when its signal share is higher by a margin. The margin starts at 0.05 and is kept beside the weights for tuning. | Switching when the trees win |
 | D-45 | Several nights are ordered by clear hours times that night's score, added up over the chosen nights. | How targets are chosen |
+| D-46 | A mask can be traced with the phone, edited by dragging or typing points, and corrected with Hit the trees. A trace finds the skyline in the camera's picture where it can, and takes taps where it can't. Its directions come from the phone's compass, corrected on the device for magnetic declination, and a trace is complete without anything more. Checking north on the moon or a bright star is optional, at the end of the trace or later. | Correcting or replacing a mask |
 
 ### Open questions
 
