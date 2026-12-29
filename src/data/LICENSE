@@ -1,7 +1,7 @@
 Target data licenses
 
 The data files in this folder are not covered by the MIT license at the root of
-the repository. They have two different licenses, one to each file.
+the repository. They have three different licenses, one to each file.
 
 
 targets.json, the target list
@@ -35,3 +35,15 @@ data from the Wisconsin H-Alpha Mapper (WHAM), and is under the same license:
 https://www.simg.de/nebulae3/dr0_2/
 Changed: the brightness of the bright part of each target was taken, above the
 sky around it, and scaled from 0 to 1.
+
+
+brightStars.js, the bright stars
+
+The names, positions and magnitudes in it are from the IAU Catalog of Star
+Names, version of 2022-04-04, by the International Astronomical Union's Working
+Group on Star Names, under the Creative Commons Attribution 4.0 International
+license (CC BY 4.0):
+https://www.pas.rochester.edu/~emamajek/WGSN/IAU-CSN.txt
+https://creativecommons.org/licenses/by/4.0/
+Changed: 21 stars were chosen, and positions rounded to 0.001 degrees. The rows
+they came from are in ../core/fixtures/iau-star-names.txt, unchanged.

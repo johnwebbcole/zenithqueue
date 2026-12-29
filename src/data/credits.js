@@ -9,7 +9,7 @@
 /**
  * @typedef {object} Credit
  * @property {string} id
- * @property {'pictures' | 'targets' | 'forecast' | 'software'} group
+ * @property {'pictures' | 'targets' | 'stars' | 'forecast' | 'software'} group
  * @property {string} name
  * @property {string} gives  what the app has from it
  * @property {string[]} credit  the credit lines, in the source's words where it gives them
@@ -199,6 +199,20 @@ export const CREDITS = [
     'Sizes of open clusters.',
   ),
   catalog('snr', 'VII/297', 'A Catalogue of Galactic Supernova Remnants', 'Green D.A., Cavendish Laboratory, Cambridge (2025)', 'Positions and sizes of supernova remnants.'),
+  {
+    id: 'iau-star-names',
+    group: 'stars',
+    name: 'IAU Catalog of Star Names',
+    gives: 'Names, positions and brightness of 21 bright stars. Changed: stars were chosen, and positions rounded.',
+    credit: ['International Astronomical Union (IAU), Working Group on Star Names. IAU Catalog of Star Names, version of April 4, 2022.'],
+    links: [link('The catalog', 'https://www.pas.rochester.edu/~emamajek/WGSN/IAU-CSN.txt')],
+    licenses: [
+      link('CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/'),
+      link('The IAU’s terms', 'https://web.archive.org/web/20241217180424/https://www.iau.org/copyright/'),
+    ],
+    note: 'The catalog says it is under a Creative Commons Attribution license. The IAU’s page giving the version was unavailable that day, and was read in an Internet Archive copy of December 17, 2024.',
+    checked: '2026-12-29',
+  },
   {
     id: 'open-meteo',
     group: 'forecast',

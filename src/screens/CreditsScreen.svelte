@@ -7,6 +7,7 @@
   const groups = [
     { id: 'pictures', title: 'Preview pictures' },
     { id: 'targets', title: 'Target list' },
+    { id: 'stars', title: 'Bright stars' },
     { id: 'forecast', title: 'Cloud forecast' },
     { id: 'software', title: 'Software' },
   ]
