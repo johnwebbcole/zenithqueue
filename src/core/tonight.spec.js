@@ -3,7 +3,7 @@ import { FILTERS, RIGS } from '../data/gear.js'
 import { TARGETS } from '../data/targets.js'
 import { moonAllows, moonAt, moonFrom } from './moon.js'
 import { altAz, clearWindows, nightOf, trackTarget } from './sky.js'
-import { MARGIN_DEG, MIN_WINDOW_MINUTES, clearTargets, clockTime, targetNight, tonightAt } from './tonight.js'
+import { MARGIN_DEG, MIN_WINDOW_MINUTES, clearTargets, clockTime, targetNight, tonightAt, addDays, eveningName, isDate } from './tonight.js'
 
 // City-center coordinates, as published.
 const huntsville = { name: 'Huntsville', lat: 34.7304, lon: -86.5861, elevM: 190, tz: 'America/Chicago' }
@@ -217,4 +217,48 @@ test('a target that has reached its goal loses the points for an unfinished proj
   expect(score(9.9)).toBe(10)
   expect(score(10)).toBe(0)
   expect(list({ night })[0]?.score.parts.project).toBe(10)
+})
+
+describe('dates of evenings', () => {
+  test.each([
+    ['2027-01-08', 1, '2027-01-09'],
+    ['2027-01-08', -1, '2027-01-07'],
+    ['2027-01-31', 1, '2027-02-01'],
+    ['2027-03-01', -1, '2027-02-28'],
+    ['2026-12-31', 1, '2027-01-01'],
+    ['2027-01-01', -1, '2026-12-31'],
+    ['2028-02-28', 1, '2028-02-29'],
+    ['2028-03-01', -1, '2028-02-29'],
+    // The clocks in the United States change early on March 14 and November 7, 2027.
+    ['2027-03-13', 1, '2027-03-14'],
+    ['2027-03-14', 1, '2027-03-15'],
+    ['2027-11-06', 1, '2027-11-07'],
+    ['2027-11-07', 1, '2027-11-08'],
+  ])('%s and %i day is %s', (date, days, expected) => {
+    expect(addDays(date, days)).toBe(expected)
+  })
+
+  test.each([
+    ['2027-01-08', true],
+    ['2028-02-29', true],
+    ['2027-02-29', false],
+    ['2027-04-31', false],
+    ['2027-00-10', false],
+    ['2027-1-8', false],
+    ['2027-01-08T00:00', false],
+    ['', false],
+    ['tonight', false],
+    // A date field reports these while its year is being typed.
+    ['0002-03-15', false],
+    ['0202-03-15', false],
+    ['1900-01-01', true],
+    ['2199-12-31', true],
+    ['2200-01-01', false],
+  ])('%j is a date: %j', (text, expected) => {
+    expect(isDate(text)).toBe(expected)
+  })
+
+  test('names an evening whatever the time zone of the device', () => {
+    expect(eveningName('2027-01-08')).toBe('Jan 8, 2027')
+  })
 })

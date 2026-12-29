@@ -55,7 +55,7 @@ test('targets', async ({ page }) => {
 })
 
 test('target-detail', async ({ page }) => {
-  // Taller, so the captions sit below the chart without any scrolling.
+  // Taller, so the captions sit below the chart.
   await page.setViewportSize({ width: 390, height: 720 })
   await page.clock.setFixedTime(new Date('2027-01-08T16:00:00-06:00'))
   await page.addInitScript(setUp, JSON.stringify(settings))
@@ -71,6 +71,8 @@ test('target-detail', async ({ page }) => {
     await expect(chart).toBeVisible()
     // Clear of the chart, and high enough that the caption covers none of it.
     await page.mouse.move(370, 90, { steps: 4 })
+    await caption(page, 'Change the scope or night here')
+    await chart.evaluate((drawing) => drawing.scrollIntoView())
     await caption(page, 'Green is the trees in its direction')
     await caption(page, 'Thick orange is clear, until it meets the trees')
   })

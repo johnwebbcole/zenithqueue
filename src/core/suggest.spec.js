@@ -170,3 +170,11 @@ describe('a nearly finished target (D-23)', () => {
     expect(needs('Leo Triplet', 2)).toContain('and the Leo Triplet needs 2 more hours.')
   })
 })
+
+test('names the date for any night but tonight', () => {
+  const long = /** @type {import('./gear.js').Rig} */ (RIGS[0])
+  const plans = [{ rig: long, value: 7, moonlessValue: 7, targets: 2 }]
+  const suggestion = /** @type {import('./suggest.js').Suggestion} */ (suggestRig(plans, 'average'))
+  expect(suggestionLine(suggestion, plans)).toBe(`${long.name} tonight: two targets.`)
+  expect(suggestionLine(suggestion, plans, '2027-01-08')).toBe(`${long.name} on Jan 8, 2027: two targets.`)
+})

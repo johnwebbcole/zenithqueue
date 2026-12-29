@@ -15,6 +15,8 @@ import {
   withGuess,
 } from './core/settings.js'
 import { NO_FILTERS } from './core/gallery.js'
+import { writtenView } from './core/route.js'
+import { isDate, tonightAt } from './core/tonight.js'
 import { allowancesFrom, measureOverhead } from './core/overhead.js'
 import { loadProgress, progressByTarget, saveProgress } from './core/progress.js'
 
@@ -23,10 +25,13 @@ export const settings = $state(loadSettings(localStorage))
 
 /**
  * The scope and evening being looked at, kept while moving between screens. A null date means
- * tonight, and a null scope the one chosen for that night. Not saved: a reload starts from these.
- * @type {{ rigId: string | null, date: string | null }}
+ * tonight, and a null scope the one chosen for that night. Not saved: the address holds them.
+ * @type {import('./core/route.js').View}
  */
 export const plan = $state({ rigId: null, date: null })
+
+/** The time, moved on by the app so that "tonight" turns over at noon while it is open. */
+export const clock = $state({ now: new Date() })
 
 /**
  * What the gallery of targets is narrowed by. Kept for the visit, like the date.
@@ -81,8 +86,60 @@ export function setGear({ rigs, filters }) {
  *   for that night, else the first
  */
 export function rigFor(date) {
-  const id = plan.rigId ?? choiceFor(nights.choices, date).rigId
-  return gearNow.rigs.find((rig) => rig.id === id) ?? gearNow.rigs[0]
+  // The scope looked at may have been deleted since.
+  return gearNow.rigs.find((rig) => rig.id === plan.rigId) ?? ownRig(date)
+}
+
+/** @returns {import('./core/gear.js').Rig | undefined} the one chosen for that night, else the first */
+function ownRig(/** @type {string} */ date) {
+  const { rigId } = choiceFor(nights.choices, date)
+  return gearNow.rigs.find((rig) => rig.id === rigId) ?? gearNow.rigs[0]
+}
+
+const tonightNow = $derived(settings.site ? tonightAt(clock.now, settings.site) : '')
+
+/** @returns {string} the evening's date of tonight at the site, or '' with no site */
+export const tonight = () => tonightNow
+
+/** @returns {string} the evening being looked at. '' with no site, or an emptied date field. */
+export const shownDate = () => plan.date ?? tonightNow
+
+/**
+ * @param {string} date  the evening to look at
+ * @returns {void}
+ */
+export function setDate(date) {
+  // While a year is typed the field reports ones such as 0002, which the sky can't be worked out for.
+  if (date && !isDate(date)) return
+  // Picking tonight means tonight, which moves on at noon.
+  plan.date = date === tonightNow ? null : date
+}
+
+/**
+ * Look through a scope without choosing it for the night (D-3).
+ * @param {string} rigId
+ * @returns {void}
+ */
+export function lookAt(rigId) {
+  plan.rigId = rigId === ownRig(shownDate())?.id ? null : rigId
+}
+
+/** @returns {string[]} the scopes an address may name */
+export const rigIds = () => gearNow.rigs.map(({ id }) => id)
+
+/** @returns {import('./core/route.js').View} what the address should say is being looked at */
+export function viewToWrite() {
+  return writtenView(plan, { tonight: tonightNow, ownRigId: ownRig(shownDate())?.id, rigIds: rigIds() })
+}
+
+/**
+ * Look at what an address names.
+ * @param {import('./core/route.js').View} view
+ * @returns {void}
+ */
+export function show({ date, rigId }) {
+  plan.date = date === tonightNow ? null : date
+  plan.rigId = rigId
 }
 
 // An effect also runs once at the start. Skip that run, so opening the app never overwrites
