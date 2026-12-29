@@ -1,6 +1,6 @@
 # Horizon and gear
 
-The **Horizon** screen holds your site, which is where you observe from, and your tree lines, also called masks: how high the trees reach in every direction from your imaging spot. You can import one or [draw it yourself](#edit-or-draw-a-tree-line). It is also where you describe your [scopes, cameras and filters](#scopes-and-filters), imports the hours you have collected, and backs up your settings.
+The **Horizon** screen holds your site, which is where you observe from, and your tree lines, also called masks: how high the trees reach in every direction from your imaging spot. You can import one, [trace it with your phone](#trace-a-tree-line-with-your-phone) or [draw it yourself](#edit-or-draw-a-tree-line). It is also where you describe your [scopes, cameras and filters](#scopes-and-filters), imports the hours you have collected, and backs up your settings.
 
 ## Set your site
 
@@ -103,6 +103,51 @@ To correct a mask, choose **Edit** under its chart. With no mask yet, choose **S
 **Undo** takes back the last change. **Save** keeps the tree line, and **Cancel** drops every change. Leaving the screen drops them too. A new mask is named "Tree line", and you can [rename](#keep-several-masks) it.
 
 A mask with more than 72 points, such as one with a point at every degree, has too many to drag. The editor shows fewer, within 0.5° of the original, and says how many. If you save a change, the mask keeps only those. If you change nothing, **Save** leaves the mask as it was.
+
+## Trace a tree line with your phone
+
+![On a phone, "Trace with this phone" opens a camera view with a crosshair. The picture is a drawn stand-in, not a real yard. "Mark" is tapped at 13 treetops round the circle as a small chart fills in, then "Finish" saves the tree line and shows its chart.](media/trace.gif)
+
+With no horizon file, stand at your telescope and point your phone at the treetops. You mark each one, and the phone gives its direction and height.
+
+**It works in daylight.** You don't need the moon or a star. Heights come from the phone's tilt and directions from its compass, which the app corrects from magnetic to true north for your site.
+
+You need a phone or tablet with a camera and motion sensors, the app open at its `https` address, and a [saved site](#set-your-site). A laptop doesn't show the button. Tracing hasn't been tried on a real phone yet, only in a browser with a made-up yard, so compare the result with what you see.
+
+1. Open **Horizon** and choose **Trace with this phone**, then **Start**. Allow the motion sensors and the camera if the browser asks. The picture is only shown to you. It is never saved or sent.
+2. If it says **Hold the phone flat and still, screen up, for 2 seconds**, do that, away from metal. When it says **North found. Raise the phone**, hold the phone up.
+3. Put the crosshair on a treetop and choose **Mark**, or tap the picture. The line under the picture reads out where you are pointing, such as "Direction 143° (southeast), 32° high". Direction is in degrees clockwise from true north, and height in degrees above the horizon.
+4. Turn all the way round, marking wherever the skyline changes, low places too. Mark the true tops: plans already keep targets 2° above them. **Undo last** takes one back. Marking a direction again replaces the mark within 1° of it.
+5. From 3 marks on, choose **Finish**. If more than 30° has no mark, it says where, such as "Nothing between 80° and 190°". **Keep marking** goes back, and **Finish anyway** runs the line straight across.
+6. If the moon or a bright star is well placed, you can [check north](#check-north-if-you-like) on it. **Skip** saves the trace as it is, and by day there is often nothing to answer here.
+
+For example, in a made-up yard in Chicago with 13 marks, the trace is saved as "Traced tree line", or "Traced tree line 2" if you have one, and put in use. A line under the buttons says "Traced with 13 points, and ready to use. North is from the compass." You can [rename](#keep-several-masks) it, or choose [Edit](#edit-or-draw-a-tree-line) to change its points.
+
+**Never point the camera at the sun.** "Keep the sun out of the picture" appears when the crosshair is within 15° of it. Trace that part when the sun has moved.
+
+**After dark**, the camera may not show the treetops. Whether it does isn't known yet. Dusk suits best if you also want to check north on a star.
+
+**Cancel** drops the trace, after asking if there are marks. Leaving the screen drops it too, without asking. If you only switch to another app, the camera stops, and your marks are still there when you come back.
+
+### What "North from the compass" means
+
+This line under a mask's chart says how its directions were found. The mask is complete, and plans use it like any other. A phone's compass can be several degrees off near metal, such as a car, a fence or the telescope's mount, so step away from them if you can.
+
+### Check north, if you like
+
+At the end of a trace, the app lists what is up and clear of your trees, such as "Moon: southeast, 35° high". Choose one, center it in the crosshair and choose **Mark**. The app says how far that turns the whole line, such as "Turned 4° clockwise and raised 0.6° to match the moon." **Save** keeps it, and **Mark it again** has another try. If it asks "Is it the right star?", the line would move a long way, so make sure you pointed at the one you chose.
+
+### If the trace won't start
+
+| The message says | What to do |
+| --- | --- |
+| Set your site first | Fill in **Site** at the top of the screen and choose **Save**. |
+| Tracing needs a secure page | Open the app at its `https` address. |
+| The motion sensors, or the camera, were not allowed | Allow them for this site in the browser's settings, then choose **Try again**. |
+| The motion sensors are sending nothing | The same. If that doesn't help, try another browser. |
+| This device doesn't say which way it faces | It has no compass the browser can use. Try another phone. |
+
+Without a trace, you can still [import a mask](#import-your-tree-line) or [draw one](#edit-or-draw-a-tree-line).
 
 ## If the file won't import
 

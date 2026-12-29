@@ -184,6 +184,14 @@ test('a tree line raised by Hit the trees survives backup and restore', () => {
   expect(fromBackup(toBackup(corrected, now)).settings).toEqual(corrected)
 })
 
+test('a trace whose north is from the compass still says so after a restore', () => {
+  const traced = { ...settings, horizons: [{ ...mask, compassNorth: /** @type {const} */ (true) }], horizonId: mask.id }
+  expect(fromBackup(toBackup(traced, now)).settings).toEqual(traced)
+  expect(fromBackup(toBackup(settings, now)).settings?.horizons[0]).not.toHaveProperty('compassNorth')
+  const odd = { ...settings, horizons: [{ ...mask, compassNorth: 'yes' }], horizonId: mask.id }
+  expect(fromBackup(file({ settings: odd })).error).toMatch(/damaged/)
+})
+
 const gear = gearOf(toSettings(null))
 const { filters: _, ...scope } = /** @type {import('./gear.js').Rig} */ (gear.rigs[0])
 const filter = /** @type {import('./gear.js').Filter} */ (gear.filters[1])

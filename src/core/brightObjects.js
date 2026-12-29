@@ -49,6 +49,18 @@ export const sunAim = (site, date) => sunAt(site, date, 'normal')
 const starsShow = (site, date) => sunAt(site, date).alt < -STAR_SUN_ALT
 
 /**
+ * @param {string} id  as `brightObjects` gives it
+ * @param {Site} site
+ * @param {Date} date
+ * @returns {BrightObject | null} where it is then, wherever that is. Null for an id there isn't.
+ */
+export function brightObjectAt(id, site, date) {
+  if (id === 'moon') return { id, name: 'Moon', kind: 'moon', ...altAz(moonAt(site, date), site, date) }
+  const star = BRIGHT_STARS.find((each) => each.id === id)
+  return star ? { id, name: star.name, kind: 'star', ...altAz(star, site, date) } : null
+}
+
+/**
  * What a trace's north can be checked on now (D-46): the moon, then stars by brightness.
  * @param {Site} site
  * @param {Date} date
