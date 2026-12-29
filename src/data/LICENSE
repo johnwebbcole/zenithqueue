@@ -1,7 +1,7 @@
 Target data licenses
 
 The data files in this folder are not covered by the MIT license at the root of
-the repository. They have three different licenses, one to each file.
+the repository. Each has its own terms.
 
 
 targets.json, the target list
@@ -47,3 +47,13 @@ https://www.pas.rochester.edu/~emamajek/WGSN/IAU-CSN.txt
 https://creativecommons.org/licenses/by/4.0/
 Changed: 21 stars were chosen, and positions rounded to 0.001 degrees. The rows
 they came from are in ../core/fixtures/iau-star-names.txt, unchanged.
+
+
+wmm.js, the World Magnetic Model
+
+The coefficients in it are those of the World Magnetic Model 2025, by the NOAA
+NCEI Geomagnetic Modeling Team and the British Geological Survey, unchanged:
+https://doi.org/10.25921/aqfd-sd83
+They are U.S. Government material, not subject to copyright protection. Its page
+says the information may be used freely:
+https://www.ncei.noaa.gov/products/world-magnetic-model
