@@ -1,8 +1,9 @@
 /**
  * `npm run publish:web`: put the app at https://zenithqueue.jwc.dev. It builds origin/main in a
  * temporary checkout, never the working folder, adds this machine's preview pack, searches the
- * result for personal data, and force-pushes it to gh-pages as one commit with no history.
- * `--dry-run` does everything but the push.
+ * result for personal data, and force-pushes it to gh-pages as one commit with no history. Then it
+ * makes a GitHub release for that version, which needs `gh` signed in.
+ * `--dry-run` does everything but the push and the release, and shows the release's notes.
  */
 import { execFileSync, spawn } from 'node:child_process'
 import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
@@ -10,9 +11,12 @@ import { tmpdir } from 'node:os'
 import { basename, dirname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { PERSONAL } from './offline-plugin.mjs'
+import { planRelease, releaseNotes } from './release.mjs'
 import { SIGNALS, differingSignals } from './signals.mjs'
 
 const DOMAIN = 'zenithqueue.jwc.dev'
+/** Where the releases go. `gh` is told, so it never picks another. */
+const REPOSITORY = 'johnwebbcole/zenithqueue'
 /** The only ref this script ever pushes to. */
 const TARGET = 'refs/heads/gh-pages'
 const PACK = 'tools/previews/pack'
@@ -374,18 +378,19 @@ function npm(cwd, env, ...args) {
 /**
  * Run `npm` steps at once in the checkout, and report each.
  * @param {string} cwd
- * @param {[name: string, args: string[]][]} steps
+ * @param {[name: string, args: string[], extra?: Record<string, string>][]} steps  `extra` is set
+ *   for that step alone
  * @returns {Promise<void>}
  * @throws {Error} if any fails, after showing what it said
  */
 async function steps(cwd, steps) {
   // What `npm run` sets would point the checkout's npm and build back at the working folder.
   const env = Object.fromEntries(
-    Object.entries(process.env).filter(([name]) => !/^(npm_package_|npm_lifecycle_|npm_config_local_prefix$|INIT_CWD$|NODE_ENV$|VITE_)/.test(name)),
+    Object.entries(process.env).filter(([name]) => !/^(npm_package_|npm_lifecycle_|npm_config_local_prefix$|INIT_CWD$|NODE_ENV$|VITE_|ZENITHQUEUE_)/.test(name)),
   )
   const done = await Promise.all(
-    steps.map(async ([name, args]) => {
-      const outcome = await npm(cwd, env, ...args)
+    steps.map(async ([name, args, extra]) => {
+      const outcome = await npm(cwd, { ...env, ...extra }, ...args)
       console.log(`publish: ${name} ${outcome.passed ? 'passed' : 'failed'}`)
       return { name, ...outcome }
     }),
@@ -396,8 +401,100 @@ async function steps(cwd, steps) {
 }
 
 /**
+ * @param {string} cwd
+ * @param {string[]} args  gh's, never through a shell
+ * @returns {string} what it printed
+ * @throws {Error} with the first line of what it said, since the rest can name the account
+ */
+function gh(cwd, args) {
+  const env = { ...process.env, GH_REPO: REPOSITORY, GH_PROMPT_DISABLED: '1' }
+  try {
+    return execFileSync('gh', args, { cwd, env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim()
+  } catch (error) {
+    const { code, stderr, message } = /** @type {Error & { code?: string, stderr?: string }} */ (error)
+    if (code === 'ENOENT') throw new Error('gh, GitHub’s command line tool, isn’t installed')
+    throw new Error(stderr?.trim().split('\n')[0] || message)
+  }
+}
+
+/**
+ * What the release for a commit will be, from GitHub's own tags and releases. Local tags aren't
+ * read or written: they can be missing or stale.
  * @param {string} root  the working folder
- * @param {boolean} dryRun  do everything but the push
+ * @param {string} source  the commit to publish
+ * @returns {import('./release.mjs').Plan & { notes: string }} `notes` is empty for a commit that
+ *   has its release
+ * @throws {Error} if `gh` can't make a release, or the last one isn't part of `source`
+ */
+function prepareRelease(root, source) {
+  /** @param {string[]} args */
+  const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: ['inherit', 'pipe', 'pipe'] }).trim()
+  if (gh(root, ['api', 'repos/{owner}/{repo}', '--jq', '.permissions.push']) !== 'true') {
+    throw new Error(`gh is signed in, but can’t write to ${REPOSITORY}, so it couldn’t make the release`)
+  }
+  const list = gh(root, ['release', 'list', '--exclude-drafts', '--limit', '1000', '--json', 'tagName'])
+  const released = /** @type {{ tagName: string }[]} */ (JSON.parse(list)).map(({ tagName }) => tagName)
+  // An annotated tag is listed twice, and the line ending ^{} names its commit.
+  const commits = new Map(
+    git('ls-remote', '--tags', 'origin')
+      .split('\n')
+      .filter(Boolean)
+      .map((line) => {
+        const [commit = '', ref = ''] = line.split('\t')
+        return [ref.replace(/^refs\/tags\/|\^\{\}$/g, ''), commit]
+      }),
+  )
+  const tags = Array.from(commits, ([name, commit]) => ({ name, commit }))
+  const { version: packageVersion } = JSON.parse(git('show', `${source}:package.json`))
+  const plan = planRelease({ packageVersion, source, tags, released })
+  if (plan.released) return { ...plan, notes: '' }
+
+  const { previous } = plan
+  if (previous) {
+    try {
+      git('merge-base', '--is-ancestor', previous.commit, source)
+    } catch {
+      throw new Error(
+        `The last release, ${previous.name}, isn’t part of the commit to publish, so what changed since can’t be listed. ` +
+          'Publish a main that holds it, or remove that release and its tag.',
+      )
+    }
+  }
+  const subjects =
+    previous &&
+    git('log', '--first-parent', '--no-show-signature', '--format=%s', `${previous.commit}..${source}`)
+      .split('\n')
+      .filter(Boolean)
+  const context = { commit: source, url: `https://${DOMAIN}`, readme: `https://github.com/${REPOSITORY}#readme` }
+  return { ...plan, notes: releaseNotes(subjects, context) }
+}
+
+/**
+ * Make the release for a commit that is live. `gh` creates the tag, so none is pushed from here.
+ * @param {string} root  the working folder
+ * @param {string} source
+ * @param {string} tag
+ * @param {string} notes
+ * @param {string} temporary  a folder for the notes' file
+ * @returns {string} the release's address
+ * @throws {Error} saying that the app is published, and how to make the release
+ */
+function createRelease(root, source, tag, notes, temporary) {
+  const file = join(temporary, 'notes.md')
+  writeFileSync(file, notes)
+  try {
+    return gh(root, ['release', 'create', tag, '--target', source, '--title', tag, '--notes-file', file])
+  } catch (error) {
+    throw new Error(
+      `The app is published, but the release ${tag} isn’t: ${/** @type {Error} */ (error).message}\n` +
+        'Run npm run publish:web again to create it.',
+    )
+  }
+}
+
+/**
+ * @param {string} root  the working folder
+ * @param {boolean} dryRun  do everything but the push and the release
  * @returns {Promise<void>}
  */
 async function publish(root, dryRun) {
@@ -421,7 +518,11 @@ async function publish(root, dryRun) {
   if (!secrets.places.length) console.log('publish: no private site on this machine, so no search for its coordinates')
   if (!secrets.trees.length) console.log('publish: no private tree line on this machine, so no search for its points')
 
-  console.log(`publish: building origin/main, ${git(root, 'log', '-1', '--format=%h %s', source)}`)
+  const release = prepareRelease(root, source)
+  const tag = `v${release.version}`
+  const address = `https://github.com/${REPOSITORY}/releases/tag/${tag}`
+
+  console.log(`publish: building origin/main as ${tag}, ${git(root, 'log', '-1', '--format=%h %s', source)}`)
 
   const temporary = mkdtempSync(join(tmpdir(), 'zenithqueue-publish-'))
   const clean = () => rmSync(temporary, { recursive: true, force: true, maxRetries: 5 })
@@ -451,7 +552,7 @@ async function publish(root, dryRun) {
     await steps(checkout, [
       ['types', ['run', 'typecheck']],
       ['unit tests', ['run', 'test:unit']],
-      ['build', ['run', 'build']],
+      ['build', ['run', 'build'], { ZENITHQUEUE_VERSION: release.version }],
     ])
     const dist = join(checkout, 'dist')
     for (const name of ['index.html', 'sw.js', 'previews/pack.json']) {
@@ -469,9 +570,19 @@ async function publish(root, dryRun) {
     const commit = commitAndPush({ dist, remote, author, source, push: !dryRun })
     if (dryRun) {
       console.log(`publish: dry run, nothing pushed. ${source} is ready for https://${DOMAIN}`)
+      console.log(
+        release.released
+          ? `publish: ${tag} already has a release for this commit, so there would be no new one`
+          : `publish: the release ${tag} would say:\n\n${release.notes}`,
+      )
     } else {
       console.log(`publish: published ${source} to https://${DOMAIN}, as ${commit} on gh-pages`)
       console.log('publish: GitHub takes a minute or so to serve it')
+      console.log(
+        release.released
+          ? `publish: ${tag} already has a release for this commit, so no new one: ${address}`
+          : `publish: released ${tag}: ${createRelease(root, source, tag, release.notes, temporary)}`,
+      )
     }
   } finally {
     clean()
