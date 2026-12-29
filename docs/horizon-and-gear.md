@@ -126,28 +126,62 @@ The file is a `.hzn` horizon file: one `direction,altitude` pair per line, both 
 
 ## Trace a tree line with your phone
 
-![On a phone, "Trace with this phone" opens a camera view with a crosshair. The picture is a drawn stand-in, not a real yard. "Mark" is tapped at 13 treetops round the circle as a small chart fills in, then "Finish" saves the tree line and shows its chart.](media/trace.gif)
+![On a phone, "Trace with this phone" opens a camera view of a drawn yard, not a real one. The phone tilts up and down, then turns all the way round while an orange line follows the treetops and a small chart fills in. "Finish" saves the tree line and shows its chart. Sped up.](media/trace.gif)
 
-With no horizon file, stand at your telescope and point your phone at the treetops. You mark each one, and the phone gives its direction and height.
+With no horizon file, stand at your telescope, hold your phone up and turn slowly on the spot. The app looks for where the sky stops in the camera's picture and draws the tree line as you go.
 
-**It works in daylight.** You don't need the moon or a star. Heights come from the phone's tilt and directions from its compass, which the app corrects from magnetic to true north for your site.
+**It works in daylight**, clear or cloudy. You don't need the moon or a star. Heights come from the phone's tilt and directions from its compass, which the app corrects from magnetic to true north for your site.
 
-You need a phone or tablet with a camera and motion sensors, the app open at its `https` address, and a [saved site](#set-your-site). A laptop doesn't show the button. Tracing hasn't been tried on a real phone yet, only in a browser with a made-up yard, so compare the result with what you see.
+You need a phone or tablet with a camera and motion sensors, the app open at its `https` address, and a [saved site](#set-your-site). A laptop doesn't show the button. **Tracing hasn't been tried on a real phone yet**, only in a browser with a made-up yard, so check the line it draws and compare the result with what you see.
 
-1. Open **Horizon** and choose **Trace with this phone**, then **Start**. Allow the motion sensors and the camera if the browser asks. The picture is only shown to you. It is never saved or sent.
+1. Open **Horizon** and choose **Trace with this phone**, then **Start**. Allow the motion sensors and the camera if the browser asks. The picture is measured on the phone and dropped. It is never saved or sent.
 2. If it says **Hold the phone flat and still, screen up, for 2 seconds**, do that, away from metal. When it says **North found. Raise the phone**, hold the phone up.
-3. Put the crosshair on a treetop and choose **Mark**, or tap the picture. The line under the picture reads out where you are pointing, such as "Direction 143° (southeast), 32° high". Direction is in degrees clockwise from true north, and height in degrees above the horizon.
-4. Turn all the way round, marking wherever the skyline changes, low places too. Mark the true tops: plans already keep targets 2° above them. **Undo last** takes one back. Marking a direction again replaces the mark within 1° of it.
-5. From 3 marks on, choose **Finish**. If more than 30° has no mark, it says where, such as "Nothing between 80° and 190°". **Keep marking** goes back, and **Finish anyway** runs the line straight across.
-6. If the moon or a bright star is well placed, you can [check north](#check-north-if-you-like) on it. **Skip** saves the trace as it is, and by day there is often nothing to answer here.
+3. Point at a clear edge between sky and trees, and tilt the phone slowly up and down until the bar is full. This measures how wide your camera sees. If it takes more than 20 seconds, the app offers **Try again** and **Mark by hand**.
+4. Turn slowly, all the way round, keeping the skyline near the middle line. A full turn takes at least 40 seconds. "Slow down" means it has stopped adding to the line until you do.
+5. Watch the line on the picture. **Solid** is what will be saved. **White dashes** are what it sees but hasn't kept yet. In the chart below, hatching marks the directions still missing. To fill or redo a stretch, turn back over it.
+6. Choose **Finish**. If more than 10° is missing, it says where, such as "Nothing between 80° and 190°". **Keep going** goes back, and **Finish anyway** runs the line straight across.
+7. If the moon or a bright star is well placed, you can [check north](#check-north-if-you-like) on it. **Skip** saves the trace as it is, and by day there is often nothing to answer here.
 
-For example, in a made-up yard in Chicago with 13 marks, the trace is saved as "Traced tree line", or "Traced tree line 2" if you have one, and put in use. A line under the buttons says "Traced with 13 points, and ready to use. North is from the compass." You can [rename](#keep-several-masks) it, or choose [Edit](#edit-or-draw-a-tree-line) to change its points.
+For example, a full turn in a made-up yard in Chicago is saved as "Traced tree line", or "Traced tree line 2" if you have one, and put in use. A line under the buttons says "Traced 360° of the skyline automatically, and ready to use. North is from the compass." You can [rename](#keep-several-masks) it, or choose [Edit](#edit-or-draw-a-tree-line) to correct its points.
 
-**Never point the camera at the sun.** "Keep the sun out of the picture" appears when the crosshair is within 15° of it. Trace that part when the sun has moved.
+**Never point the camera at the sun.** "Keep the sun out of the picture" appears when the crosshair is within 15° of it, or when glare spoils the picture. Trace that part when the sun has moved.
 
-**After dark**, the camera may not show the treetops. Whether it does isn't known yet. Dusk suits best if you also want to check north on a star.
+### If the line is wrong
 
-**Cancel** drops the trace, after asking if there are marks. Leaving the screen drops it too, without asking. If you only switch to another app, the camera stops, and your marks are still there when you come back.
+The app can draw a confident line in the wrong place, mostly along a wall or roof nearly the color of the sky. Thin branches, glare and broken cloud can mislead it too, or leave a gap. To put a stretch right:
+
+1. Choose **Pause**. The app stops adding to the line.
+2. Put the crosshair on the true skyline at one end of the stretch and choose **Mark**, or tap the picture.
+3. Mark it again at each corner, and at the other end. Marks up to 30° apart replace everything between them. For example, 3 marks along a roof from 100° to 130° give it a straight top.
+4. Choose **Resume** and go on turning. Marks stay, even if you sweep over them again. **Undo last** takes one back.
+
+A mark made without pausing replaces only what is within 1° of it.
+
+It does best with an even sky, the sun behind you, and the skyline near the middle line.
+
+### Mark by hand
+
+Mark the treetops yourself where the app can't see them, such as after dark. When the picture is too dark, it says so and changes to this by itself. You can also choose **Mark by hand** while it measures the picture.
+
+1. Put the crosshair on a treetop and choose **Mark**, or tap the picture. The line under the picture reads out where you are pointing, such as "Direction 143° (southeast), 32° high". Direction is in degrees clockwise from true north, and height in degrees above the horizon.
+2. Turn all the way round, marking wherever the skyline changes, low places too. Mark the true tops: plans already keep targets 2° above them. Marking a direction again replaces the mark within 1° of it.
+3. From 3 marks on, choose **Finish**. It lists any stretch over 30° with no mark.
+
+**Sweep** lets the app look for the skyline again, and keeps your marks.
+
+Whether the camera shows treetops after dark isn't known yet. Dusk suits best if you also want to check north on a star.
+
+### How close it gets
+
+In tests with a drawn yard, the saved line was within 1° of the true one all the way round, and about a quarter of a degree out on average. A real phone adds its own errors:
+
+- **The compass** can be several degrees off, which turns the whole line.
+- **The picture may lag** behind the motion sensors. A tenth of a second, at 8° a second, moved the line about 1° in the direction you turn. Turning more slowly makes this smaller.
+- **The far edges of the picture** are measured less exactly, so keep the skyline near the middle line.
+
+### Leaving a trace
+
+**Cancel** drops the trace, after asking if there is anything to lose. Leaving the screen drops it too, without asking. If you only switch to another app, the camera stops, and what you have so far is still there when you come back.
 
 ### What "North from the compass" means
 

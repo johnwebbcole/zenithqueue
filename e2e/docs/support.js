@@ -81,19 +81,24 @@ export async function examplePreviews(page) {
 
 /**
  * Record `steps` as docs/media/<name>.gif. Open the first screen before calling this, so the movie
- * doesn't start on a blank page. The recording is the size of the page.
+ * doesn't start on a blank page. The recording is the size of the page, or that times `scale`, for one
+ * with too much movement to stay under the limit.
  * @param {Page} page
  * @param {string} name
  * @param {() => Promise<void>} steps
+ * @param {number} [scale]
  * @returns {Promise<void>}
  */
-export async function record(page, name, steps) {
+export async function record(page, name, steps, scale = 1) {
   const size = page.viewportSize()
   if (!size) throw new Error('The page has no fixed size to record')
+  // Video needs even sides.
+  const even = (/** @type {number} */ side) => 2 * Math.round((side * scale) / 2)
+  const smaller = { width: even(size.width), height: even(size.height) }
   mkdirSync(MOVIES_DIR, { recursive: true })
   await drawPointer(page)
   await page.mouse.move(size.width * 0.6, size.height * 0.6)
-  await page.screencast.start({ path: join(MOVIES_DIR, `${name}.webm`), size })
+  await page.screencast.start({ path: join(MOVIES_DIR, `${name}.webm`), size: smaller })
   await page.waitForTimeout(600)
   await steps()
   await page.waitForTimeout(600)

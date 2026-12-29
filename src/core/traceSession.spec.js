@@ -1,19 +1,31 @@
 import { describe, expect, test } from 'vitest'
 import { brightObjectAt, brightObjects, sunAim } from './brightObjects.js'
 import { declination } from './declination.js'
-import { wrap360 } from './trace.js'
+import { drawFrame, flat, leaves } from './fixtures/madeUpFrames.js'
+import { treeAltitude } from './horizon.js'
+import { findSkyline } from './skyline.js'
+import { pixelAim } from './sweep.js'
+import { rotationMatrix, turnBetween, turnMatrix, wrap360 } from './trace.js'
 import {
+  MEASURE_MS,
   beginTrace,
   canFinish,
   describeDirection,
   describeGap,
   describeShift,
+  describeSweep,
   describeTraced,
+  goesRound,
+  howMade,
+  measureProgress,
+  missingParts,
   mustRaise,
   nearSun,
   traceBlocker,
+  traceGaps,
   traceStep,
   tracedPoints,
+  wantsFrames,
 } from './traceSession.js'
 
 /** @typedef {import('./traceSession.js').TraceSession} TraceSession */
@@ -52,7 +64,7 @@ class Drive {
     return this
   }
 }
-const tracing = (/** @type {number} */ deg = 0) => new Drive(chicago, deg).send({ type: 'start' })
+const tracing = (/** @type {number} */ deg = 0) => new Drive(chicago, deg).send({ type: 'start' }).send({ type: 'by-hand' })
 /** @type {[number, number][]} */
 const ROUND = Array.from({ length: 18 }, (_, i) => [i * 20, 10])
 const near = (/** @type {number} */ n) => expect.closeTo(n, 6)
@@ -127,7 +139,7 @@ describe('marking', () => {
     expect(drive.now.step).toBe('gaps')
     expect(describeGap({ from: 50, to: 10 })).toBe('Nothing between 50° and 10°, going through north.')
     expect(describeGap({ from: 80, to: 190 })).toBe('Nothing between 80° and 190°.')
-    expect(drive.send({ type: 'keep-marking' }).now.step).toBe('mark')
+    expect(drive.send({ type: 'keep-going' }).now.step).toBe('mark')
     drive.send({ type: 'finish', date: DAY }).send({ type: 'finish-anyway', date: DAY })
     expect(drive.now.step).toBe('done')
   })
@@ -144,13 +156,13 @@ describe('the compass correction', () => {
   test('the site’s own is used, once, where it is large', () => {
     const { deg } = declination(seattle, DAY)
     expect(deg).toBeGreaterThan(14)
-    const drive = new Drive(seattle).send({ type: 'start' }).mark([350, 10], [100, 10], [200, 10])
+    const drive = new Drive(seattle).send({ type: 'start' }).send({ type: 'by-hand' }).mark([350, 10], [100, 10], [200, 10])
     expect(tracedPoints(drive.now).map(({ az }) => az)).toEqual([near(350 + deg - 360), near(100 + deg), near(200 + deg)])
   })
   test('the sun warning compares with the true direction', () => {
     const { deg } = declination(seattle, DAY)
     const sun = sunAim(seattle, DAY)
-    const drive = new Drive(seattle).send({ type: 'start' }).aim(wrap360(sun.az - deg), sun.alt)
+    const drive = new Drive(seattle).send({ type: 'start' }).send({ type: 'by-hand' }).aim(wrap360(sun.az - deg), sun.alt)
     const at = drive.now.recent.at(-1) ?? null
     expect(at?.heading).toBeCloseTo(sun.az, 6)
     expect(nearSun(sun, at)).toBe(true)
@@ -264,7 +276,296 @@ describe('wording', () => {
 
 test('an event that belongs to another step does nothing', () => {
   const { now } = new Drive()
-  for (const type of /** @type {const} */ (['mark', 'undo', 'keep-marking', 'back', 'retry', 'accept', 'skip'])) {
+  for (const type of /** @type {const} */ (['mark', 'undo', 'keep-going', 'back', 'retry', 'accept', 'skip'])) {
     expect(traceStep(now, { type }), type).toBe(now)
   }
+})
+
+describe('sweeping', () => {
+  const RAD = Math.PI / 180
+  const [WIDTH, HEIGHT] = [48, 160]
+  /** For a frame that sees 60° from top to bottom. */
+  const FOCAL = HEIGHT / 2 / Math.tan(30 * RAD)
+  const trees = (/** @type {number} */ az) => 22 + 6 * Math.sin(2 * az * RAD) + 3 * Math.cos(5 * az * RAD)
+
+  /** A phone upright in the hand, with a camera on a made-up yard. Directions here are true. */
+  class Camera extends Drive {
+    heading = 0
+    height = 15
+    /** @type {(az: number) => number} */
+    yard = trees
+    /** @type {'dark' | 'glare' | null} */
+    why = null
+    drawn = false
+    /** @param {import('./sky.js').Site} [site] @param {number} [deg] */
+    constructor(site, deg) {
+      super(site, deg)
+      this.send({ type: 'start' })
+    }
+    /** The sensors measure from magnetic north. */
+    read() {
+      const matrix = rotationMatrix(this.now.declination - this.heading, 90 + this.height, 0)
+      const heading = wrap360(this.heading - this.now.declination)
+      this.send({ type: 'aim', aim: { t: this.t, heading, height: this.height, matrix, north: 'known' } })
+    }
+    look() {
+      const matrix = rotationMatrix(-this.heading, 90 + this.height, 0)
+      const isGround = (/** @type {number} */ x, /** @type {number} */ y) => {
+        const aim = pixelAim(matrix, FOCAL, x, y, WIDTH, HEIGHT)
+        return aim.height < this.yard(aim.heading ?? 0)
+      }
+      if (this.why) return { rows: new Array(WIDTH).fill(null), sure: 0, why: this.why }
+      if (this.drawn) {
+        const ground = { inside: isGround, paint: leaves([18, 32, 14], [52, 84, 38]) }
+        return findSkyline(drawFrame({ width: WIDTH, height: HEIGHT, sky: flat([120, 165, 220]), things: [ground], noise: 3, seed: this.t }))
+      }
+      const rows = Array.from({ length: WIDTH }, (_, x) => {
+        let [low, high] = [0, HEIGHT]
+        while (high - low > 0.01) {
+          const y = (low + high) / 2
+          if (isGround(x + 0.5, y)) high = y
+          else low = y
+        }
+        return high < 0.02 ? 0 : low > HEIGHT - 0.02 ? HEIGHT : high
+      })
+      return { rows, sure: 1, why: null }
+    }
+    /** Move there, with a reading every 50 ms and a frame every 200. @param {number} heading @param {number} height @param {number} ms */
+    move(heading, height, ms) {
+      const [h0, e0] = [this.heading, this.height]
+      const steps = Math.round(ms / 50)
+      for (let i = 1; i <= steps; i++) {
+        this.t += 50
+        this.heading = h0 + ((heading - h0) * i) / steps
+        this.height = e0 + ((height - e0) * i) / steps
+        this.read()
+        if (i % 4 === 0) this.frame()
+      }
+      return this
+    }
+    frame() {
+      return this.send({ type: 'frame', frame: { t: this.t, width: WIDTH, height: HEIGHT, angle: 0, skyline: this.look() } })
+    }
+    measure() {
+      return this.move(this.heading, 15, 500).move(this.heading, 26, 3000)
+    }
+    /** Turn at 8° a second. @param {number} to @param {number} [rate] */
+    turn(to, rate = 8) {
+      return this.move(to, this.height, (Math.abs(to - this.heading) / rate) * 1000)
+    }
+  }
+  const sweeping = (/** @type {number} */ from = 0, deg = 0) => {
+    const camera = new Camera(chicago, deg)
+    camera.heading = from
+    return camera.measure()
+  }
+  const degrees = (/** @type {TraceSession} */ session) =>
+    session.found.flatMap((samples, az) => (samples.length ? [az] : []))
+
+  describe('measuring the picture', () => {
+    test('comes first once north is found, and a tilt of 10° ends it with the right field of view', () => {
+      const camera = new Camera().move(0, 15, 500)
+      expect(camera.now.step).toBe('measure')
+      expect(describeSweep(camera.now)).toMatch(/Tilt the phone slowly/)
+      camera.move(0, 19, 1200)
+      expect(measureProgress(camera.now)).toBeCloseTo(0.5, 1)
+      camera.move(0, 25, 1800)
+      expect(camera.now.step).toBe('sweep')
+      expect(Math.abs((camera.now.focal ?? 0) / FOCAL - 1)).toBeLessThan(0.01)
+    })
+    test('a tilt of 3° doesn’t end it, and after 20 seconds it offers a way on', () => {
+      const camera = new Camera()
+      for (let i = 0; i < 6; i++) camera.move(0, 16.5, 1500).move(0, 13.5, 1500)
+      expect(camera.now).toMatchObject({ step: 'measure', stuck: false })
+      camera.move(0, 15, MEASURE_MS - 18_000 + 400)
+      expect(camera.now).toMatchObject({ step: 'measure', stuck: true })
+      expect(wantsFrames(camera.now)).toBe(false)
+      expect(traceStep(camera.now, { type: 'by-hand' }).step).toBe('mark')
+      camera.send({ type: 'measure-again' })
+      expect(camera.now).toMatchObject({ step: 'measure', stuck: false, tilts: [] })
+      expect(camera.move(0, 26, 3000).now.step).toBe('sweep')
+    })
+    test('a skyline that doesn’t move as the phone tilts measures nothing', () => {
+      const camera = new Camera()
+      camera.look = () => ({ rows: new Array(WIDTH).fill(60), sure: 1, why: null })
+      camera.move(0, 30, 3000)
+      expect(camera.now).toMatchObject({ step: 'measure', trouble: 'unsteady' })
+    })
+    test('frames count for nothing while the phone lies flat, where the lens is covered', () => {
+      const camera = new Camera()
+      camera.height = -88
+      camera.why = 'dark'
+      camera.move(0, -88, 3000)
+      expect(camera.now).toMatchObject({ step: 'measure', measuringSince: null, darks: 0 })
+      expect(mustRaise(camera.now)).toBe(true)
+    })
+  })
+
+  test.each([
+    { deg: 0, drawn: false },
+    { deg: -4, drawn: false },
+    { deg: 14.8, drawn: true },
+  ])('a turn all the way round gives the yard’s line, with a declination of $deg° (drawn: $drawn)', ({ deg, drawn }) => {
+    const camera = sweeping(0, deg)
+    camera.drawn = drawn
+    camera.turn(362)
+    expect(traceGaps(camera.now)).toEqual([])
+    expect(missingParts(camera.now)).toEqual([])
+    expect(describeSweep(camera.now, goesRound(camera.now))).toMatch(/all the way round/)
+    camera.send({ type: 'finish', date: DAY })
+    const { result } = camera.now
+    expect(result?.made).toEqual({ swept: 360, byHand: 0 })
+    expect(result?.points.length).toBeLessThan(120)
+    for (let az = 0; az < 360; az++) {
+      expect(Math.abs(treeAltitude(result?.points ?? [], az) - trees(az)), `at ${az}°`).toBeLessThan(1)
+    }
+    expect(describeTraced(/** @type {import('./traceSession.js').Traced} */ (result))).toMatch(
+      /^Traced 360° of the skyline automatically, and ready to use\./,
+    )
+  })
+
+  test('the matrix is turned to true north by the same amount as the heading', () => {
+    const camera = new Camera(seattle).move(70, 20, 500)
+    const { matrix } = camera.now.recent.at(-1) ?? {}
+    expect(declination(seattle, DAY).deg).toBeGreaterThan(14)
+    const expected = turnMatrix(rotationMatrix(0, 110, 0), 70)
+    matrix?.forEach((v, i) => expect(v).toBeCloseTo(expected[i] ?? NaN, 6))
+  })
+
+  test('frames taken turning at 25° a second add nothing, and it says to slow down', () => {
+    const camera = sweeping()
+    const { found } = camera.now
+    camera.turn(100, 25)
+    // The first may come before the turn has shown.
+    expect(degrees(camera.now).filter((az) => az > 20 && az < 340)).toEqual([])
+    expect(found).toHaveLength(360)
+    expect(describeSweep(camera.now)).toBe('Slow down.')
+    expect(degrees(camera.turn(120).now)).toContain(118)
+  })
+
+  test('a frame with no reading near it is not used', () => {
+    const camera = sweeping()
+    const { found } = camera.now
+    camera.t += 700
+    expect(camera.frame().now.found).toBe(found)
+    camera.send({ type: 'aim', aim: null })
+    expect(camera.frame().now).toMatchObject({ step: 'find-north', resume: 'sweep' })
+  })
+
+  test('a line drawn from bare rows goes with its frame, and one from directions stays', () => {
+    const camera = new Camera().move(0, 15, 800)
+    expect(camera.now.look).toMatchObject({ aims: null })
+    expect(camera.move(0, 25, 400).now).toMatchObject({ step: 'measure', trouble: 'fast', look: null })
+    const later = sweeping()
+    later.why = 'glare'
+    expect(later.move(1, 26, 400).now.look?.aims).toHaveLength(WIDTH)
+  })
+
+  test('glare adds nothing and says why', () => {
+    const camera = sweeping()
+    const { found } = camera.now
+    camera.why = 'glare'
+    expect(camera.turn(20).now.found).toBe(found)
+    expect(describeSweep(camera.now)).toBe('Keep the sun out of the picture.')
+  })
+
+  test('two dark frames change nothing, and three go to marking by hand, with a way back', () => {
+    const camera = sweeping().turn(40)
+    const { found } = camera.now
+    camera.why = 'dark'
+    camera.move(41, 26, 400)
+    expect(camera.now).toMatchObject({ step: 'sweep', darks: 2 })
+    camera.move(41, 26, 200)
+    expect(camera.now.step).toBe('mark')
+    expect(camera.now.found).toBe(found)
+    expect(camera.now.notice).toBe('Too dark to find the skyline. Mark the treetops yourself.')
+    expect(camera.send({ type: 'by-sweep' }).now.step).toBe('sweep')
+  })
+
+  test('says which way to tilt when the skyline is out of the picture', () => {
+    const camera = sweeping()
+    expect(describeSweep(camera.move(0, 70, 5000).now)).toMatch(/Tilt down/)
+    expect(describeSweep(camera.move(0, -30, 11_000).now)).toMatch(/Tilt up/)
+  })
+
+  test('a mark at 120° takes the place of what was found from 119° to 121°, and nothing else', () => {
+    const camera = sweeping(100).turn(140)
+    const before = howMade(camera.now).swept
+    camera.turn(120).move(120, 40, 2000).move(120, 40, 400)
+    const swept = howMade(camera.now).swept
+    expect(swept).toBe(before)
+    camera.send({ type: 'mark' })
+    expect(howMade(camera.now)).toEqual({ swept: swept - 3, byHand: 1 })
+    const points = tracedPoints(camera.now)
+    expect(treeAltitude(points, 120)).toBeCloseTo(40, 6)
+    for (const az of [118, 122]) expect(Math.abs(treeAltitude(points, az) - trees(az))).toBeLessThan(1)
+    // Sweeping over it again leaves the mark in place.
+    camera.move(120, 26, 2000).turn(110).turn(130)
+    expect(treeAltitude(tracedPoints(camera.now), 120)).toBeCloseTo(40, 6)
+    expect(howMade(camera.send({ type: 'undo' }).now).swept).toBeGreaterThanOrEqual(swept)
+  })
+
+  test('two marks made while it runs leave what was found between them', () => {
+    const camera = sweeping(100).turn(140).turn(110).move(110, 26, 400).send({ type: 'mark' })
+    camera.turn(125).move(125, 26, 400).send({ type: 'mark' })
+    expect(howMade(camera.now).swept).toBeGreaterThan(30)
+    expect(unmarked(camera.now, 117)).toBe(true)
+  })
+  const unmarked = (/** @type {TraceSession} */ session, /** @type {number} */ az) =>
+    Math.abs(treeAltitude(tracedPoints(session), az) - trees(az)) < 1
+
+  test('Pause adds nothing until Resume, and marks made in it draw over the whole stretch', () => {
+    const camera = sweeping(100).turn(140).send({ type: 'pause' })
+    const { found } = camera.now
+    expect(wantsFrames(camera.now)).toBe(false)
+    camera.turn(150).turn(130)
+    expect(camera.now.found).toBe(found)
+    for (const [heading, height] of [[130, 50], [115, 50]]) {
+      camera.turn(heading ?? 0).move(heading ?? 0, height ?? 0, 3000).move(heading ?? 0, height ?? 0, 400).send({ type: 'mark' })
+    }
+    for (const az of [116, 120, 125, 129]) expect(treeAltitude(tracedPoints(camera.now), az)).toBeCloseTo(50, 6)
+    expect(unmarked(camera.now, 113)).toBe(true)
+    camera.send({ type: 'resume' }).move(115, 26, 3000).turn(150)
+    expect(camera.now.found).not.toBe(found)
+    expect(treeAltitude(tracedPoints(camera.now), 122)).toBeCloseTo(50, 6)
+    camera.send({ type: 'finish', date: DAY }).send({ type: 'finish-anyway', date: DAY })
+    expect(describeTraced(/** @type {import('./traceSession.js').Traced} */ (camera.now.result))).toMatch(/automatically, 2 points by hand,/)
+  })
+
+  test('a pause outlasts leaving the app', () => {
+    const camera = sweeping().send({ type: 'pause' }).send({ type: 'aim', aim: null })
+    expect(camera.now.step).toBe('find-north')
+    expect(camera.move(5, 26, 1000).now).toMatchObject({ step: 'sweep', paused: true, focal: expect.any(Number) })
+  })
+
+  test('small gaps all round don’t pass for a whole turn', () => {
+    const camera = sweeping().turn(362)
+    const found = camera.now.found.map((samples, az) => (az % 8 < 5 ? samples : []))
+    const session = { ...camera.now, found }
+    expect(traceGaps(session)).toEqual([])
+    expect(goesRound(session)).toBe('partly')
+    expect(describeSweep(session, goesRound(session))).toMatch(/hatched parts/)
+    expect(goesRound(sweeping().turn(90).now)).toBe('')
+  })
+
+  test('finishing half way round names the other half, and Keep going goes on sweeping', () => {
+    const camera = sweeping().turn(180).send({ type: 'finish', date: DAY })
+    expect(camera.now.step).toBe('gaps')
+    const [gap, ...others] = traceGaps(camera.now)
+    expect(others).toEqual([])
+    expect(Math.abs(turnBetween(gap?.from ?? 0, 185))).toBeLessThan(3)
+    expect(Math.abs(turnBetween(gap?.to ?? 0, 355))).toBeLessThan(3)
+    expect(camera.send({ type: 'keep-going' }).now.step).toBe('sweep')
+  })
+
+  test('a level skyline has no gaps, though the line it saves has few points', () => {
+    const camera = new Camera()
+    camera.yard = () => 20
+    camera.measure().turn(362)
+    expect(traceGaps(camera.now)).toEqual([])
+    expect(canFinish(camera.now)).toBe(true)
+    camera.send({ type: 'finish', date: DAY })
+    expect(camera.now.step).toBe('done')
+    expect(camera.now.result?.points.length).toBeLessThan(5)
+  })
 })

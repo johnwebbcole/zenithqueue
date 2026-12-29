@@ -10,7 +10,9 @@ const flat = (/** @type {{ body: string }} */ { body }) => body.replace(/<!--.*?
 
 test('starts by saying what happens, with the camera still off', () => {
   const html = flat(render(HorizonTrace, { props: { site, hasMask: false, onsave: noop, oncancel: noop } }))
-  expect(html).toContain('needs no moon or stars')
+  expect(html).toContain('clear or cloudy, and needs no moon or stars')
+  // Before anything can go wrong, how to put it right.
+  expect(html).toContain('choose Pause and mark over it')
   expect(html).toContain('never saved or sent')
   expect(html).toMatch(/>Start<\/button>/)
   expect(html).not.toContain('<video')
@@ -27,6 +29,17 @@ test('reads out where the phone points', () => {
 
 test('Mark is off until there is a picture to mark on', () => {
   expect(aim({ direction: { heading: 143, height: 32 } })).toMatch(/<button[^>]* disabled[^>]*>Mark<\/button>/)
+})
+
+test('Mark is gone while there is nothing to mark yet', () => {
+  expect(aim({ hideMark: true })).not.toContain('Mark</button>')
+})
+
+test('the strip says how much is still missing, and hatches it, past north too', () => {
+  const props = { points: [{ az: 100, alt: 20 }, { az: 200, alt: 20 }], heading: null, missing: [{ from: 350, to: 20 }] }
+  const html = flat(render(TraceStrip, { props }))
+  expect(html).toContain('with 30° still missing')
+  expect(html.match(/fill="url\(#[^"]*blank\)"/g)).toHaveLength(2)
 })
 
 test('the strip draws no trees until there is a mark', () => {

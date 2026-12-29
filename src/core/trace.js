@@ -129,6 +129,16 @@ export function turnMatrix(m, deg) {
 }
 
 /**
+ * @param {Matrix} a
+ * @param {Matrix} b
+ * @returns {number} the angle between two ways of holding the phone, in degrees: any turn, tilt or roll
+ */
+export function angleBetween(a, b) {
+  const trace = a.reduce((sum, v, i) => sum + v * (b[i] ?? 0), 0)
+  return Math.acos(Math.min(1, Math.max(-1, (trace - 1) / 2))) / RAD
+}
+
+/**
  * @param {number} east
  * @param {number} north
  * @returns {number | null} null when too little of the direction is level to give a heading

@@ -62,6 +62,17 @@ export function traceSupport(win = window) {
 }
 
 /**
+ * How far the screen is turned from the way the sensors measure. `window.orientation` is asked first:
+ * it is the older of the two, every phone has it, and the emulated iPhone gets the other one wrong.
+ * @param {{ screen?: { orientation?: { angle: number } }, orientation?: number }} [win]
+ * @returns {number} 0, 90, 180 or 270, as `screen.orientation.angle` should be
+ */
+export function screenAngle(win = window) {
+  // It says -90 for 270.
+  return ((win.orientation ?? win.screen?.orientation?.angle ?? 0) + 360) % 360
+}
+
+/**
  * Ask to read the motion sensors. Call it straight from a tap, before any `await`: iOS refuses it
  * once the tap is used up.
  * @param {Pick<TraceWindow, 'DeviceOrientationEvent'>} [win]

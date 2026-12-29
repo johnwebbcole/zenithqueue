@@ -5,12 +5,18 @@ import { findSkyline } from './skyline.js'
 import {
   FOCAL_MAX_SPREAD,
   FOCAL_MIN_RANGE,
+  MAX_SAMPLES,
+  addSamples,
   fitFocal,
   frameMatrix,
+  nothingFound,
   pixelAim,
+  pixelOf,
   skylineSamples,
   sweepLine,
   sweepToPoints,
+  unjoinedGaps,
+  unmarkedLine,
 } from './sweep.js'
 import { cameraDirection, cameraRoll, rotationMatrix, turnBetween } from './trace.js'
 
@@ -34,14 +40,6 @@ function held(/** @type {number} */ heading, /** @type {number} */ height, roll 
     m3 * c - m4 * s, m4 * c + m3 * s, m5,
     m6 * c - m7 * s, m7 * c + m6 * s, m8,
   ]
-}
-
-/** Where a direction falls in the frame. The reverse of `pixelAim`, written on its own. */
-function pixelOf(/** @type {Matrix} */ m, /** @type {number} */ az, /** @type {number} */ alt) {
-  const ray = [Math.cos(alt * RAD) * Math.sin(az * RAD), Math.cos(alt * RAD) * Math.cos(az * RAD), Math.sin(alt * RAD)]
-  const along = (/** @type {number} */ c) => ray.reduce((sum, v, i) => sum + v * (m[3 * i + c] ?? 0), 0)
-  const ahead = -along(2)
-  return { x: WIDTH / 2 + (FOCAL * along(0)) / ahead, y: HEIGHT / 2 - (FOCAL * along(1)) / ahead }
 }
 
 function nearAngle(/** @type {number | null | undefined} */ actual, /** @type {number} */ expected, within = 1e-6) {
@@ -73,7 +71,10 @@ describe('pixelAim', () => {
   test('a rolled phone gives the same direction for the same place', () => {
     const matrix = held(200, 15, 10)
     expect(cameraRoll(matrix)).toBeCloseTo(10, 6)
-    const { x, y } = pixelOf(matrix, 207, 26)
+    const { x, y } = pixelOf(matrix, FOCAL, { az: 207, alt: 26 }, WIDTH, HEIGHT) ?? { x: 0, y: 0 }
+    // To the right of the middle and above it, by hand: 7° and 11° away, less the roll.
+    expect(x).toBeGreaterThan(WIDTH / 2)
+    expect(y).toBeLessThan(HEIGHT / 2 - FOCAL * Math.tan(8 * RAD))
     const aim = pixelAim(matrix, FOCAL, x, y, WIDTH, HEIGHT)
     nearAngle(aim.heading, 207, 0.01)
     expect(aim.height).toBeCloseTo(26, 2)
@@ -81,6 +82,19 @@ describe('pixelAim', () => {
 
   test('straight up has no heading', () => {
     expect(pixelAim(held(90, 60), FOCAL, WIDTH / 2, 0, WIDTH, HEIGHT).heading).toBeNull()
+  })
+})
+
+describe('pixelOf', () => {
+  test('puts a direction where the angles say, and gives back what pixelAim read', () => {
+    expect(pixelOf(held(90, 0), FOCAL, { az: 90, alt: 30 }, WIDTH, HEIGHT)).toEqual({ x: expect.closeTo(WIDTH / 2, 6), y: expect.closeTo(0, 6) })
+    expect(pixelOf(held(350, 0), FOCAL, { az: 10, alt: 0 }, WIDTH, HEIGHT)?.x).toBeCloseTo(WIDTH / 2 + FOCAL * Math.tan(20 * RAD), 6)
+    const matrix = held(355, 20, 7)
+    const { heading: az, height: alt } = pixelAim(matrix, FOCAL, 100, 30, WIDTH, HEIGHT)
+    expect(pixelOf(matrix, FOCAL, { az: az ?? 0, alt }, WIDTH, HEIGHT)).toEqual({ x: expect.closeTo(100, 6), y: expect.closeTo(30, 6) })
+  })
+  test('nothing behind the camera is in the picture', () => {
+    expect(pixelOf(held(90, 0), FOCAL, { az: 270, alt: 0 }, WIDTH, HEIGHT)).toBeNull()
   })
 })
 
@@ -197,6 +211,45 @@ describe('sweepToPoints', () => {
     const level = Array.from({ length: 360 }, (_, az) => at(az, 15, 15, 15)).flat()
     expect(sweepLine(level)).toHaveLength(360)
     expect(sweepToPoints(level).length).toBeLessThan(5)
+  })
+})
+
+describe('keeping samples', () => {
+  const level = (/** @type {number} */ alt) => Array.from({ length: 360 }, (_, az) => [0, 0, 0].map(() => ({ az, alt }))).flat()
+
+  test('never holds more than so many for a degree, and the newest win', () => {
+    let found = nothingFound()
+    for (let i = 0; i < 40; i++) found = addSamples(found, level(10))
+    for (let i = 0; i < 20; i++) found = addSamples(found, level(25))
+    expect(Math.max(...found.map((samples) => samples.length))).toBe(MAX_SAMPLES)
+    expect(unmarkedLine(found, [])).toEqual(Array.from({ length: 360 }, (_, az) => ({ az, alt: 25 })))
+  })
+  test('leaves what it was given alone, and puts 359.7° at north', () => {
+    const before = nothingFound()
+    const after = addSamples(before, [{ az: 359.7, alt: 5 }])
+    expect(before[0]).toEqual([])
+    expect(after[0]).toEqual([{ az: 359.7, alt: 5 }])
+  })
+
+  const all = addSamples(nothingFound(), level(10))
+  const gone = (/** @type {import('./sweep.js').Mark[]} */ marks) => {
+    const left = new Set(unmarkedLine(all, marks).map(({ az }) => az))
+    return Array.from({ length: 360 }, (_, az) => az).filter((az) => !left.has(az))
+  }
+  const mark = (/** @type {number} */ az, /** @type {number} */ run) => ({ az, alt: 30, t: 0, run })
+  test('a mark takes the place of what was found within 1°', () => {
+    expect(gone([mark(120, 1)])).toEqual([119, 120, 121])
+    expect(gone([mark(120, 1), mark(130, 2)])).toEqual([119, 120, 121, 129, 130, 131])
+  })
+  test('two marks of one run take the place of all between them, either way round and past north', () => {
+    expect(gone([mark(120, 1), mark(126, 1)])).toEqual([119, 120, 121, 122, 123, 124, 125, 126, 127])
+    expect(gone([mark(2, 1), mark(357, 1)])).toEqual([0, 1, 2, 3, 356, 357, 358, 359])
+    expect(gone([mark(100, 1), mark(140, 1)])).toEqual([99, 100, 101, 139, 140, 141])
+  })
+  test('a gap inside a run of marks is meant', () => {
+    const marks = [mark(350, 1), mark(10, 1)]
+    expect(unjoinedGaps([{ from: 350, to: 10 }, { from: 10, to: 40 }], marks)).toEqual([{ from: 10, to: 40 }])
+    expect(unjoinedGaps([{ from: 350, to: 350 }], marks)).toHaveLength(1)
   })
 })
 

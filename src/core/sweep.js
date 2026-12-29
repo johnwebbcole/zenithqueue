@@ -13,10 +13,12 @@
  * - Thin branches. Where the line runs through them is a choice, `SOLID_SHARE` in skyline.js.
  */
 import { simplify } from './horizon.js'
-import { clampAlt, directionOf, wrap360 } from './trace.js'
+import { MERGE_DEG, clampAlt, directionOf, turnBetween, wrap360 } from './trace.js'
 
 /** @typedef {import('./horizon.js').HorizonPoint} HorizonPoint */
 /** @typedef {import('./trace.js').Matrix} Matrix */
+/** Samples by the whole degree they are nearest, 0 to 359. @typedef {(readonly HorizonPoint[])[]} Found */
+/** Marks with the same `run` were made one after another, with nothing found in between. @typedef {import('./trace.js').Tap & { run: number }} Mark */
 /** @typedef {{ height: number, row: number }} TiltSample  the camera's height above the horizon in degrees, and the skyline's row in the middle column */
 
 /** The least tilt, in degrees, that measures the field of view. */
@@ -25,6 +27,10 @@ export const FOCAL_MIN_RANGE = 8
 export const FOCAL_MAX_SPREAD = 0.5
 /** The fewest samples that make a point. */
 export const MIN_SAMPLES = 3
+/** The most samples kept for one degree. The oldest go first, so sweeping over a stretch again corrects it. */
+export const MAX_SAMPLES = 48
+/** Two marks of one run, up to this many degrees apart, stand for everything between them. */
+export const JOIN_DEG = 30
 /** How far thinning the line may move it, in degrees. */
 const LINE_TOLERANCE = 0.25
 /** Fields of view looked for down the frame, in degrees: from a long lens to the widest. */
@@ -69,6 +75,28 @@ export function pixelAim(matrix, focal, x, y, width, height) {
     m3 * right + m4 * up - m5 * focal,
     m6 * right + m7 * up - m8 * focal,
   )
+}
+
+/**
+ * Where a direction falls in a frame. The reverse of `pixelAim`.
+ * @param {Matrix} matrix  the frame's, from `frameMatrix`
+ * @param {number} focal  in pixels of this frame
+ * @param {HorizonPoint} direction  from the matrix's north
+ * @param {number} width
+ * @param {number} height
+ * @returns {{ x: number, y: number } | null} it can be outside the frame. Null for one more than 80°
+ *   from where the camera looks.
+ */
+export function pixelOf(matrix, focal, { az, alt }, width, height) {
+  const level = Math.cos(alt * RAD)
+  const [east, north, up] = [level * Math.sin(az * RAD), level * Math.cos(az * RAD), Math.sin(alt * RAD)]
+  const [m0, m1, m2, m3, m4, m5, m6, m7, m8] = matrix
+  const ahead = -(m2 * east + m5 * north + m8 * up)
+  if (ahead < Math.cos(80 * RAD)) return null
+  return {
+    x: width / 2 + (focal * (m0 * east + m3 * north + m6 * up)) / ahead,
+    y: height / 2 - (focal * (m1 * east + m4 * north + m7 * up)) / ahead,
+  }
 }
 
 /**
@@ -119,6 +147,23 @@ export function skylineSamples(rows, matrix, focal, { width, height }, { halfWid
   })
 }
 
+/** @returns {Found} */
+export const nothingFound = () => Array.from({ length: 360 }, () => [])
+
+/**
+ * @param {Found} found
+ * @param {HorizonPoint[]} samples
+ * @returns {Found} a copy with these added, never holding more than `MAX_SAMPLES` for a degree
+ */
+export function addSamples(found, samples) {
+  const next = [...found]
+  for (const sample of samples) {
+    const degree = wrap360(Math.round(sample.az))
+    next[degree] = [...(next[degree] ?? []), sample].slice(-MAX_SAMPLES)
+  }
+  return next
+}
+
 /**
  * One point for each whole degree of direction with enough samples, at their median height, so that
  * the odd wrong frame changes nothing.
@@ -131,7 +176,9 @@ export function sweepLine(samples) {
   const byDegree = new Map()
   for (const { az, alt } of samples) {
     const degree = wrap360(Math.round(az))
-    byDegree.set(degree, [...(byDegree.get(degree) ?? []), alt])
+    const alts = byDegree.get(degree)
+    if (alts) alts.push(alt)
+    else byDegree.set(degree, [alt])
   }
   return [...byDegree]
     .filter(([, alts]) => alts.length >= MIN_SAMPLES)
@@ -148,4 +195,53 @@ export function sweepLine(samples) {
  * @returns {HorizonPoint[]} a tree line at the true height, with no margin (D-13), and no more points
  *   than it needs
  */
-export const sweepToPoints = (samples) => simplify(sweepLine(samples), LINE_TOLERANCE)
+export const sweepToPoints = (samples) => thinLine(sweepLine(samples))
+
+/**
+ * The stretches that marks stand for, from one to the next in a run.
+ * @param {Mark[]} marks  in the order they were made
+ * @returns {{ from: number, span: number }[]} clockwise
+ */
+function joined(marks) {
+  return marks.flatMap((mark, i) => {
+    const last = marks[i - 1]
+    if (last?.run !== mark.run) return []
+    const turn = turnBetween(mark.az, last.az)
+    return Math.abs(turn) > JOIN_DEG ? [] : [{ from: turn > 0 ? last.az : mark.az, span: Math.abs(turn) }]
+  })
+}
+
+/**
+ * What a sweep found, with marks in place of it: within `MERGE_DEG` of each, and all the way between
+ * two of a run.
+ * @param {Found} found
+ * @param {Mark[]} marks
+ * @returns {HorizonPoint[]} what is left of what the sweep found, a point for each degree
+ */
+export function unmarkedLine(found, marks) {
+  const stretches = joined(marks)
+  return sweepLine(found.flat()).filter(
+    ({ az }) =>
+      !marks.some((mark) => Math.abs(turnBetween(az, mark.az)) <= MERGE_DEG) &&
+      !stretches.some(({ from, span }) => wrap360(az - from) <= span),
+  )
+}
+
+/**
+ * Leave out the gaps that a run of marks goes straight across on purpose.
+ * @param {{ from: number, to: number }[]} gaps
+ * @param {Mark[]} marks
+ */
+export function unjoinedGaps(gaps, marks) {
+  const stretches = joined(marks)
+  return gaps.filter(({ from, to }) => {
+    const width = wrap360(to - from) || 360
+    return !stretches.some((stretch) => wrap360(from - stretch.from) + width <= stretch.span + 1e-6)
+  })
+}
+
+/**
+ * @param {HorizonPoint[]} line
+ * @returns {HorizonPoint[]} no more points than it needs
+ */
+export const thinLine = (line) => simplify(line, LINE_TOLERANCE)
