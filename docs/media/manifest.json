@@ -77,6 +77,12 @@
     "bytes": 1402016,
     "seconds": 16.75
   },
+  "shoot-this.gif": {
+    "spec": "e2e/docs/shoot-this.docs.js",
+    "specHash": "698799e219a099ecd7a885a1fb1b24134ef365292e127a3a1f5e02afe6bf0e59",
+    "bytes": 1427865,
+    "seconds": 12.33
+  },
   "switch-masks.gif": {
     "spec": "e2e/docs/horizon.docs.js",
     "specHash": "e44fc9ba480fda23ada346450f2de3e197a1bca0b08f7748b5e584c7e6e1107e",
@@ -86,8 +92,8 @@
   "target-detail.gif": {
     "spec": "e2e/docs/targets.docs.js",
     "specHash": "38f759784bf49217c3d1726a70db711f1503c9a0c87fcd7253985c69436c63a8",
-    "bytes": 1206199,
-    "seconds": 14.91
+    "bytes": 1491034,
+    "seconds": 15
   },
   "targets.gif": {
     "spec": "e2e/docs/targets.docs.js",

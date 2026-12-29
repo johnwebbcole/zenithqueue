@@ -37,6 +37,12 @@ function formatDec(degrees) {
   return `${sign}${two(d)}° ${two(m)}′ ${two(s)}″`
 }
 
+/**
+ * @param {Pick<Target, 'ra' | 'dec'>} target
+ * @returns {{ ra: string, dec: string }} its J2000 position, written as the ASIAIR writes it
+ */
+export const positionOf = ({ ra, dec }) => ({ ra: formatRa(ra), dec: formatDec(dec) })
+
 /** A comma or a line break would split the row. */
 const plainName = (/** @type {Target} */ target) =>
   target.names[0]?.replace(/[,\s]+/g, ' ').replace(/’/g, "'").trim() || target.id
@@ -49,7 +55,9 @@ const plainName = (/** @type {Target} */ target) =>
 export function toAsiairPlan(blocks, targets) {
   const rows = blocks.flatMap(({ targetId }) => {
     const target = targets.find(({ id }) => id === targetId)
-    return target ? [`${plainName(target)},${formatRa(target.ra)},${formatDec(target.dec)}`] : []
+    if (!target) return []
+    const { ra, dec } = positionOf(target)
+    return [`${plainName(target)},${ra},${dec}`]
   })
   return [HEADER, ...rows].join('\n')
 }
@@ -59,5 +67,6 @@ export function toAsiairPlan(blocks, targets) {
  * @returns {string} its position in plain words, to type by hand if pasting ever stops working
  */
 export function toCoordinates(target) {
-  return `${plainName(target)}: RA ${formatRa(target.ra)}, Dec ${formatDec(target.dec)} (J2000)`
+  const { ra, dec } = positionOf(target)
+  return `${plainName(target)}: RA ${ra}, Dec ${dec} (J2000)`
 }

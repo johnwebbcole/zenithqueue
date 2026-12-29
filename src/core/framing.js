@@ -70,3 +70,17 @@ export function suggestedAngle({ sizeArcmin: [long, short], angleDeg }, [width, 
   // At 0° a wide frame's long side lies at 90°.
   return normalizeAngle(angleDeg - (width >= height ? 90 : 0))
 }
+
+/**
+ * The camera angle to set, in words.
+ * @param {Pick<import('./target.js').Target, 'sizeArcmin' | 'angleDeg'>} target
+ * @param {[number, number]} frame  width and height in arcminutes
+ * @param {number} [saved]  the angle the person chose
+ * @returns {string | null} null when none is saved or suggested
+ */
+export function cameraAngle(target, frame, saved) {
+  if (saved !== undefined) return `${saved}°, as you set it (top of the frame, north through east)`
+  const fits = suggestedAngle(target, frame)
+  if (fits === null) return null
+  return `${Math.round(fits) % HALF_TURN}°, to fit the long side at ${target.angleDeg}°, north through east`
+}

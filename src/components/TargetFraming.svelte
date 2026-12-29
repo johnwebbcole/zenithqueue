@@ -100,8 +100,8 @@
 {/snippet}
 
 <div class="framing">
-  <section aria-labelledby="{uid}-title">
-    <h2 id="{uid}-title">Framing</h2>
+  <section aria-labelledby="framing">
+    <h2 id="framing" tabindex="-1">Framing</h2>
     <PreviewPicture
       {preview}
       {saved}

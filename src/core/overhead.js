@@ -136,3 +136,18 @@ export function allowancesFrom(measuredTimes, guesses = []) {
 export function overheadShare(gapSec, subSec) {
   return gapSec === null ? OVERHEAD : gapSec / subSec
 }
+
+/**
+ * What `shotsFor` needs, put together in one place so that every screen counts frames alike.
+ * @param {{ subSec: number, dropC: number, rig: import('./gear.js').Rig, allowances: Allowances }} options
+ * @returns {Parameters<typeof import('./frames.js').shotsFor>[1]}
+ */
+export function countOptions({ subSec, dropC, rig, allowances }) {
+  return {
+    subSec,
+    dropC,
+    rig: { refocusEveryC: rig.refocusEveryC, refocusMin: allowances.refocusMin ?? rig.refocusMin },
+    setupMin: allowances.setupMin,
+    overhead: overheadShare(allowances.gapSec, subSec),
+  }
+}

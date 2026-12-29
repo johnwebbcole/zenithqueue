@@ -4,9 +4,24 @@
   import ScopeChoice from '../components/ScopeChoice.svelte'
   import TargetDetail from '../components/TargetDetail.svelte'
   import { shownPack } from '../core/pack.js'
-  import { angleOf, maskInUse } from '../core/settings.js'
+  import { angleOf, choiceFor, maskInUse, subSecOf } from '../core/settings.js'
   import { checkOffered, previews } from '../previews.svelte.js'
-  import { collected, gear, lookAt, rigFor, setAngle, setDate, setGoal, settings, shownDate, tonight } from '../state.svelte.js'
+  import {
+    allowances,
+    choose,
+    collected,
+    gear,
+    lookAt,
+    nights,
+    progress,
+    rigFor,
+    setAngle,
+    setDate,
+    setGoal,
+    settings,
+    shownDate,
+    tonight,
+  } from '../state.svelte.js'
 
   /** @type {{ id: string, back?: { href: string, label: string } }} */
   const { id, back } = $props()
@@ -54,6 +69,12 @@
     imported={!!collected.imported}
     goal={settings.goals?.[id]}
     ongoal={(hours) => setGoal(id, hours)}
+    progress={progress()[id]}
+    subSec={subSecOf(settings)}
+    dropC={choiceFor(nights.choices, date).dropC}
+    allowances={allowances()}
+    onsubsec={(subSec) => (settings.subSec = subSec)}
+    ondrop={(dropC) => choose(date, { dropC })}
   />
 {:else}
   <h1>Target</h1>
