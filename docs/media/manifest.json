@@ -125,10 +125,16 @@
     "bytes": 1495171,
     "seconds": 14.66
   },
+  "trace-tripod.gif": {
+    "spec": "e2e/docs/trace.docs.js",
+    "specHash": "516810758b0ab7f5a488f217098bf69cc4b913252be12f6a8a71e27f28ed2df1",
+    "bytes": 1276166,
+    "seconds": 19.75
+  },
   "trace.gif": {
     "spec": "e2e/docs/trace.docs.js",
-    "specHash": "1b9a57a31abcaa378c1f5ae9d4b23f1b7831cbc4c263ae85b5947482c3581c52",
-    "bytes": 1486065,
+    "specHash": "516810758b0ab7f5a488f217098bf69cc4b913252be12f6a8a71e27f28ed2df1",
+    "bytes": 1491486,
     "seconds": 12.83
   }
 }

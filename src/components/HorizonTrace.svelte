@@ -6,10 +6,12 @@
     beginCheck,
     beginTrace,
     canFinish,
+    describeDrift,
     describeGap,
     describeSweep,
     goesRound,
     howMade,
+    isLooking,
     measureProgress,
     missingParts,
     mustRaise,
@@ -18,11 +20,14 @@
     traceStep,
     wholeLine,
   } from '../core/traceSession.js'
+  import { tripodGuide } from '../core/tripod.js'
   import { askForMotion } from '../platform/motion.js'
   import TraceAim from './TraceAim.svelte'
   import TraceNorthCheck from './TraceNorthCheck.svelte'
   import TraceStrip from './TraceStrip.svelte'
   import TraceSweep from './TraceSweep.svelte'
+  import TraceTripod from './TraceTripod.svelte'
+  import TraceTripodAsk from './TraceTripodAsk.svelte'
 
   /**
    * Tracing a tree line with the phone, over the whole screen. Given a saved `line`, only its north is
@@ -72,17 +77,25 @@
   const covered = $derived(360 - Math.round(missing.reduce((sum, { from, to }) => sum + (wrap360(to - from) || 360), 0)))
   const direction = $derived(session.recent.at(-1) ?? null)
   const sun = $derived(sunAim(site, now))
-  const looking = $derived(session.step === 'measure' || session.step === 'sweep')
+  const looking = $derived(isLooking(session))
+  const tripod = $derived(session.tripod)
+  /** Getting a tripod ready, when there is nothing to draw, take back or finish yet. */
+  const settingUp = $derived(!!tripod && (session.step === 'tilt' || (session.step === 'find-north' && session.resume === 'clamp')))
+  /** The tripod's own instructions stand in for the rest. Checking north on a star is as it is by hand. */
+  const guide = $derived(tripod ? tripodGuide(session) : null)
   const warning = $derived.by(() => {
     if (nearSun(sun, direction)) return 'Keep the sun out of the picture.'
-    return looking && (session.trouble === 'fast' || session.trouble === 'glare') ? describeSweep(session) : ''
+    return looking && !tripod && (session.trouble === 'fast' || session.trouble === 'glare') ? describeSweep(session) : ''
   })
   const checking = $derived(session.step === 'check-north' || (session.step === 'find-north' && session.resume === 'check-north'))
   const objects = $derived(checking ? brightObjects(site, now, points) : [])
   const target = $derived(objects.find(({ id }) => id === session.target))
   const listing = $derived(session.step === 'check-north' && !session.target)
   /** Something to read or answer is over the camera's picture. */
-  const sheet = $derived(asking || session.stuck || session.step === 'gaps' || listing || !!session.proposal)
+  const asksTripod = $derived(
+    session.step === 'cut-off' || (tripod?.moved ?? null) !== null || (!!tripod?.lost && session.step === 'find-north' && !checking),
+  )
+  const sheet = $derived(asking || session.stuck || session.step === 'gaps' || asksTripod || listing || !!session.proposal)
 
   const advice = $derived(
     later
@@ -90,6 +103,7 @@
       : `To go on without tracing, choose Cancel, then Import mask or ${hasMask ? 'Edit' : 'Start with an open horizon'}.`,
   )
   const message = $derived.by(() => {
+    if (guide?.title) return session.notice
     if (mustRaise(session)) return 'North found. Raise the phone.'
     if (looking) {
       const words = describeSweep(session, round)
@@ -102,12 +116,15 @@
   })
   const nameOf = (/** @type {{ kind: 'moon' | 'star', name: string }} */ { kind, name }) => (kind === 'moon' ? 'the moon' : name)
 
-  /** Motion is asked for first, straight from the tap, or an iPhone refuses it. */
-  async function start() {
+  /**
+   * Motion is asked for first, straight from the tap, or an iPhone refuses it.
+   * @param {boolean} [onTripod]
+   */
+  async function start(onTripod = false) {
     const asked = askForMotion()
     refused = ''
     const answer = await asked
-    if (answer === 'granted') send({ type: 'start' })
+    if (answer === 'granted') send({ type: 'start', tripod: onTripod })
     else if (answer === 'denied') {
       refused = 'The motion sensors were not allowed. Allow them for this site in the browser’s settings, then try again.'
     } else refused = 'This browser offers no motion sensors, which a trace needs.'
@@ -162,6 +179,7 @@
           Stand where your telescope goes, hold the phone up and turn slowly on the spot. The app finds where the sky
           stops, all the way round. It works by day, clear or cloudy, and needs no moon or stars.
         </p>
+        <p>With the phone clamped to a tripod, it first helps you level it and point it north.</p>
         <p>It draws the line it found over the picture. If a stretch is wrong, choose Pause and mark over it.</p>
         <p>The camera’s picture is measured on this device and dropped. It is never saved or sent.</p>
       {/if}
@@ -171,7 +189,15 @@
         <p role="alert" class="error">{refused}</p>
         <p class="muted">{advice}</p>
       {/if}
-      <button type="button" class="button main" onclick={start}>{refused ? 'Try again' : 'Start'}</button>
+      {#if later}
+        <button type="button" class="button main" onclick={() => start()}>{refused ? 'Try again' : 'Start'}</button>
+      {:else}
+        <p id="how-held"><strong>{refused ? 'Try again, with the phone:' : 'Start, with the phone:'}</strong></p>
+        <div class="actions" role="group" aria-labelledby="how-held">
+          <button type="button" class="button main" onclick={() => start()}>In my hand</button>
+          <button type="button" class="button" onclick={() => start(true)}>On a tripod</button>
+        </div>
+      {/if}
     </div>
   {:else}
     <div class="body">
@@ -185,17 +211,22 @@
           cover={session.step === 'find-north' ? findNorth : undefined}
           onaim={(aim) => send({ type: 'aim', aim })}
           onmark={mark}
-          hideMark={session.step === 'measure'}
+          hideMark={session.step === 'measure' || !!guide?.next || settingUp}
+          hideDirection={!!guide?.title || settingUp}
           {picture}
           beside={checking || session.step === 'find-north' ? undefined : beside}
         >
-          {#if session.step === 'measure'}
+          {#if guide?.title}
+            <TraceTripod {session} {guide} {missing} {covered} />
+          {/if}
+          {#if session.step === 'measure' || (session.step === 'tilt' && session.focal === null)}
             <progress aria-label="Tilt seen so far" value={measureProgress(session)}></progress>
-          {:else}
+          {:else if !guide?.title && !settingUp}
+            <!-- On a tripod the ring stands in for it. -->
             <TraceStrip {points} {marks} {missing} heading={direction?.heading ?? null} />
           {/if}
           <!-- A saved line has nothing to choose another of until one is chosen. -->
-          {#if (session.step !== 'measure' || points.length) && (!later || session.target)}
+          {#if (session.step !== 'measure' || points.length) && (!later || session.target) && (session.step === 'close' || !(guide?.next || settingUp))}
             <div class="row">
               {#if checking}
                 <button type="button" class="button" onclick={() => send({ type: 'back' })}>Choose another</button>
@@ -243,8 +274,11 @@
             <button type="button" class="button main" onclick={() => send({ type: 'measure-again' })}>Try again</button>
           </div>
         </div>
+      {:else if asksTripod}
+        <TraceTripodAsk {session} canFinish={canFinish(parts)} {gaps} {send} />
       {:else if session.step === 'gaps'}
         <div class="text sheet" role="group" aria-label="Stretches with nothing">
+          {#if tripod?.drift}<p>{describeDrift(tripod.drift)}</p>{/if}
           {#each gaps as gap (gap.from)}
             <p>{describeGap(gap)}</p>
           {/each}
@@ -277,9 +311,27 @@
   {#if looking}
     <TraceSweep {session} {video} resting={sheet} onframe={(frame) => send({ type: 'frame', frame })} />
   {/if}
+  {#if session.step === 'point-north' || session.step === 'close'}<div class="upright"></div>{/if}
 {/snippet}
 
 {#snippet beside()}
+  {#if guide?.next || session.step === 'tilt'}
+    {#if session.step === 'tilt' && !tripod?.toward}
+      <button type="button" class="button wide" onclick={() => send({ type: 'by-hand' })}>Mark by hand</button>
+    {:else if session.step === 'close'}
+      <button type="button" class="button beside" onclick={() => send({ type: 'keep-going' })}>Not yet</button>
+    {/if}
+    {#if guide?.next}
+      <button
+        type="button"
+        class={['button', 'wide', 'next', { main: guide.ready }]}
+        onclick={() => send(session.step === 'close' ? { type: 'close', date: new Date() } : { type: 'next' })}>{guide.next}</button
+      >
+    {/if}
+  {:else}{@render besideMark()}{/if}
+{/snippet}
+
+{#snippet besideMark()}
   {#if session.step === 'measure'}
     <button type="button" class="button wide" onclick={() => send({ type: 'by-hand' })}>Mark by hand</button>
   {:else if session.step === 'sweep'}
@@ -293,7 +345,10 @@
 
 {#snippet findNorth()}
   <div role="status">
-    {#if session.north === 'hold-flat'}
+    {#if tripod && !checking && (session.north === 'hold-flat' || tripod.relearn)}
+      <p class="large"><strong>Hold the phone flat and still, screen up</strong></p>
+      <p>For 2 seconds, before you clamp it. That is how it finds north. Keep it away from metal.</p>
+    {:else if session.north === 'hold-flat'}
       <p><strong>Hold the phone flat and still, screen up, for 2 seconds.</strong></p>
       <p>That is how it finds north. Keep it away from metal.</p>
     {:else if session.north === 'none'}
@@ -386,6 +441,23 @@
   }
   .beside {
     flex: 0 0 32%;
+  }
+  .large {
+    font-size: 1.5rem;
+    line-height: 1.25;
+  }
+  .next {
+    font-size: 1.25rem;
+    font-weight: 650;
+  }
+  /* The line that finds the same spot again at the end of a sweep on a tripod. */
+  .upright {
+    position: absolute;
+    inset: 0 auto 0 50%;
+    width: 3px;
+    margin-left: -1.5px;
+    background: var(--accent);
+    box-shadow: 0 0 0 1.5px rgb(0 0 0 / 70%);
   }
   progress {
     width: 100%;

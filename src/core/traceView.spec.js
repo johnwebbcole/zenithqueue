@@ -7,7 +7,7 @@ const [width, height, focal] = [120, 160, 140]
 const level = (/** @type {number} */ from, /** @type {number} */ to, alt = 20) =>
   Array.from({ length: to - from + 1 }, (_, i) => [0, 0, 0].map(() => ({ az: from + i, alt }))).flat()
 const parts = (/** @type {{ az: number, alt: number }[]} */ samples, /** @type {import('./sweep.js').Mark[]} */ marks = []) => ({
-  found: addSamples(nothingFound(), samples),
+  found: addSamples(nothingFound(), samples.map((sample) => ({ ...sample, t: 0 }))),
   marks,
 })
 const upright = (/** @type {number} */ heading, /** @type {number} */ up) => rotationMatrix(-heading, 90 + up, 0)

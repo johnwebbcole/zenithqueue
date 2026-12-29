@@ -134,7 +134,9 @@ With no horizon file, stand at your telescope, hold your phone up and turn slowl
 
 You need a phone or tablet with a camera and motion sensors, the app open at its `https` address, and a [saved site](#set-your-site). A laptop doesn't show the button. **Tracing hasn't been tried on a real phone yet**, only in a browser with a made-up yard, so check the line it draws and compare the result with what you see.
 
-1. Open **Horizon** and choose **Trace with this phone**, then **Start**. Allow the motion sensors and the camera if the browser asks. The picture is measured on the phone and dropped. It is never saved or sent.
+This is with the phone in your hand. With a tripod and a phone clamp, see [Trace from a tripod](#trace-from-a-tripod).
+
+1. Open **Horizon** and choose **Trace with this phone**, then **In my hand**. Allow the motion sensors and the camera if the browser asks. The picture is measured on the phone and dropped. It is never saved or sent.
 2. If it says **Hold the phone flat and still, screen up, for 2 seconds**, do that, away from metal. When it says **North found. Raise the phone**, hold the phone up.
 3. Point at a clear edge between sky and trees, and tilt the phone slowly up and down until the bar is full. This measures how wide your camera sees. If it takes more than 20 seconds, the app offers **Try again** and **Mark by hand**.
 4. Turn slowly, all the way round, keeping the skyline near the middle line. A full turn takes at least 40 seconds. "Slow down" means it has stopped adding to the line until you do.
@@ -145,6 +147,36 @@ You need a phone or tablet with a camera and motion sensors, the app open at its
 For example, a full turn in a made-up yard in Chicago is saved as "Traced tree line", or "Traced tree line 2" if you have one, and put in use. A line under the buttons says "Traced 360° of the skyline automatically, and ready to use. North is from the compass." You can [rename](#keep-several-masks) it, or choose [Edit](#edit-or-draw-a-tree-line) to correct its points.
 
 **Never point the camera at the sun.** "Keep the sun out of the picture" appears when the crosshair is within 15° of it, or when glare spoils the picture. Trace that part when the sun has moved.
+
+### Trace from a tripod
+
+![On a phone, "On a tripod" leads through a drawn yard, not a real one, one step at a time: a bubble until the phone is level, a bar that fills as the head tilts, an arrow until it points north, then a ring that fills as it turns all the way round. "On the spot" closes the turn, and the tree line's chart appears. Sped up.](media/trace-tripod.gif)
+
+On a tripod the picture is steadier and the compass can be checked against itself at the end of the turn. You need a head that turns and tilts, and a phone clamp. Clamp the phone upright or on its side; both work. **This hasn't been tried on a real phone or tripod yet**, only in a browser with a made-up yard.
+
+Open **Horizon**, choose **Trace with this phone**, then **On a tripod**. Each step says what to do in one line, with a number, a bubble, an arrow or a ring beside it.
+
+1. **Find north.** If it says **Hold the phone flat and still, screen up**, do that for 2 seconds before you clamp it. An iPhone is expected to need this, and can't do it once clamped.
+2. **Clamp the phone**, camera facing out, and choose **Clamped**. Leave the app open from here on.
+3. **Level it.** Turn the phone in its clamp until it says **Level**, which is within 1°. Turn the head a quarter turn. If the bubble moves, level the tripod's legs, not the clamp. When it says **It stays level**, choose **Next**.
+4. **Set the tilt.** Face your tallest trees, where their tops are fairly even, and stop turning. Tilt the head slowly up and down until the bar is full, about 15°. That measures how wide your camera sees. Then tilt until it says **Lock the tilt here**, lock it, and choose **Locked**.
+5. **Point north.** Follow the arrow, such as "Turn left 37°". When it says **Pointing north**, remember what the upright line is on, such as a branch or a chimney, and choose **Start sweep**.
+6. **Sweep.** Turn the head slowly to the right, all the way round, in no less than 40 seconds. The ring fills as you go.
+7. **Come back to your spot.** When it says **Stop on your spot**, put the upright line on what you remembered, even if the compass now says otherwise, and choose **On the spot**. The rest is as with the phone in your hand.
+
+For example, in a made-up yard where the compass drifted 4° over the turn, a full round is saved with "Traced 360° of the skyline automatically, and ready to use. The compass drifted 4° during the sweep. It has been spread back over the turn."
+
+**What leveling does.** It keeps the skyline at the same height in the picture as the head turns. It doesn't make heights more exact, since the app reads the phone's lean and tilt for every picture. So if yours won't quite level, choose **Go on anyway**.
+
+**What pointing north does.** It gives the turn a start and an end. Directions still come from the compass. If the arrow won't settle, which a steel tripod may cause, choose **Start anyway** and remember that spot instead.
+
+| It says | What to do |
+| --- | --- |
+| The compass moved 14° | More than 10° is too much to spread over the turn. **Trace again**, away from metal if you can. **Keep it** leaves the line as it was found. |
+| Some trees are above the picture | Choose **Go round again**. An arrow leads you to them. Tilt up, lock, turn back to your spot and go round once more. The second round adds to the first. Below the picture, it is the same but tilting down. |
+| North was lost | The app was left or the screen locked, on a phone that finds north lying flat. **Start over**, or keep what you have with **Finish with what it has**. Other phones carry on by themselves. |
+
+To put a wrong stretch right, choose **Pause**, unlock the tilt and [mark along it](#if-the-line-is-wrong). To mark the whole line yourself, such as after dark, choose **Mark by hand** when you set the tilt.
 
 ### If the line is wrong
 
@@ -178,6 +210,8 @@ In tests with a drawn yard, the saved line was within 1° of the true one all th
 - **The compass** can be several degrees off, which turns the whole line.
 - **The picture may lag** behind the motion sensors. A tenth of a second, at 8° a second, moved the line about 1° in the direction you turn. Turning more slowly makes this smaller.
 - **The far edges of the picture** are measured less exactly, so keep the skyline near the middle line.
+
+On a tripod the tilt is locked, so the skyline is often far from the middle, and the line leans harder on how well the picture was measured. That is why the head tilts further than your hand does. In the drawn yard, with trees from 5° to 45° high and one tilt, the line was still within 1°. The app assumes the compass drifts evenly over the turn. If it jumps instead, some of the line stays out by up to that jump.
 
 ### Leaving a trace
 
