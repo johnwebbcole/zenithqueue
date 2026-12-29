@@ -16,10 +16,18 @@ const rank = (/** @type {string} */ rigId) =>
   plans.find(({ rig }) => rig.id === rigId)?.candidates.map(({ target }) => target.id) ?? []
 
 describe('downtown Chicago on January 8, 2027, with an open horizon', () => {
-  // The California, Soul and Heart nebulae are clear too, but rank 28th, 60th and 66th: they are
-  // larger than 80% of the frame and faint in OIII, while unrated galaxies and clusters get half marks (Q-1).
+  // The California, Soul and Heart nebulae are clear too. All are faint in OIII, and unrated galaxies and
+  // clusters get half marks (Q-1), so keeping their framing points lifts
+  // all three, but only the California into the first 20.
   test('the wide scope’s first 20 hold the Rosette and Jellyfish nebulae', () => {
     expect(rank('f4').slice(0, 20)).toEqual(expect.arrayContaining(['ngc2237', 'ic443']))
+  })
+  test('on the wide scope the largest nebulae keep their framing points and rank higher (D-43)', () => {
+    // 28th, 60th and 66th when they lost points above 80% of the short side.
+    for (const [id, before] of /** @type {const} */ ([['ngc1499', 28], ['ic1848', 60], ['ic1805', 66]])) {
+      expect(rank('f4'), id).toContain(id)
+      expect(rank('f4').indexOf(id) + 1, id).toBeLessThan(before)
+    }
   })
   test('the wide scope’s first 20 all fill close to a quarter of its frame or more', () => {
     const size = new Map(TARGETS.map(({ id, sizeArcmin }) => [id, sizeArcmin[0]]))
