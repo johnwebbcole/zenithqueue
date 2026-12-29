@@ -264,13 +264,14 @@ describe('wording', () => {
     expect(passed).toMatch(/ready to use\..*optional/)
     expect(describeTraced({ points, shift: { az: 4, alt: 0 }, checkedOn: 'Vega' })).toMatch(/Turned 4° clockwise to match Vega/)
   })
-  test('why a device can’t trace', () => {
+  test('why a device can’t trace, and whether a site would settle it', () => {
     const support = { secure: true, camera: true, motion: true }
-    expect(traceBlocker({ site: chicago, support })).toBe('')
-    expect(traceBlocker({ site: null, support })).toBe('Set your site first.')
-    expect(traceBlocker({ site: chicago, support: { ...support, secure: false } })).toMatch(/secure page/)
-    expect(traceBlocker({ site: null, support: { ...support, camera: false } })).toMatch(/camera/)
-    expect(traceBlocker({ site: chicago, support: { ...support, motion: false } })).toMatch(/motion sensors/)
+    const device = (/** @type {RegExp} */ reason) => ({ kind: 'device', reason: expect.stringMatching(reason) })
+    expect(traceBlocker({ site: chicago, support })).toBeNull()
+    expect(traceBlocker({ site: null, support })).toEqual({ kind: 'site', reason: 'Set your site first.' })
+    expect(traceBlocker({ site: chicago, support: { ...support, secure: false } })).toEqual(device(/secure page/))
+    expect(traceBlocker({ site: null, support: { ...support, camera: false } })).toEqual(device(/camera/))
+    expect(traceBlocker({ site: chicago, support: { ...support, motion: false } })).toEqual(device(/motion sensors/))
   })
 })
 

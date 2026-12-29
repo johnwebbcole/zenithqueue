@@ -195,7 +195,7 @@ At the end of a trace, the app lists what is up and clear of your trees, such as
 
 | The message says | What to do |
 | --- | --- |
-| Set your site first | Fill in **Site** at the top of the screen and choose **Save**. |
+| Set your site first | Choose **Trace with this phone** and the app takes you to **Site**. Fill it in, choose **Save**, then choose **Trace with this phone** again. Each browser, and on an iPhone the installed app, keeps its own site, so it is missing on a new phone even if your computer has it. [A backup](#back-up-and-restore) brings the site and tree lines over. |
 | Tracing needs a secure page | Open the app at its `https` address. |
 | The motion sensors, or the camera, were not allowed | Allow them for this site in the browser's settings, then choose **Try again**. |
 | The motion sensors are sending nothing | The same. If that doesn't help, try another browser. |

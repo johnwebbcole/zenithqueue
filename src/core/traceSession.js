@@ -141,13 +141,15 @@ const RAD = Math.PI / 180
 
 /**
  * @param {{ site: Site | null, support: { secure: boolean, camera: boolean, motion: boolean } }} has
- * @returns {string} why this device can't trace now, or '' when it can
+ * @returns {{ kind: 'site' | 'device', reason: string } | null} why a trace can't start now, or null when it can.
+ *   Saving a site settles a 'site' one; nothing on this screen settles a 'device' one.
  */
 export function traceBlocker({ site, support }) {
-  if (!support.secure) return 'Tracing needs a secure page. Open the app at its https address.'
-  if (!support.camera) return 'Tracing needs a camera, and this browser offers none.'
-  if (!support.motion) return 'Tracing needs motion sensors, and this browser offers none.'
-  return site ? '' : 'Set your site first.'
+  const device = (/** @type {string} */ reason) => ({ kind: /** @type {const} */ ('device'), reason })
+  if (!support.secure) return device('Tracing needs a secure page. Open the app at its https address.')
+  if (!support.camera) return device('Tracing needs a camera, and this browser offers none.')
+  if (!support.motion) return device('Tracing needs motion sensors, and this browser offers none.')
+  return site ? null : { kind: 'site', reason: 'Set your site first.' }
 }
 
 /**

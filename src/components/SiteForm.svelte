@@ -1,5 +1,5 @@
 <script>
-  import { untrack } from 'svelte'
+  import { flushSync, untrack } from 'svelte'
   import { fillFromDevice, parseSite, siteFields, toggleSign } from '../core/site.js'
 
   /** @typedef {import('../core/sky.js').Site} Site */
@@ -22,8 +22,29 @@
   let status = $state('')
   let failure = $state('')
 
+  /** What brought the person here, said above the first field until a site is saved. */
+  let why = $state('')
+  /** @type {HTMLParagraphElement | undefined} */
+  let note = $state()
+  /** @type {HTMLInputElement | undefined} */
+  let first = $state()
+
+  /**
+   * Brings the form into view and focuses its first field. Call it from a tap, or a phone won't open its keyboard.
+   * @param {string} reason what the site is wanted for
+   * @returns {void}
+   */
+  export function lead(reason) {
+    why = reason
+    flushSync()
+    first?.focus({ preventScroll: true })
+    // The message goes to the top of the screen, because the keyboard covers the bottom.
+    note?.scrollIntoView({ block: 'start' })
+  }
+
   // The saved site can change after the form appears, so follow it.
   $effect.pre(() => {
+    if (site) why = ''
     const next = siteFields(site, deviceTz())
     fields = next
     errors = {}
@@ -75,14 +96,17 @@
 {/if}
 
 <form class="entry" novalidate onsubmit={save}>
+  {#if why && !site}<p class="lead" id="site-lead" bind:this={note}>{why}</p>{/if}
   <div class="field">
     <label for="site-name">Name</label>
     <input
       id="site-name"
       autocomplete="off"
+      bind:this={first}
       bind:value={fields.name}
       aria-invalid={errors.name ? true : undefined}
-      aria-describedby={errors.name ? 'site-name-error' : undefined}
+      aria-describedby={[why && !site && 'site-lead', errors.name && 'site-name-error'].filter(Boolean).join(' ') ||
+        undefined}
     />
     {#if errors.name}<p class="error" id="site-name-error" role="alert">{errors.name}</p>{/if}
   </div>
@@ -133,3 +157,9 @@
   <p role="status">{status}</p>
   {#if failure}<p class="error" role="alert">{failure}</p>{/if}
 </form>
+
+<style>
+  .lead {
+    scroll-margin-top: max(8px, env(safe-area-inset-top));
+  }
+</style>
