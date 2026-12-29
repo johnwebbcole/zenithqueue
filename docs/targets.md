@@ -132,14 +132,14 @@ A target can have more than one stretch, such as one either side of a tall tree.
 | Part | Points | Full marks when |
 | --- | --- | --- |
 | Clear time | 30 | It is clear for 4 hours or more, counting only stretches of 90 minutes or longer |
-| Fit in the frame | 25 | Its long side is 25% to 80% of the picture's short side. Smaller targets lose points as they fill less of it, except on a scope with an image scale under 1 arcsecond per pixel, such as the EdgeHD 8: there they keep most of the points if they span 250 pixels. Larger ones lose points gradually, down to none at twice the short side |
+| Fit in the frame | 25 | Its long side is at least 25% of the picture's short side and at most 80% of its long side. Smaller targets lose points as they fill less of it, except on a scope with an image scale under 1 arcsecond per pixel, such as the EdgeHD 8: there they keep most of the points if they span 250 pixels. Larger ones lose points gradually, down to none at twice the long side, so a mosaic can still get all or most of them |
 | Signal in the filter | 25 | It is bright in every line the filter passes, going by its brightest parts and not its average |
 | Altitude | 10 | It averages 60° or more above the horizon. At 30° it gets none |
 | Unfinished project | 10 | Your hours on it are under its [goal](#hours-and-goals), or it has no goal |
 
 The app comes with each target's brightness, measured from the narrowband survey. Through a broadband filter, and for a target the survey doesn't cover, signal says **not rated** and gets half marks, 12.5 points.
 
-For example, for downtown Chicago on January 8, 2027, tap the Jellyfish Nebula's score with the EdgeHD 8, then with the FLT 91. It is larger than the first scope's picture, so it gets only 2.5 of the 25 points for fitting the frame. In the second it fits well and gets all 25.
+For example, for downtown Chicago on January 8, 2027, tap the Jellyfish Nebula's score with the EdgeHD 8, then with the FLT 91. It is larger than the first scope's picture, so it gets only 15.5 of the 25 points for fitting the frame. In the second it fits well and gets all 25.
 
 ## Hours and goals
 

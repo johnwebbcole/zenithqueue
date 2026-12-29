@@ -25,9 +25,10 @@ export const SII_MARGIN = 0.05
 export const MARKS = {
   clearTime: { zeroMinutes: 0, fullMinutes: 240 },
   /**
-   * The target's long side as a share of the frame's short side. On a scope with a fine image scale,
-   * a target of `smallPixels` still earns `smallShare` of the points, however little of the frame it
-   * fills. On any other it loses points as it fills less, down to none at `zeroBelow` (D-42).
+   * The target's long side as a share of the frame's sides: `zeroBelow` and `fullFrom` of the short one,
+   * `fullTo` and `zeroAbove` of the long one (D-43). On a scope with a fine image scale, a target of
+   * `smallPixels` still earns `smallShare` of the points, however little of the frame it fills. On any
+   * other it loses points as it fills less, down to none at `zeroBelow` (D-42).
    */
   frameFit: { zeroBelow: 0, fullFrom: 0.25, fullTo: 0.8, zeroAbove: 2, smallPixels: 250, smallShare: 0.8 },
   /** Unknown signal earns this share (Q-1). */
@@ -49,8 +50,9 @@ const ramp = (/** @type {number} */ value, /** @type {number} */ zero, /** @type
 function frameShare(/** @type {Target} */ target, /** @type {import('./gear.js').Rig} */ rig) {
   const { zeroBelow, fullFrom, fullTo, zeroAbove, smallPixels, smallShare } = MARKS.frameFit
   const [long] = target.sizeArcmin
-  const share = long / Math.min(...frameArcmin(rig))
-  if (share >= fullFrom) return ramp(share, zeroAbove, fullTo)
+  const frame = frameArcmin(rig)
+  const share = long / Math.min(...frame)
+  if (share >= fullFrom) return ramp(long / Math.max(...frame), zeroAbove, fullTo)
   if (!isFineScale(rig)) return ramp(share, zeroBelow, fullFrom)
   const pixels = (long * 60) / pixelScale(rig)
   if (pixels < smallPixels) return smallShare * ramp(pixels, 0, smallPixels)

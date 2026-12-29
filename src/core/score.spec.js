@@ -67,16 +67,39 @@ describe('frame fit', () => {
   const short = Math.min(...frameArcmin(f10))
   const fit = (/** @type {number} */ arcmin, rig = f10) => score({ sizeArcmin: [arcmin, arcmin] }, undefined, rig).parts.frameFit
 
-  test('is full from 25% to 80% of the short side', () => {
-    for (const share of [0.25, 0.5, 0.8]) expect(fit(share * short)).toBeCloseTo(25, 9)
+  const long = Math.max(...frameArcmin(f10))
+
+  test('is full from 25% of the short side to 80% of the long side (D-43)', () => {
+    for (const arcmin of [0.25 * short, short, long * 0.799, long * 0.8]) expect(fit(arcmin)).toBeCloseTo(25, 9)
   })
-  test('falls in a straight line above that, to nothing', () => {
-    expect(fit(((0.8 + MARKS.frameFit.zeroAbove) / 2) * short)).toBeCloseTo(12.5, 9)
-    expect(fit(MARKS.frameFit.zeroAbove * short)).toBeCloseTo(0, 9)
-    expect(fit(20 * short)).toBe(0)
+  test('falls in a straight line above that, to nothing at twice the long side', () => {
+    expect(fit(0.801 * long)).toBeCloseTo((25 * (2 - 0.801)) / 1.2, 9)
+    expect(fit(1.4 * long)).toBeCloseTo(12.5, 9)
+    expect(fit(1.999 * long)).toBeCloseTo((25 * 0.001) / 1.2, 9)
+    expect(fit(2 * long)).toBeCloseTo(0, 9)
+    expect(fit(2.001 * long)).toBe(0)
+    expect(fit(20 * long)).toBe(0)
+  })
+  test('a square sensor has the same upper limits against either side', () => {
+    const square = { ...f10, sensor: { ...f10.sensor, wPx: f10.sensor.hPx } }
+    const side = Math.min(...frameArcmin(square))
+    expect(fit(0.8 * side, square)).toBeCloseTo(25, 9)
+    expect(fit(1.4 * side, square)).toBeCloseTo(12.5, 9)
+    expect(fit(2 * side, square)).toBeCloseTo(0, 9)
+  })
+  test('a sensor held on end counts its longer side', () => {
+    const { wPx, hPx } = f10.sensor
+    const onEnd = { ...f10, sensor: { ...f10.sensor, wPx: hPx, hPx: wPx } }
+    expect(frameArcmin(onEnd)).toEqual(frameArcmin(f10).reverse())
+    expect(fit(1.4 * long, onEnd)).toBeCloseTo(12.5, 9)
+  })
+  test('only the target’s long side counts, whichever way it is turned', () => {
+    const turned = (/** @type {number} */ angleDeg) =>
+      score({ sizeArcmin: [1.4 * long, short / 2], angleDeg }).parts.frameFit
+    for (const angle of [0, 90, 137]) expect(turned(angle)).toBeCloseTo(12.5, 9)
   })
   test('a target larger than the frame still scores', () => {
-    const { total, parts } = score({ sizeArcmin: [short * 1.6, short * 1.6] })
+    const { total, parts } = score({ sizeArcmin: [long * 1.6, long * 1.6] })
     expect(parts.frameFit).toBeGreaterThan(0)
     expect(total).toBeGreaterThan(0)
   })
@@ -118,8 +141,9 @@ describe('frame fit', () => {
       expect(fit(arcmin, at(focalMm * 1.001))).toBeGreaterThan(0.8 * 25)
     })
     test('a mosaic scores as it does on a fine scope that it overfills as much', () => {
-      expect(fit(1.6 * wideShort, f4)).toBeCloseTo(fit(1.6 * short), 9)
-      expect(fit(1.6 * wideShort, f4)).toBeCloseTo((25 * 0.4) / 1.2, 9)
+      const wideLong = Math.max(...frameArcmin(f4))
+      expect(fit(1.6 * wideLong, f4)).toBeCloseTo(fit(1.6 * long), 9)
+      expect(fit(1.6 * wideLong, f4)).toBeCloseTo((25 * 0.4) / 1.2, 9)
     })
   })
 })
