@@ -61,12 +61,14 @@ The survivors are scored out of 100. These weights are starting points to tune a
 | Factor | Points | Full marks when |
 | --- | --- | --- |
 | Clear time tonight | 30 | 4 hours or more |
-| Fit in the frame | 25 | the target spans 25% to 80% of the frame’s short side |
+| Fit in the frame | 25 | the target spans from 25% of the frame’s short side to 80% of its long side |
 | Signal in the filter | 25 | bright in both of the filter’s lines, judged by the target’s bright parts and not its average |
 | Altitude | 10 | average above 60° |
 | Unfinished project | 10 | hours collected are under your goal |
 
-Small targets such as M97 fill only about 14% of the f/10 frame but still span over 500 pixels. They keep most of their framing points as long as they span 250 pixels. That applies only to a scope whose pixels are finer than 1 arcsecond, such as the f/10. On the f/4 scope, a target that fills little of the frame loses points for it, so the wide scope gets the wide targets. Targets larger than the frame are marked as mosaics instead of hidden.
+Small targets such as M97 fill only about 14% of the f/10 frame but still span over 500 pixels. They keep most of their framing points as long as they span 250 pixels. That applies only to a scope whose pixels are finer than 1 arcsecond, such as the f/10. On the f/4 scope, a target that fills little of the frame loses points for it, so the wide scope gets the wide targets. Targets larger than the frame are marked as mosaics instead of hidden. A target can overfill the short side and still get full marks, so the Heart and Soul nebulae, 150′ across, aren’t marked down on the wide scope.
+
+For several nights, each target’s clear hours on a night are multiplied by its score that night, and the total sets the order. Clear hours alone would favor small targets that stay up all night.
 
 ### Switching when the trees win
 
@@ -74,7 +76,7 @@ The planner looks at the whole night at once, because always taking the best tar
 
 - Each target gets at least 90 minutes.
 - Each target switch costs 10 minutes for slewing, centering and autofocus.
-- The filter wheel makes a filter change cheap: a turn of the wheel and an autofocus run. There is no limit on changes per night, so each target gets the filter that suits it best.
+- The filter wheel makes a filter change cheap: a turn of the wheel and an autofocus run. There is no limit on changes per night, so each target gets the filter that suits it best. Each line is measured against its own full mark, which flatters SII, so an SII filter is chosen over an Ha/OIII one only when its signal is clearly higher: by at least 0.05 on a scale of 0 to 1, to start with.
 - A target can have two windows in one night. From Back Yard 4, the Rosette Nebula is clear from 7:25 PM to 12:40 AM, passes behind the southwestern trees, and returns at 1:55 AM.
 
 **Next up** uses the same scores live. At any moment it ranks replacements by the clear time they have left, shows when each will hit the trees, and names the best filter in the wheel for it. If clouds cost you an hour, **Replan from now** rebuilds the rest of the night.
@@ -378,8 +380,11 @@ This register is the authority on what is settled. The sections above explain th
 | D-38 | Source is JavaScript and Svelte 5, strongly typed with JSDoc. Calculations live in `src/core/`, with no Svelte or DOM. This replaced Vue, because the owner wants experience with Svelte. | Architecture |
 | D-39 | The filter wheel holds, in slot order: a dark filter, Optolong L-Pro, Optolong L-eXtreme, Antlia ALP-T 5 nm SII & Hb, and Askar ColourMagic D2. This replaced a list that had the L-Ultimate and no dark filter. | Dual-band filter previews |
 | D-40 | Site location and tree lines stay on the device. They never go in the repository, issues or pull requests. The one exception is the cloud forecast: it is off until the user turns it on, and then the browser sends a public weather service the site's latitude and longitude rounded to 0.1°, about 10 km, and nothing else about the site. This replaced a rule with no exception. | Releasing it |
-| D-41 | Scores are out of 100: clear time 30, frame fit 25, filter signal 25, altitude 10, unfinished project 10. Full marks are as in the design's table. A large nebula's signal is judged by its bright parts, so a low average over its whole outline doesn't mark it down. The weights are starting points, kept in one place for tuning. | How targets are chosen |
+| D-41 | Replaced by D-43 | How targets are chosen |
 | D-42 | Small targets keep most framing points if they span 250 pixels, but only on a scope whose pixels are finer than 1 arcsecond. On a wider one they lose points as they fill less of the frame. Targets larger than the frame are marked as mosaics, not hidden. | How targets are chosen |
+| D-43 | Scores are out of 100: clear time 30, frame fit 25, filter signal 25, altitude 10, unfinished project 10. Full marks are as in the design's table, where framing keeps full marks up to 80% of the frame's long side. A large nebula's signal is judged by its bright parts, so a low average over its whole outline doesn't mark it down. The weights are starting points, kept in one place for tuning. This replaced a rule that took framing points off above 80% of the short side. | How targets are chosen |
+| D-44 | An SII filter is chosen over an Ha/OIII one only when its signal share is higher by a margin. The margin starts at 0.05 and is kept beside the weights for tuning. | Switching when the trees win |
+| D-45 | Several nights are ordered by clear hours times that night's score, added up over the chosen nights. | How targets are chosen |
 
 ### Open questions
 

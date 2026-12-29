@@ -17,7 +17,7 @@ LINES = ("ha", "oiii", "sii")
 # the top quarter starts at 642, 174 and 84 R. Set all three by that rule, never to suit one target.
 FULL_SIGNAL = {"ha": 650, "oiii": 175, "sii": 85}
 
-# What counts as the bright part (D-41): the brightest quarter of the outline, without the last
+# What counts as the bright part (D-43): the brightest quarter of the outline, without the last
 # fiftieth, where leftover stars are. The mean of the whole outline marks down a large nebula for
 # the empty sky in it, and changes about twice as much with how roomy the published size is.
 BRIGHT_FROM, BRIGHT_TO = 0.75, 0.98

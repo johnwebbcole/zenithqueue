@@ -12,7 +12,7 @@ import { frameArcmin, isBroadband, isFineScale, pixelScale } from './gear.js'
  * @property {boolean} rated  false when the signal is unknown, so its points are a placeholder
  */
 
-/** The most points each part can earn (D-41). Starting points, to tune after real nights. */
+/** The most points each part can earn (D-43). Starting points, to tune after real nights. */
 export const WEIGHTS = { clearTime: 30, frameFit: 25, signal: 25, altitude: 10, project: 10 }
 
 /** Where each part reaches full marks and nothing. Points fall in straight lines between (Q-4). */
@@ -68,7 +68,7 @@ function signalShare(/** @type {Target} */ { signal = {} }, /** @type {Filter} *
 }
 
 /**
- * Score a target out of 100 for one night, scope and filter (D-41).
+ * Score a target out of 100 for one night, scope and filter (D-43).
  * @param {Target} target
  * @param {ScoredWindow[]} windows  the stretches that can be used, with the moon already taken out
  * @param {import('./gear.js').Rig} rig
