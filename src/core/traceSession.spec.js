@@ -8,9 +8,11 @@ import { pixelAim } from './sweep.js'
 import { rotationMatrix, turnBetween, turnMatrix, wrap360 } from './trace.js'
 import {
   MEASURE_MS,
+  beginCheck,
   beginTrace,
   canFinish,
   describeDirection,
+  describeChecked,
   describeGap,
   describeShift,
   describeSweep,
@@ -26,6 +28,7 @@ import {
   traceStep,
   tracedPoints,
   wantsFrames,
+  whyNoLaterCheck,
 } from './traceSession.js'
 
 /** @typedef {import('./traceSession.js').TraceSession} TraceSession */
@@ -241,6 +244,81 @@ describe('checking north', () => {
     const drive = checked(0).send({ type: 'retry' }).send({ type: 'check', date: later })
     expect(drive.now.proposal?.shift.az).toBeCloseTo((then?.az ?? 0) - star.az, 6)
     expect(brightObjectAt('nothing', chicago, later)).toBeNull()
+  })
+})
+
+describe('checking north later, on a saved tree line', () => {
+  /** A made-up mask, with more points close together than a trace would be thinned to. */
+  const saved = [
+    { az: 10, alt: 12 },
+    { az: 11, alt: 12 },
+    { az: 12, alt: 12 },
+    { az: 200, alt: 30 },
+    { az: 357, alt: 8 },
+  ]
+  const first = brightObjects(chicago, NIGHT, saved)[0]
+  if (!first) throw new Error('Nothing is up')
+  const star = first
+
+  /**
+   * A check with the phone's compass reading `off` degrees short of where the star is. The compass
+   * reads from magnetic north, so it also reads less by the declination.
+   */
+  function check(/** @type {number} */ off, deg = -4) {
+    const drive = new Drive(chicago)
+    drive.now = { ...beginCheck(chicago, NIGHT, saved), declination: deg }
+    return drive
+      .send({ type: 'start' })
+      .aim(0, 0)
+      .send({ type: 'choose', id: star.id })
+      .aim(wrap360(star.az - deg - off), star.alt)
+      .send({ type: 'check', date: NIGHT })
+  }
+
+  test('finds north, then lists what is up, with no tracing first', () => {
+    const drive = new Drive()
+    drive.now = beginCheck(chicago, NIGHT, saved)
+    expect(drive.now.step).toBe('intro')
+    expect(drive.send({ type: 'start' }).now.step).toBe('find-north')
+    expect(drive.aim(null, -90, 'hold-flat').now.step).toBe('find-north')
+    expect(drive.aim(0, 0).now).toMatchObject({ step: 'check-north', target: null, marks: [] })
+    expect(wantsFrames(drive.now)).toBe(false)
+  })
+  test('takes the declination from the site once', () => {
+    expect(beginCheck(chicago, NIGHT, saved).declination).toBeCloseTo(declination(chicago, NIGHT).deg, 6)
+    expect(declination(chicago, NIGHT).deg).toBeLessThan(-3)
+  })
+  test('an object 5° clockwise turns every point 5°, not 1° or 9°, and none is dropped', () => {
+    const drive = check(5)
+    expect(drive.now.proposal).toMatchObject({ large: false, shift: { az: near(5), alt: near(0) } })
+    drive.send({ type: 'accept' })
+    expect(drive.now.result).toEqual({
+      points: [
+        { az: near(2), alt: near(8) },
+        { az: near(15), alt: near(12) },
+        { az: near(16), alt: near(12) },
+        { az: near(17), alt: near(12) },
+        { az: near(205), alt: near(30) },
+      ],
+      shift: { az: near(5), alt: near(0) },
+      checkedOn: star.name,
+    })
+  })
+  test('there is no Skip, and nothing to mark or finish', () => {
+    const drive = check(5).send({ type: 'retry' }).send({ type: 'back' })
+    for (const event of /** @type {TraceEvent[]} */ ([{ type: 'skip' }, { type: 'mark' }, { type: 'finish', date: NIGHT }, { type: 'accept' }])) {
+      expect(traceStep(drive.now, event)).toBe(drive.now)
+    }
+  })
+  test('says why it can’t be done now, and when to try', () => {
+    expect(whyNoLaterCheck(chicago, NIGHT, saved)).toBe('')
+    expect(whyNoLaterCheck(chicago, DAY, saved)).toContain('Stars can be used once it is dark.')
+    // Trees to 89° all round leave nothing clear of them.
+    const walled = [{ az: 0, alt: 89 }, { az: 180, alt: 89 }]
+    expect(whyNoLaterCheck(chicago, NIGHT, walled)).toContain('Try again later tonight or on another night.')
+  })
+  test('says what changed', () => {
+    expect(describeChecked({ az: 4, alt: 0.6 }, 'Moon')).toBe('North checked. Turned 4° clockwise and raised 0.6° to match the moon.')
   })
 })
 

@@ -18,6 +18,17 @@ test('starts by saying what happens, with the camera still off', () => {
   expect(html).not.toContain('<video')
 })
 
+test('a later check says it is optional, with the tree line ready as it is', () => {
+  const line = [{ az: 0, alt: 10 }]
+  const html = flat(render(HorizonTrace, { props: { site, line, hasMask: true, onsave: noop, oncancel: noop } }))
+  expect(html).toContain('>Check north (optional)</h2>')
+  expect(html).toContain('ready to use as it is')
+  expect(html).toContain('Stand where you traced it')
+  expect(html).toContain('Never point the camera at the sun')
+  expect(html).toMatch(/>Start<\/button>/)
+  expect(html).not.toContain('<video')
+})
+
 const aim = (/** @type {Partial<import('svelte').ComponentProps<typeof TraceAim>>} */ props) =>
   flat(render(TraceAim, { props: { direction: null, canMark: true, onaim: noop, onmark: noop, ...props } }))
 

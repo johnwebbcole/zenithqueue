@@ -8,6 +8,7 @@ import {
   maskInUse,
   removeMask,
   renameMask,
+  checkedMask,
   replaceMask,
   saveChoices,
   subSecOf,
@@ -138,6 +139,33 @@ test('a mask traced by compass says so through a save, a load and an edit, and o
   const odd = toSettings({ ...settings, horizons: [{ ...settings.horizons[0], compassNorth: 'yes' }] })
   expect(odd.horizons[0]).not.toHaveProperty('compassNorth')
 })
+describe('checking a mask’s north later', () => {
+  const line = [{ az: 357, alt: 10 }]
+  const two = addMask(addMask(toSettings({}), 'Summer', line, { compassNorth: true }), 'Winter', line, {
+    compassNorth: true,
+  })
+  const [summer, winter] = two.horizons
+
+  test('replaces the points and drops the mark, keeping the name, id and other masks', () => {
+    const checked = checkedMask(two, summer?.id ?? '', [{ az: 2, alt: 11 }])
+    expect(checked.horizons).toEqual([{ id: summer?.id, name: 'Summer', points: [{ az: 2, alt: 11 }] }, winter])
+    expect(checked.horizonId).toBe(summer?.id)
+    expect(two.horizons[0]).toHaveProperty('compassNorth', true)
+  })
+  test('does nothing for a mask that has gone', () => {
+    expect(checkedMask(two, 'mask-9', line)).toBe(two)
+  })
+  test('keeps fields this version doesn’t know', () => {
+    const odd = { ...two, horizons: [{ ...summer, note: 'kept' }] }
+    expect(checkedMask(/** @type {typeof two} */ (odd), summer?.id ?? '', line).horizons[0]).toHaveProperty('note', 'kept')
+  })
+  test('the mark comes back with a backup made before the check', () => {
+    const before = JSON.stringify(two)
+    const restored = toSettings(JSON.parse(before))
+    expect(restored.horizons[0]).toHaveProperty('compassNorth', true)
+  })
+})
+
 test('no mask is in use when there are none', () => {
   expect(maskInUse(toSettings(null))).toBeNull()
 })

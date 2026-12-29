@@ -185,11 +185,28 @@ In tests with a drawn yard, the saved line was within 1° of the true one all th
 
 ### What "North from the compass" means
 
-This line under a mask's chart says how its directions were found. The mask is complete, and plans use it like any other. A phone's compass can be several degrees off near metal, such as a car, a fence or the telescope's mount, so step away from them if you can.
+This line under a mask's chart says how its directions were found. The mask is complete, and plans use it like any other. A phone's compass can be several degrees off near metal, such as a car, a fence or the telescope's mount, so step away from them if you can. On a phone, **Check north** beside it lets you [check it later](#check-north-later).
 
 ### Check north, if you like
 
 At the end of a trace, the app lists what is up and clear of your trees, such as "Moon: southeast, 35° high". Choose one, center it in the crosshair and choose **Mark**. The app says how far that turns the whole line, such as "Turned 4° clockwise and raised 0.6° to match the moon." **Save** keeps it, and **Mark it again** has another try. If it asks "Is it the right star?", the line would move a long way, so make sure you pointed at the one you chose.
+
+### Check north later
+
+This is optional too. A traced mask that still says **North from the compass** can be checked on another night, without tracing again.
+
+1. Stand where you traced it, choose the mask under **Horizon**, and choose **Check north** beside that line.
+2. Choose **Start**, and allow the motion sensors and the camera if the browser asks. If asked, hold the phone flat and still to find north.
+3. Choose the moon or a star from the list, center it in the crosshair and choose **Mark**.
+4. The app says how far that turns the line, such as "Turned 4° clockwise and raised 0.6° to match the moon." Choose **Save**, or **Cancel** to leave the mask as it was.
+
+After **Save**, the mask keeps its name, the chart shows the turned line, and "North from the compass" is gone. The app reminds you to [back up](#back-up-and-restore). Restoring a backup made before the check brings back the line as it was.
+
+The check turns whatever the mask holds now, including points you have since edited. **Replace it** on an imported file of the same name takes the imported directions as they are, so there is nothing to check.
+
+If nothing can be used, tapping **Check north** says why, such as "The moon isn’t well placed now. Stars can be used once it is dark."
+
+A later check is less certain than one at the end of the same trace, because the compass is read on two occasions and may not repeat exactly. How well it repeats on a real phone isn't known.
 
 ### If the trace won't start
 
