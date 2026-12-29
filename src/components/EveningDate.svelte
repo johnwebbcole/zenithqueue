@@ -1,15 +1,34 @@
 <script>
-  import { plan } from '../state.svelte.js'
+  import { addDays } from '../core/tonight.js'
 
-  /** @type {{ date: string }} */
-  const { date } = $props()
+  /**
+   * The evening being looked at. `tonight` is what it is measured against.
+   * @type {{ date: string, tonight: string, onchange: (date: string) => void }}
+   */
+  const { date, tonight, onchange } = $props()
 </script>
 
-<label>Evening of <input type="date" bind:value={() => date, (value) => (plan.date = value)} /></label>
+<div class="evening">
+  <!-- Not bound: a date that isn't taken up must stay in the field while it is being typed. -->
+  <label>Evening of <input type="date" value={date} oninput={(event) => onchange(event.currentTarget.value)} /></label>
+  <button type="button" class="button" disabled={!date} onclick={() => onchange(addDays(date, -1))}>Previous night</button>
+  <button type="button" class="button" disabled={!date} onclick={() => onchange(addDays(date, 1))}>Next night</button>
+  {#if date !== tonight}
+    <button type="button" class="button" onclick={() => onchange(tonight)}>Tonight</button>
+  {/if}
+</div>
 
 <style>
+  .evening {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 8px;
+  }
   label {
     display: grid;
+    /* A row to itself on a phone, with the buttons under it. */
+    flex: 0 1 100%;
   }
   input {
     font: inherit;
@@ -18,5 +37,9 @@
     border: 1px solid var(--line);
     border-radius: 6px;
     padding: 9px 12px;
+    justify-self: start;
+  }
+  button {
+    min-height: 44px;
   }
 </style>

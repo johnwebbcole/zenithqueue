@@ -3,7 +3,7 @@
   import { planAfter } from '../core/replan.js'
   import { nightOf } from '../core/sky.js'
   import { SEEING, suggestRig, suggestionLine } from '../core/suggest.js'
-  import { MIN_WINDOW_MINUTES, clockTime } from '../core/tonight.js'
+  import { MIN_WINDOW_MINUTES, clockTime, eveningName, tonightAt } from '../core/tonight.js'
   import { moonUp, planForRigs } from '../core/tonightPlan.js'
   import { targets } from '../previews.svelte.js'
   import CopyPlan from './CopyPlan.svelte'
@@ -49,6 +49,8 @@
   const uid = $props.id()
 
   const night = $derived(date ? nightOf(date, site) : null)
+  /** The date to name, or null for tonight. */
+  const otherDate = $derived(date === tonightAt(now, site) ? null : date)
   const plans = $derived(night ? planForRigs(targets(), rigs, { site, trees, filters, night, progress }) : [])
   const chosen = $derived(plans.find(({ rig }) => rig.id === choice.rigId))
   // What Next up shows is what is copied, so both start from the same replan.
@@ -118,7 +120,7 @@
 {:else}
   <div class="choices">
     <fieldset>
-      <legend>Seeing tonight</legend>
+      <legend>Seeing {otherDate ? `on ${eveningName(otherDate)}` : 'tonight'}</legend>
       {#each SEEING as seeing (seeing)}
         <label>
           <input
@@ -133,7 +135,7 @@
     </fieldset>
   </div>
   {#if suggestion}
-    <p class="suggestion" role="status">{suggestionLine(suggestion, plans)}</p>
+    <p class="suggestion" role="status">{suggestionLine(suggestion, plans, otherDate)}</p>
     <p class="muted">
       Each bar runs from full dark at {clockTime(night.start, site.tz)} to dawn at {clockTime(night.end, site.tz)},
       {site.name} time.

@@ -168,6 +168,37 @@ export function tonightAt(now, site) {
 }
 
 /**
+ * @param {string} text
+ * @returns {boolean} whether it is a date that exists, as YYYY-MM-DD, from 1900 to 2199
+ */
+export function isDate(text) {
+  if (!/^(19|20|21)\d\d-\d\d-\d\d$/.test(text)) return false
+  const date = new Date(`${text}T00:00:00Z`)
+  // A day past the end of its month would roll over into the next one.
+  return !Number.isNaN(+date) && date.toISOString().startsWith(text)
+}
+
+/**
+ * @param {string} date  YYYY-MM-DD
+ * @param {number} days  to step forward, or back when negative
+ * @returns {string} YYYY-MM-DD
+ */
+export function addDays(date, days) {
+  // Step on the calendar in UTC, which has no daylight saving.
+  const next = new Date(`${date}T00:00:00Z`)
+  next.setUTCDate(next.getUTCDate() + days)
+  return next.toISOString().slice(0, 10)
+}
+
+/**
+ * @param {string} date  YYYY-MM-DD
+ * @returns {string} such as Jan 8, 2027
+ */
+export function eveningName(date) {
+  return new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(date))
+}
+
+/**
  * A time as the clock at the site shows it, whatever the device's time zone.
  * @param {Date} time
  * @param {string} timeZone

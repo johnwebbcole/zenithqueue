@@ -1,17 +1,18 @@
 <script>
+  import EveningDate from '../components/EveningDate.svelte'
   import NeedsSetup from '../components/NeedsSetup.svelte'
+  import ScopeChoice from '../components/ScopeChoice.svelte'
   import TargetDetail from '../components/TargetDetail.svelte'
   import { shownPack } from '../core/pack.js'
-  import { tonightAt } from '../core/tonight.js'
   import { angleOf, maskInUse } from '../core/settings.js'
   import { checkOffered, previews } from '../previews.svelte.js'
-  import { collected, gear, plan, rigFor, setAngle, setGoal, settings } from '../state.svelte.js'
+  import { collected, gear, lookAt, rigFor, setAngle, setDate, setGoal, settings, shownDate, tonight } from '../state.svelte.js'
 
-  /** @type {{ id: string }} */
-  const { id } = $props()
+  /** @type {{ id: string, back?: { href: string, label: string } }} */
+  const { id, back } = $props()
 
   const mask = $derived(maskInUse(settings))
-  const date = $derived(plan.date ?? (settings.site ? tonightAt(new Date(), settings.site) : ''))
+  const date = $derived(shownDate())
   const rig = $derived(rigFor(date))
 
   // A page opened directly has no pack to take its picture from until the server is asked.
@@ -29,8 +30,16 @@
 <svelte:window ononline={checkOffered} />
 
 {#if settings.site && mask && rig}
+  {#snippet controls()}
+    <div class="choices">
+      <ScopeChoice rigs={gear().rigs} rigId={rig.id} onchange={lookAt} />
+      <EveningDate {date} tonight={tonight()} onchange={setDate} />
+    </div>
+  {/snippet}
   <TargetDetail
     {id}
+    {back}
+    {controls}
     site={settings.site}
     trees={mask.points}
     {rig}
@@ -50,3 +59,9 @@
   <h1>Target</h1>
   <NeedsSetup hasSite={!!settings.site} hasTrees={!!mask} to="draw a target" />
 {/if}
+
+<style>
+  .choices {
+    margin-bottom: 16px;
+  }
+</style>

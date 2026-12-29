@@ -9,8 +9,8 @@ Set your site and import your tree line first, on [Horizon and gear](horizon-and
 ## See a night's targets
 
 1. Open **Targets**.
-2. Choose the **Scope**. It starts on the one you [set up for that night](tonight.md), or else the first.
-3. **Evening of** starts at tonight. To plan another night, pick the date the evening falls on, at your site. For the night of January 8 into January 9, pick January 8. Before noon, "tonight" still means the night that began the evening before.
+2. Choose the **Scope**. It starts on the one you [set up for that night](tonight.md), or else the first. Looking through another here doesn't change your choice on Tonight.
+3. **Evening of** starts at tonight. To plan another night, pick the date the evening falls on, at your site. For the night of January 8 into January 9, pick January 8. Before noon, "tonight" still means the night that began the evening before. **Previous night** and **Next night** step a night at a time, and **Tonight** brings you back.
 
 For example, for downtown Chicago, pick January 8, 2027: the line above the list says when it gets fully dark and when dawn begins, and the targets follow, the one with the highest score first.
 
@@ -106,9 +106,9 @@ For example, for downtown Chicago on January 25, 2027, the moon rises at 9:12 PM
 
 ## See why a window starts and ends
 
-![On a phone, tapping the Jellyfish Nebula opens a chart of its altitude from dark to dawn. It is clear until the curve comes down to the trees at 3:25 AM.](media/target-detail.gif)
+![On a phone, tapping the Jellyfish Nebula opens its page, with the scope and date above a chart of its altitude from dark to dawn. It is clear until the curve comes down to the trees at 3:25 AM.](media/target-detail.gif)
 
-Tap a target in the list. Its page draws the night from full dark on the left to dawn on the right, with height in degrees above the horizon. **Back to Targets** returns to the list with the same scope and date.
+Tap a target in the list. Its page draws the night from full dark on the left to dawn on the right, with height in degrees above the horizon. The page has the same **Scope** and **Evening of** controls as the list, so you can compare scopes and nights without leaving it. The link at the top names the screen you came from, such as **Back to Targets** or **Back to Tonight**, and returns there with the same scope and date.
 
 | On the chart | What it is |
 | --- | --- |
@@ -122,7 +122,7 @@ The target is clear only while the curve is above both lines and the moon allows
 
 Under the chart, the page says how much clear time the moon takes, if any. The curve is thin there, even above both lines.
 
-A target's page has its own address, so you can reload it or bookmark it. A reload goes back to tonight, with the scope chosen for it.
+A target's page has its own address, so you can reload it or bookmark it. The address holds the date and the scope you are looking at, and nothing about your site. For example, one ending `#targets/m1?date=2027-01-08&scope=f4` opens the Crab Nebula for the evening of January 8, 2027, through the FLT 91. The date is left out for tonight, so opening the app from such a bookmark shows whichever night is tonight then. The scope is left out when it is the one for that night.
 
 ## Frame it
 

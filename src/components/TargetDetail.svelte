@@ -2,7 +2,7 @@
   import { altitudeCurve } from '../core/altitudeChart.js'
   import { monthsFor } from '../core/months.js'
   import { nightOf } from '../core/sky.js'
-  import { MARGIN_DEG, MIN_WINDOW_MINUTES, clockTime, targetNight } from '../core/tonight.js'
+  import { MARGIN_DEG, MIN_WINDOW_MINUTES, clockTime, eveningName, targetNight } from '../core/tonight.js'
   import { targets } from '../previews.svelte.js'
   import AltitudeChart from './AltitudeChart.svelte'
   import CollectedHours from './CollectedHours.svelte'
@@ -19,6 +19,8 @@
    *   rig: import('../core/gear.js').Rig,
    *   filters: import('../core/gear.js').Filter[],
    *   date: string,
+   *   back?: { href: string, label: string },
+   *   controls?: import('svelte').Snippet,
    *   pack?: import('../core/pack.js').Pack | null,
    *   sizes?: ReadonlyMap<string, number>,
    *   server?: import('../core/pack.js').ServerState,
@@ -30,6 +32,7 @@
    *   ongoal?: (hours: number | null) => void,
    * }}
    *
+   * `back` is where the page was opened from, and `controls` change the night and the scope.
    * `pack` to `onangle` are passed to `TargetFraming`, and the rest to `CollectedHours`.
    */
   const {
@@ -39,6 +42,8 @@
     rig,
     filters,
     date,
+    back = { href: '#targets', label: 'Targets' },
+    controls,
     pack = null,
     sizes,
     server,
@@ -63,20 +68,19 @@
       : null,
   )
 
-  const evening = $derived(
-    date ? new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(date)) : '',
-  )
+  const evening = $derived(date ? eveningName(date) : '')
 </script>
 
-<p><a href="#targets">Back to Targets</a></p>
+<p><a href={back.href}>Back to {back.label}</a></p>
 
 {#if !target}
   <h1>Unknown target</h1>
   <p>There is no target called “{id}” in the list.</p>
 {:else}
   <h1>{target.names[0]}</h1>
+  {@render controls?.()}
   {#if !date}
-    <p>Choose a date on Targets.</p>
+    <p>Choose a date.</p>
   {:else if !night || !view}
     <p>It never gets fully dark at {site.name} on that date, so there is nothing to draw.</p>
   {:else}

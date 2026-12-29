@@ -5,6 +5,7 @@
  * is close to its goal.
  */
 import { isFineScale, pixelScale } from './gear.js'
+import { eveningName } from './tonight.js'
 
 /** @typedef {'steady' | 'average' | 'poor'} Seeing */
 /**
@@ -112,13 +113,14 @@ const needsLine = (/** @type {NearlyDone} */ { name, hoursLeft }) =>
  * target the suggested plan shoots that is nearly finished.
  * @param {Suggestion} suggestion
  * @param {PlanSummary[]} plans  the ones it was made from
+ * @param {string | null} [date]  the evening's, or null for tonight
  * @returns {string}
  */
-export function suggestionLine({ rigId, reason }, plans) {
+export function suggestionLine({ rigId, reason }, plans, date = null) {
   const planFor = (/** @type {string} */ id) => /** @type {PlanSummary} */ (plans.find((plan) => plan.rig.id === id))
   const { rig, targets, nearlyDone } = planFor(rigId)
   const count = `${NUMBERS[targets] ?? targets} ${targets === 1 ? 'target' : 'targets'}`
-  const start = `${rig.name} tonight: ${count}`
+  const start = `${rig.name} ${date ? `on ${eveningName(date)}` : 'tonight'}: ${count}`
   const needs = nearlyDone ? needsLine(nearlyDone) : ''
   const also = needs && `, and ${needs}`
   if (reason.kind === 'alone') return `${start}${also}.`

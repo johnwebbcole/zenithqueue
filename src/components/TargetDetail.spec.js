@@ -53,6 +53,13 @@ test('says so for an unknown id, and links back', () => {
   expect(html({ id: 'nothing' })).toContain('href="#targets"')
 })
 
+test('links back to the screen it was opened from, and names it', () => {
+  const props = { id: 'm76', site: huntsville, trees: [{ az: 0, alt: 0 }], rig, filters: FILTERS, date: '2027-01-08' }
+  const { body } = render(TargetDetail, { props: { ...props, back: { href: '#tonight?date=2027-01-08', label: 'Tonight' } } })
+  expect(body).toContain('href="#tonight?date=2027-01-08"')
+  expect(body.replace(/<!--.*?-->/g, '')).toContain('Back to Tonight')
+})
+
 test('asks for a date when there is none', () => {
   expect(text({ date: '' })).toContain('Choose a date')
 })
