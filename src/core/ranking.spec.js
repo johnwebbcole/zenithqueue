@@ -17,7 +17,8 @@ const rank = (/** @type {string} */ rigId) =>
 
 describe('downtown Chicago on January 8, 2027, with an open horizon', () => {
   // The California, Soul and Heart nebulae are clear too. All are faint in OIII, and unrated galaxies and
-  // clusters get half marks (Q-1), so keeping their framing points lifts them without reaching the first 20.
+  // clusters get half marks (Q-1), so keeping their framing points lifts
+  // all three, but only the California into the first 20.
   test('the wide scope’s first 20 hold the Rosette and Jellyfish nebulae', () => {
     expect(rank('f4').slice(0, 20)).toEqual(expect.arrayContaining(['ngc2237', 'ic443']))
   })
