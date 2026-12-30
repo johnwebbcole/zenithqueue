@@ -13,6 +13,7 @@
   import SaveMask from '../components/SaveMask.svelte'
   import ScopeList from '../components/ScopeList.svelte'
   import SiteForm from '../components/SiteForm.svelte'
+  import TraceRecording from '../components/TraceRecording.svelte'
   import { hasSettings } from '../core/backup.js'
   import { filterUses, rigUses } from '../core/gearUses.js'
   import { chooseHorizonFiles, horizonFromMask, openHorizon, parseHorizon } from '../core/horizon.js'
@@ -141,6 +142,9 @@
     error = ''
     clash = null
   }
+
+  /** The recording of the last trace, until it is saved or dropped. @type {import('../platform/recordTrace.js').Recorded | null} */
+  let recorded = $state.raw(null)
 
   /** @param {import('../core/traceSession.js').Traced} traced */
   function saveTrace(traced) {
@@ -374,8 +378,15 @@
     {#if error}<p role="alert" class="error">{error}</p>{/if}
   {/if}
   {#if tracing && settings.site}
-    <HorizonTrace site={$state.snapshot(settings.site)} hasMask={!!mask} onsave={saveTrace} oncancel={() => (tracing = false)} />
+    <HorizonTrace
+      site={$state.snapshot(settings.site)}
+      hasMask={!!mask}
+      onsave={saveTrace}
+      oncancel={() => (tracing = false)}
+      onrecorded={async (made) => (recorded = await made)}
+    />
   {/if}
+  {#if recorded}<TraceRecording {recorded} onclose={() => (recorded = null)} />{/if}
   {#if checking && settings.site}
     <HorizonTrace
       site={$state.snapshot(settings.site)}

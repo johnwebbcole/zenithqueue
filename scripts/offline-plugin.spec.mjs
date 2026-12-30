@@ -22,7 +22,7 @@ describe('buildWorker', () => {
     expect(build(buildWorker(extra, '')).files).toEqual(['assets/index-1.js', 'icons/icon.png', './'])
   })
 
-  it.each(['private/setup.json', 'yard.hzn', 'icons/Yard.HZN', 'settings.zenithqueue.json'])(
+  it.each(['private/setup.json', 'yard.hzn', 'icons/Yard.HZN', 'settings.zenithqueue.json', 'zenithqueue-trace-2027-06-01-1.mp4'])(
     'refuses to build with %s in the app',
     (name) => {
       expect(() => buildWorker([...files, { name, content: '' }], '')).toThrow(name)

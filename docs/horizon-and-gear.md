@@ -132,11 +132,11 @@ With no horizon file, stand at your telescope, hold your phone up and turn slowl
 
 **It works in daylight**, clear or cloudy. You don't need the moon or a star. Heights come from the phone's tilt and directions from its compass, which the app corrects from magnetic to true north for your site.
 
-You need a phone or tablet with a camera and motion sensors, the app open at its `https` address, and a [saved site](#set-your-site). A laptop doesn't show the button. **Tracing hasn't been tried on a real phone yet**, only in a browser with a made-up yard, so check the line it draws and compare the result with what you see.
+You need a phone or tablet with a camera and motion sensors, the app open at its `https` address, and a [saved site](#set-your-site). A laptop doesn't show the button. **The first try on a real phone didn't find the skyline well**, and why isn't known yet. So check the line it draws, and compare the result with what you see. If it goes wrong, you can [record a trace](#record-a-trace-that-goes-wrong).
 
 This is with the phone in your hand. With a tripod and a phone clamp, see [Trace from a tripod](#trace-from-a-tripod).
 
-1. Open **Horizon** and choose **Trace with this phone**, then **In my hand**. Allow the motion sensors and the camera if the browser asks. The picture is measured on the phone and dropped. It is never saved or sent.
+1. Open **Horizon** and choose **Trace with this phone**, then **In my hand**. Allow the motion sensors and the camera if the browser asks. The picture is measured on the phone and dropped. It is never sent, and never saved unless you choose to record.
 2. If it says **Hold the phone flat and still, screen up, for 2 seconds**, do that, away from metal. When it says **North found. Raise the phone**, hold the phone up.
 3. Point at a clear edge between sky and trees, and tilt the phone slowly up and down until the bar is full. This measures how wide your camera sees. If it takes more than 20 seconds, the app offers **Try again** and **Mark by hand**.
 4. Turn slowly, all the way round, keeping the skyline near the middle line. A full turn takes at least 40 seconds. "Slow down" means it has stopped adding to the line until you do.
@@ -213,9 +213,29 @@ In tests with a drawn yard, the saved line was within 1° of the true one all th
 
 On a tripod the tilt is locked, so the skyline is often far from the middle, and the line leans harder on how well the picture was measured. That is why the head tilts further than your hand does. In the drawn yard, with trees from 5° to 45° high and one tilt, the line was still within 1°. The app assumes the compass drifts evenly over the turn. If it jumps instead, some of the line stays out by up to that jump.
 
+### Record a trace that goes wrong
+
+A recording keeps what the camera and sensors gave the app, so that you can find out later why a line came out wrong.
+
+1. Choose **Trace with this phone**, and check **Record this trace, to find out what went wrong**. It is off each time.
+2. Trace as usual. The top of the screen says **Recording**.
+3. Choose **Finish**, or **Cancel** if the trace is no good. Then choose **Save recording**. If the browser won't save the files together, each gets its own button. Save them all.
+
+A recording is a `.json` file with the readings, and a video. If you left the app and came back, there is a video for each part.
+
+| In the files | Not in the files |
+| --- | --- |
+| The camera's video, and two small pictures a second just as the app measured them | Sound |
+| Every heading, height and tilt, and the skyline found in each picture | Your site's name and coordinates |
+| Every button you chose, and why a picture wasn't used | The check on the moon or a star. Recording stops before it, because where one is, and when, gives away your location. |
+
+**The files show your yard and hold its tree line**, and the compass correction in them hints at your region. They stay in the app until you save them, and the app never sends them. An unsaved recording is lost when you choose **Drop it** or close the app.
+
+It stops at 5 minutes or 200 MB, and the trace goes on. If the browser can't record video, you still get the readings and small pictures.
+
 ### Leaving a trace
 
-**Cancel** drops the trace, after asking if there is anything to lose. Leaving the screen drops it too, without asking. If you only switch to another app, the camera stops, and what you have so far is still there when you come back.
+**Cancel** drops the trace, after asking if there is anything to lose. You can still save its [recording](#record-a-trace-that-goes-wrong), if you made one. Leaving the screen drops it too, without asking. If you only switch to another app, the camera stops, and what you have so far is still there when you come back.
 
 ### What "North from the compass" means
 

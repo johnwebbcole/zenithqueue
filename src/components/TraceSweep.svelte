@@ -13,10 +13,11 @@
    *   video: () => HTMLVideoElement | undefined,
    *   resting?: boolean,
    *   onframe: (frame: import('../core/traceSession.js').Frame) => void,
+   *   onpicture?: (canvas: HTMLCanvasElement, t: number) => void,
    * }}
-   * `resting` is while something else is on show.
+   * `resting` is while something else is on show. `onpicture` gets each picture before it is measured.
    */
-  const { session, video, resting = false, onframe } = $props()
+  const { session, video, resting = false, onframe, onpicture } = $props()
 
   const wanted = $derived(!resting && wantsFrames(session))
   const found = $derived(session.found)
@@ -49,6 +50,7 @@
         const angle = screenAngle()
         const frame = screen && readFrame(screen, canvas)
         if (frame) {
+          onpicture?.(canvas, t)
           const { width, height } = frame
           const skyline = await finder.find(frame)
           if (ended) return

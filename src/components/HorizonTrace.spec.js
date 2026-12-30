@@ -5,6 +5,7 @@ import { beginTrace, traceStep } from '../core/traceSession.js'
 import { tripodGuide } from '../core/tripod.js'
 import HorizonTrace from './HorizonTrace.svelte'
 import TraceAim from './TraceAim.svelte'
+import TraceRecording from './TraceRecording.svelte'
 import TraceStrip from './TraceStrip.svelte'
 import TraceTripod from './TraceTripod.svelte'
 import TraceTripodAsk from './TraceTripodAsk.svelte'
@@ -19,6 +20,8 @@ test('starts by saying what happens, with the camera still off', () => {
   // Before anything can go wrong, how to put it right.
   expect(html).toContain('choose Pause and mark over it')
   expect(html).toContain('never saved or sent')
+  // Recording is offered, and off.
+  expect(html).toMatch(/<input type="checkbox"(?![^>]*checked)[^>]*> Record this trace/)
   // Either way of holding it is one tap.
   expect(html).toMatch(/>In my hand<\/button>.*>On a tripod<\/button>/)
   expect(html).not.toContain('<video')
@@ -31,6 +34,7 @@ test('a later check says it is optional, with the tree line ready as it is', () 
   expect(html).toContain('ready to use as it is')
   expect(html).toContain('Stand where you traced it')
   expect(html).toContain('Never point the camera at the sun')
+  expect(html).not.toContain('Record this trace')
   expect(html).toMatch(/>Start<\/button>/)
   expect(html).not.toContain('<video')
 })
@@ -117,4 +121,14 @@ test('north lost, and a compass that moved, are each explained with a way on', (
   expect(ask(lost, true)).toContain('Finish with what it has')
   const moved = onTripod('close', 0, { tripod: { ...tripod, moved: -14.2 } })
   expect(ask(moved)).toMatch(/The compass moved 14°.*>Keep it<.*>Trace again</)
+})
+
+test('a recording says how long and large it is, what it shows, and what is missing', () => {
+  const recorded = { files: [new File(['{}'], 'zenithqueue-trace-a.json')], ran: 65_000, bytes: 21_000_000, noVideo: false, full: false }
+  const sheet = (/** @type {Partial<typeof recorded>} */ more = {}) =>
+    flat(render(TraceRecording, { props: { recorded: { ...recorded, ...more }, onclose: noop } }))
+  expect(sheet()).toMatch(/1 minute 5 seconds, 21 MB.*show your yard.*>Save recording<.*>Drop it</)
+  expect(sheet()).not.toContain('without video')
+  expect(sheet({ noVideo: true })).toContain('without video')
+  expect(sheet({ full: true })).toContain('stopped when it was full')
 })

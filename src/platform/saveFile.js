@@ -30,3 +30,20 @@ export async function saveFile(file) {
   download(file)
   return true
 }
+
+/**
+ * Offer several files in one share sheet. Call this straight from a click. Unlike `saveFile`, it never
+ * downloads them instead, since a browser may let only the first through.
+ * @param {File[]} files
+ * @returns {Promise<'shared' | 'backed-out' | 'refused'>} 'refused' where this browser won't share them
+ *   together
+ */
+export async function shareFiles(files) {
+  if (!matchMedia('(pointer: coarse)').matches || !navigator.canShare?.({ files })) return 'refused'
+  try {
+    await navigator.share({ files })
+    return 'shared'
+  } catch (cause) {
+    return cause instanceof Error && cause.name === 'AbortError' ? 'backed-out' : 'refused'
+  }
+}

@@ -17,17 +17,18 @@
    *   advice?: string,
    *   onaim: (aim: import('../platform/motion.js').Aim | null) => void,
    *   onmark: () => void,
+   *   onstream?: (stream: MediaStream | null) => void,
    *   cover?: import('svelte').Snippet,
    *   picture?: import('svelte').Snippet<[() => HTMLVideoElement | undefined]>,
    *   beside?: import('svelte').Snippet,
    *   children?: import('svelte').Snippet,
    * }}
    * `direction` is what to show, from true north. `onaim` gets the phone's own readings, and null
-   * when they stop. `advice` says what else to do if the camera or the sensors fail. `cover` hides the
-   * picture. `picture` is drawn over it while the camera runs, and gets a way to reach the video.
+   * when they stop. `onstream` gets the camera's picture, and null just before it stops. `advice` says
+   * what else to do if the camera or the sensors fail. `cover` hides the picture. `picture` is drawn over it while the camera runs, and gets a way to reach the video.
    * `children` go between the direction and Mark, and `beside` goes next to Mark.
    */
-  const { direction, canMark, message = '', warning = '', advice = '', onaim, onmark, cover, picture, beside, children, hideMark = false, hideDirection = false } = $props()
+  const { direction, canMark, message = '', warning = '', advice = '', onaim, onmark, onstream, cover, picture, beside, children, hideMark = false, hideDirection = false } = $props()
 
   /** With no reading for this long, in milliseconds, the sensors are taken to be off. */
   const SILENT_MS = 5000
@@ -64,6 +65,7 @@
         if (ended) return started.stop()
         camera = started
         showing = true
+        if (screen.srcObject instanceof MediaStream) onstream?.(screen.srcObject)
       },
       (cause) => {
         if (!ended) cameraProblem = cause.message
@@ -73,6 +75,7 @@
       ended = true
       clearTimeout(waiting)
       stopAim()
+      if (camera) onstream?.(null)
       camera?.stop()
       showing = false
       onaim(null)
