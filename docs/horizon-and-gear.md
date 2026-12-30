@@ -246,7 +246,7 @@ A later check is less certain than one at the end of the same trace, because the
 
 | The message says | What to do |
 | --- | --- |
-| Set your site first | Choose **Trace with this phone** and the app takes you to **Site**. Fill it in, choose **Save**, then choose **Trace with this phone** again. Each browser, and on an iPhone the installed app, keeps its own site, so it is missing on a new phone even if your computer has it. [A backup](#back-up-and-restore) brings the site and tree lines over. |
+| Set your site first | Choose **Trace with this phone** and the app takes you to **Site**. Fill it in, then choose **Trace with this phone** again. That saves the site, as **Save** does, and starts the trace. If a field is missing or wrong, the app takes you to it and says why. Each browser, and on an iPhone the installed app, keeps its own site, so it is missing on a new phone even if your computer has it. [A backup](#back-up-and-restore) brings the site and tree lines over. |
 | Tracing needs a secure page | Open the app at its `https` address. |
 | The motion sensors, or the camera, were not allowed | Allow them for this site in the browser's settings, then choose **Try again**. |
 | The motion sensors are sending nothing | The same. If that doesn't help, try another browser. |

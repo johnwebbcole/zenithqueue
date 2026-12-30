@@ -121,13 +121,15 @@
   let tracing = $state(false)
 
   function trace() {
-    if (blocker?.kind === 'site') {
-      siteForm?.lead(
+    // A site typed in but not saved is saved here, and the tap carries on.
+    if (
+      blocker?.kind === 'site' &&
+      !siteForm?.lead(
         'Tracing needs your site, to correct the compass. Save it, then choose Trace with this phone. ' +
           'Or restore a backup from another device, under Backup below, to bring its site and tree lines over.',
       )
+    )
       return
-    }
     if (blocker) {
       refused = true
       flushSync()
@@ -156,10 +158,8 @@
 
   function checkNorth() {
     if (!mask) return
-    if (blocker?.kind === 'site') {
-      siteForm?.lead('Checking north needs your site. Save it, then choose Check north.')
-      return
-    }
+    const reasonForSite = 'Checking north needs your site. Save it, then choose Check north.'
+    if (blocker?.kind === 'site' && !siteForm?.lead(reasonForSite)) return
     const site = $state.snapshot(settings.site)
     const reason = blocker?.reason ?? (site ? whyNoLaterCheck(site, new Date(), mask.points) : '')
     unchecked = reason ? { mask, reason } : null

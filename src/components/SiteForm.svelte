@@ -1,6 +1,6 @@
 <script>
   import { flushSync, untrack } from 'svelte'
-  import { fillFromDevice, parseSite, siteFields, toggleSign } from '../core/site.js'
+  import { fillFromDevice, firstWrongField, isBlankSite, parseSite, siteFields, toggleSign } from '../core/site.js'
 
   /** @typedef {import('../core/sky.js').Site} Site */
 
@@ -26,20 +26,27 @@
   let why = $state('')
   /** @type {HTMLParagraphElement | undefined} */
   let note = $state()
-  /** @type {HTMLInputElement | undefined} */
-  let first = $state()
+  /** @type {HTMLFormElement | undefined} */
+  let form = $state()
 
   /**
-   * Brings the form into view and focuses its first field. Call it from a tap, or a phone won't open its keyboard.
+   * Saves what is typed if every field is right. Otherwise brings the form into view and focuses the first
+   * wrong field, or the first field of an empty form. Call it from a tap, or a phone won't open its keyboard.
    * @param {string} reason what the site is wanted for
-   * @returns {void}
+   * @returns {boolean} true when the site was saved, so the caller can carry on
    */
   export function lead(reason) {
+    const blank = isBlankSite(fields)
+    if (!blank && commit()) return true
     why = reason
     flushSync()
-    first?.focus({ preventScroll: true })
-    // The message goes to the top of the screen, because the keyboard covers the bottom.
-    note?.scrollIntoView({ block: 'start' })
+    const key = (!blank && firstWrongField(errors)) || 'name'
+    const input = /** @type {HTMLInputElement | null | undefined} */ (form?.querySelector(`#site-${key}`))
+    input?.focus({ preventScroll: true })
+    // What matters goes to the top of the screen, because the keyboard covers the bottom.
+    const top = key === 'name' ? note : input?.closest('.field')
+    top?.scrollIntoView({ block: 'start' })
+    return false
   }
 
   // The saved site can change after the form appears, so follow it.
@@ -50,15 +57,21 @@
     errors = {}
   })
 
-  /** @param {SubmitEvent} event */
-  function save(event) {
-    // A plain submit would put the location in the address bar.
-    event.preventDefault()
+  /** @returns {boolean} true when the site was saved */
+  function commit() {
     const result = parseSite(fields)
     errors = result.errors ?? {}
     failure = ''
     status = result.site ? 'Site saved.' : ''
     if (result.site) onsave(result.site)
+    return !!result.site
+  }
+
+  /** @param {SubmitEvent} event */
+  function save(event) {
+    // A plain submit would put the location in the address bar.
+    event.preventDefault()
+    commit()
   }
 
   function useDevice() {
@@ -95,14 +108,13 @@
   <p>Enter where you observe from. It stays on this device.</p>
 {/if}
 
-<form class="entry" novalidate onsubmit={save}>
+<form class="entry" novalidate bind:this={form} onsubmit={save}>
   {#if why && !site}<p class="lead" id="site-lead" bind:this={note}>{why}</p>{/if}
   <div class="field">
     <label for="site-name">Name</label>
     <input
       id="site-name"
       autocomplete="off"
-      bind:this={first}
       bind:value={fields.name}
       aria-invalid={errors.name ? true : undefined}
       aria-describedby={[why && !site && 'site-lead', errors.name && 'site-name-error'].filter(Boolean).join(' ') ||
@@ -159,7 +171,8 @@
 </form>
 
 <style>
-  .lead {
+  .lead,
+  .field {
     scroll-margin-top: max(8px, env(safe-area-inset-top));
   }
 </style>

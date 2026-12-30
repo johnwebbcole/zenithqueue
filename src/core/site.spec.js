@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { fillFromDevice, parseSite, siteFields, toggleSign } from './site.js'
+import { fillFromDevice, firstWrongField, isBlankSite, parseSite, siteFields, toggleSign } from './site.js'
 
 // City centers only.
 const chicago = { name: 'Chicago', lat: '41.88', lon: '-87.63', elevM: '182', tz: 'America/Chicago' }
@@ -70,6 +70,36 @@ describe('parseSite', () => {
 
   test('rejects a time zone the device doesn’t know', () => {
     expect(parse({ tz: 'Mars/Olympus_Mons' }).errors).toEqual({ tz: expect.stringContaining('time zone') })
+  })
+})
+
+describe('firstWrongField', () => {
+  test.each(
+    /** @type {const} */ ([
+      ['name', { tz: 'x', elevM: 'x', lon: 'x', lat: 'x', name: 'x' }],
+      ['lat', { tz: 'x', elevM: 'x', lon: 'x', lat: 'x' }],
+      ['lon', { tz: 'x', elevM: 'x', lon: 'x' }],
+      ['elevM', { tz: 'x', elevM: 'x' }],
+      ['tz', { tz: 'x' }],
+    ]),
+  )('picks %s, the first in form order, whatever order the errors were added', (key, errors) => {
+    expect(firstWrongField(errors)).toBe(key)
+  })
+  test('gives none when nothing is wrong', () => {
+    expect(firstWrongField({})).toBeNull()
+  })
+})
+
+describe('isBlankSite', () => {
+  const empty = siteFields(null, 'America/Chicago')
+
+  test('counts a form holding only the time zone as empty', () => {
+    expect(isBlankSite(empty)).toBe(true)
+    expect(isBlankSite({ ...empty, tz: '' })).toBe(true)
+    expect(isBlankSite({ ...empty, name: '  ', lat: ' ' })).toBe(true)
+  })
+  test.each(/** @type {const} */ (['name', 'lat', 'lon', 'elevM']))('is not empty once %s is typed', (field) => {
+    expect(isBlankSite({ ...empty, [field]: '0' })).toBe(false)
   })
 })
 
