@@ -1,4 +1,4 @@
-/** The cloud forecast held on this device, and when to ask for another. */
+/** The cloud and temperature forecast held on this device, and when to ask for another. */
 import { addressFor, forgetForecast, isSamePlace, loadForecast, readForecast, saveForecast } from './core/forecast.js'
 import { BadAnswer, fetchForecast } from './platform/forecast.js'
 
@@ -111,7 +111,8 @@ export class CloudForecast {
       // A time still to come means the device's clock was wrong.
       return age < 0 || age >= wait
     }
-    if (this.saved && !since(this.saved.fetched, FRESH_MS)) return false
+    // One from before temperatures were asked for is due, however new.
+    if (this.saved?.temperature && !since(this.saved.fetched, FRESH_MS)) return false
     return again || !this.failure || since(this.#tried, RETRY_MS)
   }
 }

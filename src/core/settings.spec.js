@@ -270,6 +270,10 @@ test('keeps the temperature drop with its night only', () => {
   saveChoices(store, marked)
   expect(choiceFor(loadChoices(store), '2027-01-08')).toEqual({ ...choice, dropC: 6 })
   expect(choiceFor(marked, '2027-01-09').dropC).toBeUndefined()
+  // Emptied, it is as if none was ever typed, which leaves it to the forecast.
+  const emptied = withChoice(marked, '2027-01-08', { dropC: undefined })
+  expect(choiceFor(emptied, '2027-01-08')).toEqual(choice)
+  expect(emptied[0]).not.toHaveProperty('dropC')
 })
 
 test('drops a saved temperature drop that makes no sense', () => {

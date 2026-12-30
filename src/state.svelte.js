@@ -16,10 +16,12 @@ import {
   withGoal,
   withGuess,
 } from './core/settings.js'
-import { cloudsFor, inReach, isSamePlace, placeOf } from './core/forecast.js'
+import { cloudsFor, inReach, isSamePlace, nightDrop, placeOf } from './core/forecast.js'
 import { NO_FILTERS } from './core/gallery.js'
 import { FIRST_NIGHTS, eveningsOf, movedRun, nightsFrom } from './core/nights.js'
+import { lastReplan, loadChanges } from './core/nextUp.js'
 import { writtenView } from './core/route.js'
+import { nightOf } from './core/sky.js'
 import { addDays, isDate, tonightAt } from './core/tonight.js'
 import { allowancesFrom, measureOverhead } from './core/overhead.js'
 import { loadProgress, progressByTarget, saveProgress } from './core/progress.js'
@@ -121,17 +123,19 @@ const runDates = $derived.by(() => {
   const dates = plan.nights ? nightsFrom(plan.date ?? tonightNow, plan.nights.last) : []
   return dates.length > 1 ? dates : []
 })
-const reachable = $derived(inReach(runDates, +clock.now))
+/** The nights being looked at, the one shown when there is no run. */
+const shownDates = $derived(runDates.length ? runDates : [plan.date ?? tonightNow])
+const isReachable = (/** @type {string[]} */ dates) => inReach(dates, +clock.now)
 // Known again when the site changes, before what was held for the old one is deleted.
 const heldForecast = $derived(forecastPlace && isSamePlace(forecast.saved, forecastPlace) ? forecast.saved : null)
 const clouds = $derived(
-  forecastPlace && settings.site && (heldForecast || !reachable)
+  forecastPlace && settings.site && (heldForecast || !isReachable(runDates))
     ? cloudsFor(heldForecast, runDates, $state.snapshot(settings.site))
     : {},
 )
 
 /**
- * Turn the cloud forecast on or off. Off also deletes the one saved.
+ * Turn the cloud and temperature forecast on or off. Off also deletes the one saved.
  * @param {boolean} on
  * @returns {void}
  */
@@ -143,30 +147,59 @@ export function setCloudForecast(on) {
 
 /**
  * Fetch a forecast if it is turned on, one could reach the nights being looked at, and the last is
- * over an hour old. Only a screen showing several nights asks.
+ * over an hour old. Only a screen that uses it asks: one with a plan's temperature drop, or several nights.
+ * @param {string[]} [dates]  each evening's, when not all those chosen
  * @returns {void}
  */
-export function checkForecast() {
-  // Looked at again as time passes.
-  void clock.now
+export function checkForecast(dates = shownDates) {
+  // Looked at again as time passes, since what is in reach depends on the clock.
+  const reachable = isReachable(dates)
   if (forecastPlace && reachable && document.visibilityState === 'visible') untrack(() => forecast.ask(forecastPlace))
 }
 
-/** Ask again after a failure, without waiting. @returns {void} */
-export function retryForecast() {
-  if (forecast.failure && reachable) forecast.ask(forecastPlace, true)
+/**
+ * Ask again after a failure, without waiting.
+ * @param {string[]} [dates]  as for `checkForecast`
+ * @returns {void}
+ */
+export function retryForecast(dates = shownDates) {
+  if (forecast.failure && isReachable(dates)) forecast.ask(forecastPlace, true)
 }
 
-/** @returns {import('./forecast.svelte.js').Shown} what to say of the forecast */
-export const shownForecast = () => ({
+/**
+ * @param {string[]} [dates]  as for `checkForecast`
+ * @returns {import('./forecast.svelte.js').Shown} what to say of the forecast
+ */
+export const shownForecast = (dates = shownDates) => ({
   on: !!settings.cloudForecast,
   fetched: heldForecast?.fetched ?? null,
-  reachable,
+  reachable: isReachable(dates),
   asking: forecast.asking,
   failure: forecast.failure,
   now: +clock.now,
   tz: settings.site?.tz ?? 'UTC',
 })
+
+/**
+ * The one place a night's temperature drop is decided, so that every screen counts the same frames.
+ * @param {string} date  the evening's
+ * @returns {import('./core/forecast.js').Drop}
+ */
+export function dropOn(date) {
+  const { rigId, dropC: typed } = choiceFor(nights.choices, date)
+  const on = forecastPlace !== null
+  // Only a forecast needs the night, or when it was replanned.
+  const asked = on && typed === undefined
+  const { replan } = lastReplan(asked && rigId ? loadChanges(localStorage, { date, rigId }) : [])
+  return nightDrop({
+    typed,
+    on,
+    forecast: heldForecast,
+    night: asked && date && settings.site ? nightOf(date, $state.snapshot(settings.site)) : null,
+    from: replan?.replanned,
+    now: +clock.now,
+  })
+}
 
 const evenings = $derived(eveningsOf(plan.date ?? tonightNow, plan.nights, clouds))
 

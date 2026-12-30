@@ -18,15 +18,18 @@
    *   tz: string,
    *   subSec: number,
    *   dropC: number,
+   *   dropNote?: string,
    *   onsubsec: (subSec: number) => void,
-   *   ondrop: (dropC: number) => void,
+   *   ondrop: (dropC: number | undefined) => void,
+   *   forecast?: import('svelte').Snippet,
    *   angleFor?: (targetId: string) => number | undefined,
    *   from?: Date | null,
    *   allowances?: import('../core/overhead.js').Allowances,
    * }}
    *
    * `angleFor` gives the camera angle saved for a target with this scope. `from` is when the night
-   * was replanned, if it was: a turn already under way is counted from then.
+   * was replanned, if it was: a turn already under way is counted from then. `dropNote` says where the
+   * drop came from, and `forecast` is the choice to use one.
    */
   const {
     blocks: turns,
@@ -36,8 +39,10 @@
     tz,
     subSec,
     dropC,
+    dropNote,
     onsubsec,
     ondrop,
+    forecast,
     angleFor = () => undefined,
     from = null,
     allowances = GUESSES,
@@ -74,7 +79,8 @@
 
 <section aria-labelledby="{uid}-title">
   <h2 id="{uid}-title">Copy to the ASIAIR</h2>
-  <ExposureFields {subSec} {dropC} {onsubsec} {ondrop} />
+  <ExposureFields {subSec} {dropC} {dropNote} {onsubsec} {ondrop} />
+  {@render forecast?.()}
   <p class="muted">
     Frame counts allow {tenth(allowances.setupMin)} minutes of setup for each turn,
     {allowances.gapSec === null

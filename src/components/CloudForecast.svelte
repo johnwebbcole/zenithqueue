@@ -3,10 +3,17 @@
   import { clockTime } from '../core/tonight.js'
 
   /**
-   * The choice to use a cloud forecast, what is sent if so, and how old the one shown is.
-   * @type {import('../forecast.svelte.js').Shown & { onchange: (on: boolean) => void, onretry: () => void }}
+   * The choice to use a cloud and temperature forecast, what is sent if so, and how old the one shown is.
+   * @type {import('../forecast.svelte.js').Shown & {
+   *   several?: boolean,
+   *   onchange: (on: boolean) => void,
+   *   onretry: () => void,
+   * }}
+   *
+   * `several` is for a run of nights. A single one has it beside the temperature drop, whose note gives
+   * the forecast's age.
    */
-  const { on, fetched, reachable, asking, failure, now, tz, onchange, onretry } = $props()
+  const { several = false, on, fetched, reachable, asking, failure, now, tz, onchange, onretry } = $props()
 
   const uid = $props.id()
   const when = $derived.by(() => {
@@ -27,32 +34,42 @@
       aria-describedby="{uid}-about"
       onchange={(event) => onchange(event.currentTarget.checked)}
     />
-    Use a cloud forecast
+    Use a cloud and temperature forecast
   </label>
   <p id="{uid}-about" class="muted">
     {#if on}
-      Nights with {CLEAR_PERCENT}% cloud or less are ticked, except those you set yourself. Past about five days it is a rough
-      guide. Turning it off deletes the saved forecast.
+      {#if several}
+        Nights with {CLEAR_PERCENT}% cloud or less are ticked, except those you set yourself. Each night’s temperature drop
+        is filled in, unless you type one.
+      {:else}
+        The temperature drop is filled in, unless you type one. With several nights, those with {CLEAR_PERCENT}% cloud or
+        less are ticked.
+      {/if}
+      Past about five days it is a rough guide. Turning it off deletes the saved forecast.
     {:else}
-      Sends your position, rounded to about 10 km, to Open-Meteo, a public weather service. It can keep its logs for up
-      to 90 days.
+      Fills in each night’s temperature drop, and ticks the clear ones of several nights. Sends your position, rounded to
+      about 10 km, to Open-Meteo, a public weather service. It can keep its logs for up to 90 days.
     {/if}
   </p>
   {#if on}
     {#if fetched !== null}
       <p>
-        Fetched {when}.
+        {#if several}Fetched {when}.{/if}
         <a href="https://open-meteo.com/" rel="noreferrer">Weather data by Open-Meteo.com</a>
       </p>
     {:else if !reachable}
-      <p>No forecast reaches these nights. It covers the next {FORECAST_DAYS} days.</p>
+      <p>No forecast reaches {several ? 'these nights' : 'this night'}. It covers the next {FORECAST_DAYS} days.</p>
     {/if}
     <p role="status">
       {#if asking}
         Fetching the forecast…
       {:else if failure}
         {why}
-        {fetched === null ? 'Tick the nights yourself, or try again.' : 'This is the last forecast.'}
+        {fetched !== null
+          ? 'This is the last forecast.'
+          : several
+            ? 'Tick the nights yourself, or try again.'
+            : 'Type the drop yourself, or try again.'}
       {/if}
     </p>
     {#if failure}

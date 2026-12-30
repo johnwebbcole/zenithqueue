@@ -43,7 +43,7 @@ const NIGHTS_KEY = 'zenithqueue.nights'
 const NIGHTS_KEPT = 30
 const DEFAULT_SUB_SEC = 300
 const MAX_SUB_SEC = 3600
-const MAX_DROP_C = 50
+export const MAX_DROP_C = 50
 const MAX_GOAL_HOURS = 1000
 
 /**
@@ -529,10 +529,11 @@ export function choiceFor(choices, date) {
 /**
  * @param {DatedChoice[]} choices
  * @param {string} date
- * @param {Partial<Choice>} changes
+ * @param {Partial<Choice>} changes  an undefined `dropC` forgets the one typed
  * @returns {DatedChoice[]} with that night changed, and only the few most recently changed kept
  */
 export function withChoice(choices, date, changes) {
   const others = choices.filter((choice) => choice.date !== date)
-  return [...others, { ...choiceFor(choices, date), ...changes, date }].slice(-NIGHTS_KEPT)
+  const { dropC, ...choice } = { ...choiceFor(choices, date), ...changes }
+  return [...others, { ...choice, ...(dropC !== undefined && { dropC }), date }].slice(-NIGHTS_KEPT)
 }

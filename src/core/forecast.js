@@ -1,15 +1,19 @@
 /**
- * The cloud forecast, for someone who has turned it on (D-40): what is asked of the weather service,
- * and what its answer says of each night.
+ * The cloud and temperature forecast, for someone who has turned it on (D-40): what is asked of the
+ * weather service, and what its answer says of each night.
  */
+import { MAX_DROP_C } from './settings.js'
 import { nightOf } from './sky.js'
 
 /** @typedef {{ lat: number, lon: number }} Place  a position in whole tenths of a degree, about 10 km */
 /**
- * @typedef {Place & { fetched: number, first: number, cloud: (number | null)[] }} Forecast
- *   `cloud` has the cover in percent at each hour from `first`, or null for one missing. Times are in
- *   milliseconds since 1970.
+ * @typedef {Place & { fetched: number, first: number, cloud: (number | null)[], temperature?: (number | null)[] }} Forecast
+ *   `cloud` has the cover in percent at each hour from `first`, or null for one missing, and
+ *   `temperature` the °C at the same hours. One saved before temperatures were asked for has none.
+ *   Times are in milliseconds since 1970.
  */
+/** @typedef {{ dropC: number, dropNote: string }} Drop
+ *   The temperature drop to count a night's frames with, in °C, and where it came from if not typed. */
 /** @typedef {Record<string, number | null>} Clouds
  *   The average cloud of each night in percent, by the evening's date. Null is a night with no
  *   forecast, and one that never gets dark is left out. */
@@ -26,7 +30,7 @@ export const CLEAR_PERCENT = 30
 /** How many hours to keep from the answer before. */
 const HOURS_KEPT = 24
 
-/** Adding 0 turns -0 into 0. */
+/** To 0.1. Adding 0 turns -0 into 0. */
 const tenth = (/** @type {number} */ degrees) => Math.round(degrees * 10) / 10 + 0
 
 /**
@@ -48,16 +52,45 @@ export const isSamePlace = (a, b) => a?.lat === b?.lat && a?.lon === b?.lon
  */
 export function addressFor(site) {
   const { lat, lon } = placeOf(site)
-  return `${SERVICE}?latitude=${lat}&longitude=${lon}&hourly=cloud_cover&forecast_days=${FORECAST_DAYS}&timeformat=unixtime&timezone=GMT`
+  return `${SERVICE}?latitude=${lat}&longitude=${lon}&hourly=cloud_cover,temperature_2m&forecast_days=${FORECAST_DAYS}&timeformat=unixtime&timezone=GMT`
 }
 
 /** @returns {value is number | null} */
 const isCloud = (/** @type {unknown} */ value) =>
   value === null || (typeof value === 'number' && value >= 0 && value <= 100)
 
-/** @returns {number | null} the cloud at a whole hour, or null where there is none */
-const cloudAt = (/** @type {Forecast} */ { first, cloud }, /** @type {number} */ time) =>
-  cloud[(time - first) / HOUR_MS] ?? null
+/** @returns {value is number | null} */
+const isTemperature = (/** @type {unknown} */ value) => value === null || Number.isFinite(value)
+
+/** @returns {value is (number | null)[]} whether there is a temperature, or null, for each of `hours` */
+const areTemperatures = (/** @type {unknown} */ value, /** @type {number} */ hours) =>
+  Array.isArray(value) && value.length === hours && value.every(isTemperature)
+
+/**
+ * @param {Forecast} forecast
+ * @param {'cloud' | 'temperature'} what
+ * @param {number} time  a whole hour
+ * @returns {number | null} null where there is none
+ */
+const valueAt = (forecast, what, time) => forecast[what]?.[(time - forecast.first) / HOUR_MS] ?? null
+
+/**
+ * @param {Forecast} forecast
+ * @param {'cloud' | 'temperature'} what
+ * @param {import('./sky.js').Night} night
+ * @returns {number[] | null} its value at each hour of the dark, or null when any is missing
+ */
+function valuesOver(forecast, what, { start, end }) {
+  // Each hour stands for the half hour either side of it.
+  const last = Math.round(+end / HOUR_MS)
+  const values = []
+  for (let hour = Math.round(+start / HOUR_MS); hour <= last; hour++) {
+    const value = valueAt(forecast, what, hour * HOUR_MS)
+    if (value === null) return null
+    values.push(value)
+  }
+  return values
+}
 
 /**
  * @param {any} answer  what the service sent
@@ -68,16 +101,25 @@ const cloudAt = (/** @type {Forecast} */ { first, cloud }, /** @type {number} */
  * @returns {Forecast | null} null when the answer isn't one for every hour in turn
  */
 export function readForecast(answer, place, fetched, before = null) {
-  const { time, cloud_cover: cloud } = answer?.hourly ?? {}
+  const { time, cloud_cover: cloud, temperature_2m: degrees } = answer?.hourly ?? {}
   if (!Array.isArray(time) || !Array.isArray(cloud) || !time.length || time.length !== cloud.length) return null
   const first = time[0] * 1000
   if (!Number.isInteger(first / HOUR_MS)) return null
   if (!time.every((at, i) => at * 1000 === first + i * HOUR_MS) || !cloud.every(isCloud)) return null
+  // The cloud is good without them. Nulls, not nothing, since they were asked for: see `loadForecast`.
+  const temperature = areTemperatures(degrees, time.length) ? degrees : time.map(() => null)
   const place10 = placeOf(place)
-  if (!before || !isSamePlace(before, place10)) return { ...place10, fetched, first, cloud }
+  if (!before || !isSamePlace(before, place10)) return { ...place10, fetched, first, cloud, temperature }
   const start = first - HOURS_KEPT * HOUR_MS
-  const earlier = Array.from({ length: HOURS_KEPT }, (_, i) => cloudAt(before, start + i * HOUR_MS))
-  return { ...place10, fetched, first: start, cloud: [...earlier, ...cloud] }
+  const earlier = (/** @type {'cloud' | 'temperature'} */ what) =>
+    Array.from({ length: HOURS_KEPT }, (_, i) => valueAt(before, what, start + i * HOUR_MS))
+  return {
+    ...place10,
+    fetched,
+    first: start,
+    cloud: [...earlier('cloud'), ...cloud],
+    temperature: [...earlier('temperature'), ...temperature],
+  }
 }
 
 /**
@@ -86,18 +128,49 @@ export function readForecast(answer, place, fetched, before = null) {
  * @returns {number | null} the average cloud while it is dark, as a whole percent, or null when any
  *   hour of it is missing
  */
-export function cloudOver(forecast, { start, end }) {
-  // Each hour stands for the half hour either side of it.
-  const last = Math.round(+end / HOUR_MS)
-  let sum = 0
-  let hours = 0
-  for (let hour = Math.round(+start / HOUR_MS); hour <= last; hour++) {
-    const cloud = cloudAt(forecast, hour * HOUR_MS)
-    if (cloud === null) return null
-    sum += cloud
-    hours++
+export function cloudOver(forecast, night) {
+  const clouds = valuesOver(forecast, 'cloud', night)
+  return clouds && Math.round(clouds.reduce((sum, cloud) => sum + cloud, 0) / clouds.length)
+}
+
+/**
+ * @param {Forecast} forecast
+ * @param {import('./sky.js').Night} night
+ * @returns {number | null} the largest fall in °C from any hour of the dark to a later one, to 0.1, or
+ *   null when any hour of it is missing
+ */
+export function dropOver(forecast, night) {
+  const degrees = valuesOver(forecast, 'temperature', night)
+  if (!degrees) return null
+  let warmest = -Infinity
+  let fall = 0
+  for (const now of degrees) {
+    warmest = Math.max(warmest, now)
+    fall = Math.max(fall, warmest - now)
   }
-  return Math.round(sum / hours)
+  return Math.min(MAX_DROP_C, tenth(fall))
+}
+
+/**
+ * The drop every screen counts a night's frames with: the one typed, else the forecast's, else 0.
+ * @param {{
+ *   typed: number | undefined,
+ *   on: boolean,
+ *   forecast: Forecast | null,
+ *   night: import('./sky.js').Night | null,
+ *   from?: Date | null,
+ *   now: number,
+ * }} known  `on` is whether the forecast is turned on. `from` is when the night was replanned, if it
+ *   was: only the drop still to come then counts.
+ * @returns {Drop}
+ */
+export function nightDrop({ typed, on, forecast, night, from = null, now }) {
+  if (typed !== undefined) return { dropC: typed, dropNote: '' }
+  if (!on) return { dropC: 0, dropNote: '' }
+  const left = night && from && from > night.start ? { ...night, start: from } : night
+  const dropC = forecast && left ? dropOver(forecast, left) : null
+  if (!forecast || dropC === null) return { dropC: 0, dropNote: 'No forecast' }
+  return { dropC, dropNote: `From the forecast, fetched ${ageText(forecast.fetched, now)}` }
 }
 
 /**
@@ -155,13 +228,15 @@ export function ageText(then, now) {
 
 /**
  * @param {Store} store
- * @returns {Forecast | null} null when nothing usable is saved
+ * @returns {Forecast | null} null when nothing usable is saved. Without `temperature` when that was
+ *   never asked for, or is damaged.
  */
 export function loadForecast(store) {
   try {
-    const { lat, lon, fetched, first, cloud } = JSON.parse(store.getItem(KEY) ?? 'null') ?? {}
+    const { lat, lon, fetched, first, cloud, temperature } = JSON.parse(store.getItem(KEY) ?? 'null') ?? {}
     const usable = [lat, lon, fetched, first].every(Number.isFinite) && Array.isArray(cloud) && cloud.every(isCloud)
-    return usable ? { lat, lon, fetched, first, cloud } : null
+    if (!usable) return null
+    return { lat, lon, fetched, first, cloud, ...(areTemperatures(temperature, cloud.length) && { temperature }) }
   } catch {
     return null
   }

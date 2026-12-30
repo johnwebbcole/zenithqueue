@@ -19,7 +19,7 @@
 
   /** A file that has been read and waits for a yes. @type {{ name: string, settings: Settings, exported: string } | null} */
   let waiting = $state(null)
-  /** Whether to turn on the file's cloud forecast. Agreeing on one device doesn't agree on another (D-40). */
+  /** Whether to turn on the file's forecast. Agreeing on one device doesn't agree on another (D-40). */
   let agreed = $state(false)
   let status = $state('')
   let error = $state('')
@@ -106,7 +106,7 @@
             : 'The example filters'}
         </li>
         {#if waiting.settings.cloudForecast || forecastOn}
-          <li>Cloud forecast: {waiting.settings.cloudForecast ? 'on' : 'off'}</li>
+          <li>Cloud and temperature forecast: {waiting.settings.cloudForecast ? 'on' : 'off'}</li>
         {/if}
       </ul>
       <p>Any tree line, scope or filter saved on this device but not in the file is removed.</p>
@@ -114,8 +114,8 @@
         <label class="agree">
           <input type="checkbox" bind:checked={agreed} />
           <span>
-            Use a cloud forecast on this device too. It sends your position, rounded to about 10 km, to Open-Meteo, a
-            public weather service. It can keep its logs for up to 90 days.
+            Use a cloud and temperature forecast on this device too. It sends your position, rounded to about 10 km, to
+            Open-Meteo, a public weather service. It can keep its logs for up to 90 days.
           </span>
         </label>
       {/if}

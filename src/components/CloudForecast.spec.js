@@ -5,8 +5,9 @@ import CloudForecast from './CloudForecast.svelte'
 const now = Date.parse('2027-01-05T21:05:00Z')
 /** @type {import('../forecast.svelte.js').Shown} */
 const off = { on: false, fetched: null, reachable: true, asking: false, failure: null, now, tz: 'America/Chicago' }
-const html = (/** @type {Partial<import('../forecast.svelte.js').Shown>} */ shown) =>
-  render(CloudForecast, { props: { ...off, ...shown, onchange: () => {}, onretry: () => {} } }).body
+/** As under several nights, unless told otherwise. */
+const html = (/** @type {Partial<import('../forecast.svelte.js').Shown> & { several?: boolean }} */ shown) =>
+  render(CloudForecast, { props: { ...off, several: true, ...shown, onchange: () => {}, onretry: () => {} } }).body
 const text = (/** @type {Parameters<typeof html>[0]} */ shown) =>
   html(shown)
     .replace(/<!--.*?-->/g, '')
@@ -19,6 +20,19 @@ test('is off at first, and says what turning it on would send', () => {
     'Sends your position, rounded to about 10 km, to Open-Meteo, a public weather service. It can keep its logs for up to 90 days.',
   )
   expect(text({})).not.toContain('Fetched')
+  for (const several of [true, false]) {
+    expect(text({ several })).toContain('Use a cloud and temperature forecast Fills in each night’s temperature drop, and ticks')
+  }
+})
+
+test('beside a single night’s drop, speaks of that and leaves the age to its note', () => {
+  const one = { on: true, several: false }
+  const known = text({ ...one, fetched: now })
+  expect(known).toContain('The temperature drop is filled in, unless you type one.')
+  expect(known).toContain('Weather data by Open-Meteo.com')
+  expect(known).not.toContain('Fetched')
+  expect(text({ ...one, failure: 'connection' })).toContain('Type the drop yourself, or try again.')
+  expect(text({ ...one, reachable: false })).toContain('No forecast reaches this night.')
 })
 
 test('says when it was fetched, on the site’s clock, and where from', () => {

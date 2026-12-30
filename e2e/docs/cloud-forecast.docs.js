@@ -20,7 +20,7 @@ const settings = JSON.stringify({
   horizonId: 'mask-1',
 })
 
-/** Made-up cloud for each evening from January 5, in percent. The weather service is never asked. */
+/** Made-up cloud for each evening from January 5, in percent, and a steady 5 °C. The weather service is never asked. */
 const CLOUD = [10, 25, 85, 5, 60]
 const FIRST = Date.parse('2027-01-05T00:00Z') / 1000
 const time = Array.from({ length: 16 * 24 }, (_, i) => FIRST + i * 3600)
@@ -39,7 +39,7 @@ test('cloud-forecast', async ({ page }) => {
   await examplePreviews(page)
   await page.route('https://api.open-meteo.com/**', (route) =>
     route.fulfill({
-      json: { hourly: { time, cloud_cover: time.map((_, i) => cloudOn(i)) } },
+      json: { hourly: { time, cloud_cover: time.map((_, i) => cloudOn(i)), temperature_2m: time.map(() => 5) } },
       headers: { 'access-control-allow-origin': '*' },
     }),
   )
@@ -50,7 +50,7 @@ test('cloud-forecast', async ({ page }) => {
 
   await record(page, 'cloud-forecast', async () => {
     await caption(page, 'It says what it sends')
-    await click(page, page.getByRole('checkbox', { name: 'Use a cloud forecast' }))
+    await click(page, page.getByRole('checkbox', { name: 'Use a cloud and temperature forecast' }))
     await expect(page.getByText('Fetched just now')).toBeVisible()
     await nights.evaluate((group) => group.scrollIntoView())
     await caption(page, 'The clear nights are ticked')
