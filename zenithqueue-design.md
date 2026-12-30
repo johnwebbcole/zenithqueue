@@ -68,6 +68,8 @@ The survivors are scored out of 100. These weights are starting points to tune a
 
 Small targets such as M97 fill only about 14% of the f/10 frame but still span over 500 pixels. They keep most of their framing points as long as they span 250 pixels. That applies only to a scope whose pixels are finer than 1 arcsecond, such as the f/10. On the f/4 scope, a target that fills little of the frame loses points for it, so the wide scope gets the wide targets. Targets larger than the frame are marked as mosaics instead of hidden. A target can overfill the short side and still get full marks, so the Heart and Soul nebulae, 150′ across, aren’t marked down on the wide scope.
 
+Losing framing points isn’t always enough, since a tiny target can still be the best one left before dawn. So on a scope whose pixels are 1 arcsecond or coarser, the automatic plan leaves out any target that spans less than 5% of the frame’s short side, about 6′ on the f/4. It stays in Targets with its score, and you can still choose it by hand. If nothing else is clear, that time is left empty.
+
 For several nights, each target’s clear hours on a night are multiplied by its score that night, and the total sets the order. Clear hours alone would favor small targets that stay up all night.
 
 ### Switching when the trees win
@@ -386,6 +388,7 @@ This register is the authority on what is settled. The sections above explain th
 | D-44 | An SII filter is chosen over an Ha/OIII one only when its signal share is higher by a margin. The margin starts at 0.05 and is kept beside the weights for tuning. | Switching when the trees win |
 | D-45 | Several nights are ordered by clear hours times that night's score, added up over the chosen nights. | How targets are chosen |
 | D-46 | A mask can be traced with the phone, edited by dragging or typing points, and corrected with Hit the trees. A trace finds the skyline in the camera's picture where it can, and takes taps where it can't. Its directions come from the phone's compass, corrected on the device for magnetic declination, and a trace is complete without anything more. Checking north on the moon or a bright star is optional, at the end of the trace or later. | Correcting or replacing a mask |
+| D-47 | On a scope whose pixels are 1 arcsecond or coarser, the automatic plan leaves out any target whose long side spans less than 5% of the frame's short side. The target is still listed and scored in Targets, and can still be chosen by hand. Time when nothing else is clear is left empty. The 5% is a starting point, kept beside the weights for tuning. | How targets are chosen |
 
 ### Open questions
 
