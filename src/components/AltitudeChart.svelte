@@ -1,6 +1,8 @@
 <script>
   import { altitudeLayout, clockTicks } from '../core/altitudeChart.js'
+  import { targetMarks } from '../core/chartKey.js'
   import { clockTime } from '../core/tonight.js'
+  import ChartKey from './ChartKey.svelte'
 
   /**
    * @type {{
@@ -69,7 +71,7 @@
     <clipPath id="{uid}-plot"><rect x={left} y={top} width={layout.plotWidth} height={bottom - top} /></clipPath>
 
     {#each stretches as { start, end } (+start)}
-      <rect x={x(start)} y="0" width={Math.max(2, x(end) - x(start))} height={bottom} class="clear-band" />
+      <rect x={x(start)} y="0" width={Math.max(2, x(end) - x(start))} height={bottom} class="mark-clear-band" />
     {/each}
 
     {#each [0, 30, 60, 90] as alt (alt)}
@@ -83,11 +85,11 @@
 
     <g clip-path="url(#{uid}-plot)">
       <polygon points={trees} class="trees" />
-      <polyline points={line(curve, (p) => p.treeAlt + limits.marginDeg)} class="margin" />
-      <line x1={left} x2={viewWidth - right} y1={y(limits.minAltDeg)} y2={y(limits.minAltDeg)} class="floor" />
-      <polyline points={line(curve, (p) => p.alt)} class="curve" />
+      <polyline points={line(curve, (p) => p.treeAlt + limits.marginDeg)} class="mark-margin" />
+      <line x1={left} x2={viewWidth - right} y1={y(limits.minAltDeg)} y2={y(limits.minAltDeg)} class="mark-floor" />
+      <polyline points={line(curve, (p) => p.alt)} class="mark-target" />
       {#each stretches as { start, points } (+start)}
-        <polyline {points} class="curve clear" />
+        <polyline {points} class="mark-thick" />
       {/each}
     </g>
 
@@ -102,41 +104,13 @@
   </svg>
 </div>
 
-<ul class="legend">
-  <li><span class="key curve-key"></span>{name}</li>
-  <li><span class="key clear-key"></span>Clear to shoot</li>
-  <li><span class="key trees-key"></span>Trees in its direction</li>
-  <li><span class="key margin-key"></span>{limits.marginDeg}° margin above the trees</li>
-  <li><span class="key floor-key"></span>Lowest altitude, {limits.minAltDeg}°</li>
-</ul>
+<ChartKey marks={targetMarks({ name, ...limits })} />
 
 <style>
-  .clear-band {
-    fill: var(--accent);
-    opacity: 0.14;
-  }
   polyline {
     fill: none;
     stroke-linejoin: round;
     stroke-linecap: round;
-  }
-  .margin {
-    stroke: var(--text);
-    stroke-width: 1;
-    stroke-dasharray: 4 3;
-  }
-  .floor {
-    stroke: #7fb4ff;
-    stroke-width: 1.5;
-    stroke-dasharray: 10 4;
-  }
-  .curve {
-    stroke: var(--muted);
-    stroke-width: 2;
-  }
-  .curve.clear {
-    stroke: var(--accent);
-    stroke-width: 4;
   }
   .edge {
     stroke: var(--accent);
@@ -145,41 +119,5 @@
   }
   svg .time {
     fill: var(--text);
-  }
-  .legend {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px 16px;
-    margin: 8px 0 16px;
-    padding: 0;
-    list-style: none;
-    font-size: 0.85rem;
-  }
-  .legend li {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
-  .key {
-    width: 20px;
-    height: 0;
-  }
-  .curve-key {
-    border-top: 2px solid var(--muted);
-  }
-  .clear-key {
-    height: 12px;
-    border-top: 4px solid var(--accent);
-    background: rgb(240 179 90 / 14%);
-  }
-  .trees-key {
-    height: 12px;
-    background: var(--trees);
-  }
-  .margin-key {
-    border-top: 1px dashed var(--text);
-  }
-  .floor-key {
-    border-top: 2px dashed #7fb4ff;
   }
 </style>

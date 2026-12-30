@@ -6,6 +6,7 @@
   --muted: #9aa3b2;
   --accent: #f0b35a;
   --trees: #3f6b4f;
+  --floor: #7fb4ff;
   font:
     16px/1.5 system-ui,
     sans-serif;
@@ -100,6 +101,47 @@ svg text {
 }
 .trees {
   fill: var(--trees);
+}
+
+/* The marks on the night charts and bars, drawn the same on a chart and in its key. */
+.mark-target {
+  stroke: var(--muted);
+  stroke-width: 2;
+}
+.mark-thick {
+  stroke: var(--accent);
+  stroke-width: 4;
+}
+.mark-moon {
+  stroke: var(--text);
+  stroke-width: 2;
+  stroke-dasharray: 2 4;
+}
+.mark-floor {
+  stroke: var(--floor);
+  stroke-width: 1.5;
+  stroke-dasharray: 8 4;
+}
+/* The trees' green, so it isn't taken for the moon. */
+.mark-margin {
+  stroke: var(--trees);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+}
+.mark-clear-band {
+  fill: var(--accent);
+  opacity: 0.14;
+}
+.mark-bar {
+  background: var(--accent);
+}
+.mark-pale {
+  opacity: 0.3;
+}
+/* Edged in the page's color, so it shows over any part of a bar. */
+.mark-flip {
+  background: var(--text);
+  outline: 2px solid var(--bg);
 }
 .scroll {
   overflow-x: auto;

@@ -1,14 +1,18 @@
 <script>
   import { altitudeCurve, clockTicks } from '../core/altitudeChart.js'
+  import { timelineMarks } from '../core/chartKey.js'
+  import { placeLabels } from '../core/chartLabels.js'
   import { flipsMidBlock } from '../core/planner.js'
   import { trackTarget } from '../core/sky.js'
   import { MARGIN_DEG, clockTime } from '../core/tonight.js'
   import { planRows } from '../core/tonightPlan.js'
+  import ChartKey from './ChartKey.svelte'
   import WindowBar from './WindowBar.svelte'
 
   /**
    * One scope's night: a bar for each target in its plan. With `detail`, each target also gets a
-   * chart of its altitude against the trees in its direction, with the moon's (D-11).
+   * chart of its altitude against the trees in its direction, with the moon's (D-11). The key above
+   * them names each mark, unless `keyed` is false because the screen has one already.
    * @type {{
    *   plan: import('../core/tonightPlan.js').RigPlan,
    *   filters: import('../core/gear.js').Filter[],
@@ -19,9 +23,13 @@
    *     trees: import('../core/horizon.js').HorizonPoint[],
    *     moon: import('../core/tonightPlan.js').MoonNight,
    *   },
+   *   keyed?: boolean,
    * }}
    */
-  const { plan, filters, night, tz, detail } = $props()
+  const { plan, filters, night, tz, detail, keyed = true } = $props()
+
+  // The labels are placed in pixels, and the charts are stretched to fit.
+  let width = $state(358)
 
   /** How tall a chart is, in pixels and in its own units, which run from 0° to 90°. */
   const height = 90
@@ -44,14 +52,36 @@
       const curve = altitudeCurve(track, detail.trees, limits)
       const first = curve[0]?.time ?? night.start
       const last = curve.at(-1)?.time ?? night.end
+      const across = (/** @type {{ time: Date, alt: number }[]} */ points) =>
+        points.map((p) => ({ x: percent(p.time) / 100, alt: p.alt }))
       return {
         ...row,
         chart: {
+          across: { curve: across(curve), moon: across(detail.moon.curve) },
           trees: `${x(first)},${height} ${line(curve.map((p) => ({ time: p.time, alt: p.treeAlt })))} ${x(last)},${height}`,
           curve: line(curve),
           planned: row.blocks.map(({ start, end }) => line(curve.filter((p) => p.time >= start && p.time <= end))),
         },
       }
+    }),
+  )
+
+  /** The names to write on each chart, in the order of the rows. */
+  const labels = $derived(
+    rows.map(({ chart }) => {
+      if (!chart) return []
+      const floorDeg = plan.rig.minAltDeg
+      const boxes = placeLabels({ width, height, floorDeg, ...chart.across })
+      return [
+        { name: 'floor', text: `${floorDeg}° lowest`, box: boxes.floor },
+        { name: 'moon', text: 'Moon', box: boxes.moon },
+      ].flatMap(({ box, ...label }) => (box ? [{ ...label, ...box }] : []))
+    }),
+  )
+  const marks = $derived(
+    timelineMarks({
+      chart: detail && { minAltDeg: plan.rig.minAltDeg, moonUp: detail.moon.stretches.length > 0 },
+      flips: plan.blocks.some(({ flipAt }) => flipAt),
     }),
   )
 
@@ -73,15 +103,13 @@
       The moon stays down all night.
     {/if}
   </p>
-  <p class="muted legend">
-    Each chart shows height above the horizon, from 0° to 90°. Green is the trees in the target’s direction, the solid
-    line is the target, thick while planned, and the dotted line is the moon. The dashed line is the lowest altitude,
-    {plan.rig.minAltDeg}°.
-  </p>
+{/if}
+{#if keyed}
+  <ChartKey {marks} />
 {/if}
 
 <ol>
-  {#each rows as row (row.target.id)}
+  {#each rows as row, index (row.target.id)}
     <li>
       {#if detail}
         <h3><a href="#targets/{row.target.id}">{row.target.names[0]}</a></h3>
@@ -90,21 +118,30 @@
       {/if}
       {#if row.mosaic}<p class="muted">Mosaic: larger than one frame</p>{/if}
       {#if detail && row.chart}
-        <svg
-          viewBox="0 0 100 {height}"
-          preserveAspectRatio="none"
-          style="height: {height}px"
-          role="img"
-          aria-label="Altitude of {row.target.names[0]} and the moon, against the trees"
-        >
-          <polygon points={row.chart.trees} class="trees" />
-          <line x1="0" x2="100" y1={y(plan.rig.minAltDeg)} y2={y(plan.rig.minAltDeg)} class="floor" />
-          <polyline points={line(detail.moon.curve)} class="moon" />
-          <polyline points={row.chart.curve} class="curve" />
-          {#each row.chart.planned as points, i (i)}
-            <polyline {points} class="curve planned" />
+        <div class="chart" bind:clientWidth={width}>
+          <svg
+            viewBox="0 0 100 {height}"
+            preserveAspectRatio="none"
+            style="height: {height}px"
+            role="img"
+            aria-label="Altitude of {row.target.names[0]} and the moon, against the trees"
+          >
+            <polygon points={row.chart.trees} class="trees" />
+            <line x1="0" x2="100" y1={y(plan.rig.minAltDeg)} y2={y(plan.rig.minAltDeg)} class="mark-floor" />
+            <polyline points={line(detail.moon.curve)} class="mark-moon" />
+            <polyline points={row.chart.curve} class="mark-target" />
+            {#each row.chart.planned as points, i (i)}
+              <polyline {points} class="mark-thick" />
+            {/each}
+          </svg>
+          {#each labels[index] ?? [] as label (label.name)}
+            <span
+              class="chart-label {label.name}"
+              aria-hidden="true"
+              style="left: {label.left}px; top: {label.top}px; width: {label.width}px">{label.text}</span
+            >
           {/each}
-        </svg>
+        </div>
       {/if}
       <WindowBar windows={row.windows} {night} planned={row.blocks} />
       {#each row.blocks as block (+block.start)}
@@ -150,12 +187,26 @@
   p {
     margin: 4px 0 0;
   }
-  .legend {
-    margin-bottom: 8px;
-    font-size: 0.85rem;
+  .chart {
+    position: relative;
+    margin-bottom: 4px;
+  }
+  .chart-label {
+    position: absolute;
+    font-size: 11px;
+    line-height: 14px;
+    text-align: center;
+    white-space: nowrap;
+    /* Readable over the trees. */
+    text-shadow:
+      0 0 2px var(--bg),
+      0 0 2px var(--bg);
+    pointer-events: none;
+  }
+  .chart-label.floor {
+    color: var(--floor);
   }
   svg {
-    margin-bottom: 4px;
     overflow: hidden;
     background: rgb(255 255 255 / 3%);
   }
@@ -163,23 +214,6 @@
   line {
     fill: none;
     vector-effect: non-scaling-stroke;
-  }
-  .floor {
-    stroke: #7fb4ff;
-    stroke-dasharray: 8 4;
-  }
-  .moon {
-    stroke: var(--text);
-    stroke-width: 2;
-    stroke-dasharray: 2 4;
-  }
-  .curve {
-    stroke: var(--muted);
-    stroke-width: 2;
-  }
-  .curve.planned {
-    stroke: var(--accent);
-    stroke-width: 4;
   }
   .hours {
     position: relative;

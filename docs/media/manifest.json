@@ -109,20 +109,20 @@
   },
   "target-detail.gif": {
     "spec": "e2e/docs/targets.docs.js",
-    "specHash": "38f759784bf49217c3d1726a70db711f1503c9a0c87fcd7253985c69436c63a8",
-    "bytes": 1491034,
+    "specHash": "3ffae40e898ceed58e35fef1c67529861ad2a7cfe3bb6ff03e033a8f89554ee7",
+    "bytes": 1538600,
     "seconds": 15
   },
   "targets.gif": {
     "spec": "e2e/docs/targets.docs.js",
-    "specHash": "38f759784bf49217c3d1726a70db711f1503c9a0c87fcd7253985c69436c63a8",
-    "bytes": 1461305,
-    "seconds": 16.75
+    "specHash": "3ffae40e898ceed58e35fef1c67529861ad2a7cfe3bb6ff03e033a8f89554ee7",
+    "bytes": 1381856,
+    "seconds": 16.83
   },
   "tonight.gif": {
     "spec": "e2e/docs/tonight.docs.js",
     "specHash": "ff6fec1943dfef1faff8844cc433c4d261c46d65127451277c328d7e059c1643",
-    "bytes": 1495171,
+    "bytes": 1324389,
     "seconds": 14.66
   },
   "trace-tripod.gif": {

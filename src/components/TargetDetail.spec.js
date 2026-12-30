@@ -44,7 +44,7 @@ test.each([
 })
 
 test('still draws the curve of a target that never clears', () => {
-  expect(html({ alt: 89 })).toMatch(/<polyline[^>]*class="curve/)
+  expect(html({ alt: 89 })).toMatch(/<polyline[^>]*class="mark-target/)
   expect(text({ alt: 89 })).toContain('It is never clear on that night')
 })
 

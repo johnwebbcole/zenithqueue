@@ -55,8 +55,8 @@ test('targets', async ({ page }) => {
 })
 
 test('target-detail', async ({ page }) => {
-  // Taller, so the captions sit below the chart.
-  await page.setViewportSize({ width: 390, height: 720 })
+  // Short enough to keep the GIF under its size limit, with the captions below the chart.
+  await page.setViewportSize({ width: 390, height: 600 })
   await page.clock.setFixedTime(new Date('2027-01-08T16:00:00-06:00'))
   await page.addInitScript(setUp, JSON.stringify(settings))
   await examplePreviews(page)

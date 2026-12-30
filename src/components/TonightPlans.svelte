@@ -1,4 +1,5 @@
 <script>
+  import { timelineMarks } from '../core/chartKey.js'
   import { nextUp } from '../core/nextUp.js'
   import { planAfter } from '../core/replan.js'
   import { nightOf } from '../core/sky.js'
@@ -6,6 +7,7 @@
   import { MIN_WINDOW_MINUTES, clockTime, eveningName, tonightAt } from '../core/tonight.js'
   import { moonUp, planForRigs } from '../core/tonightPlan.js'
   import { targets } from '../previews.svelte.js'
+  import ChartKey from './ChartKey.svelte'
   import CopyPlan from './CopyPlan.svelte'
   import NightTimeline from './NightTimeline.svelte'
 
@@ -76,14 +78,6 @@
     candidates.some(({ tooSmall }) => tooSmall)
 </script>
 
-{#snippet key()}
-  <p class="key muted">
-    <span class="swatch pale"></span>Clear to shoot
-    <span class="swatch solid"></span>Planned, the first 10 minutes of each turn for setup
-    <span class="swatch flip"></span>Meridian flip
-  </p>
-{/snippet}
-
 {#if !date}
   <p>Choose a date.</p>
 {:else if !night}
@@ -104,7 +98,6 @@
     </p>
   {/if}
   {#if planned.blocks.length}
-    {@render key()}
     <NightTimeline plan={{ ...chosen, blocks: planned.blocks }} {filters} {night} tz={site.tz} detail={moon ? { site, trees, moon } : undefined} />
     <CopyPlan
       blocks={planned.blocks}
@@ -152,7 +145,7 @@
       Each bar runs from full dark at {clockTime(night.start, site.tz)} to dawn at {clockTime(night.end, site.tz)},
       {site.name} time.
     </p>
-    {@render key()}
+    <ChartKey marks={timelineMarks({ flips: plans.some(({ blocks }) => blocks.some(({ flipAt }) => flipAt)) })} />
     <div class="plans">
       {#each ordered as plan (plan.rig.id)}
         <section aria-labelledby="{uid}-{plan.rig.id}">
@@ -161,7 +154,7 @@
             {#if plan.rig.id === suggestion.rigId}<span class="badge">Suggested</span>{/if}
           </h2>
           {#if plan.blocks.length}
-            <NightTimeline {plan} {filters} {night} tz={site.tz} />
+            <NightTimeline {plan} {filters} {night} tz={site.tz} keyed={false} />
           {:else}
             <p>
               Nothing to plan: {nothing}.
@@ -220,30 +213,5 @@
     color: var(--accent);
     font-size: 0.8rem;
     font-weight: 500;
-  }
-  .key {
-    font-size: 0.85rem;
-  }
-  .swatch {
-    display: inline-block;
-    width: 20px;
-    height: 10px;
-    margin-right: 6px;
-    border-radius: 3px;
-    background: var(--accent);
-  }
-  .solid {
-    margin-left: 12px;
-  }
-  .flip {
-    width: 3px;
-    height: 14px;
-    margin-left: 12px;
-    border-radius: 0;
-    background: var(--text);
-    vertical-align: middle;
-  }
-  .pale {
-    opacity: 0.3;
   }
 </style>

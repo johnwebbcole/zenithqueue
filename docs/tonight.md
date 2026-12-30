@@ -61,14 +61,18 @@ When the suggested plan shoots a nearly finished target, the line also says how 
 
 ## After choosing
 
-The screen shows that scope only, with the hours of full dark, when the moon is up and how much of it is lit, and a chart for each target:
+The screen shows that scope only, with the hours of full dark, when the moon is up and how much of it is lit, and a chart for each target. Each chart shows height above the horizon, from 0° to 90°, with the bar below it. A key above the first chart has a sample of each mark:
 
-| On the chart | What it is |
+| In the key | What it is |
 | --- | --- |
-| Solid line | The target's height above the horizon, thick and orange while the plan shoots it |
-| Green | Your trees in whatever direction the target is at that moment |
-| Dashed line | The lowest altitude, 30° |
-| Dotted line | The moon's height, while it is up |
+| Target | Thin line: the target's height above the horizon |
+| Target while planned | The same line, thick and orange while the plan shoots it |
+| Trees in its direction | Green: your trees in whatever direction the target is at that moment |
+| Moon | Dotted line: the moon's height. It is left out when the moon stays down all night |
+| Lowest altitude | Blue dashed line, at your scope's lowest altitude, such as 30° |
+| Clear to shoot, Planned, Meridian flip | The marks on [the bar](#read-a-plan). Meridian flip is left out when there is none |
+
+Where there is room, the dashed line is also labeled **30° lowest** and the moon's curve **Moon**, on the chart itself.
 
 Tap a target's name for its [larger chart](targets.md#see-why-a-window-starts-and-ends). **Targets** also starts on the scope you chose.
 

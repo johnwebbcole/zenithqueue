@@ -172,10 +172,10 @@ Tap a target in the list. Its page draws the night from full dark on the left to
 | Curve | The target's altitude through the night |
 | Thick orange stretches, on a shaded band | When it is clear to shoot, with the start and end times written beside the edges |
 | Green | Your trees in whatever direction the target is at that moment. It is not a picture of one side of your yard, because the direction changes as the target moves |
-| Dotted line | 2° above those trees |
-| Dashed line | The lowest altitude, 30° |
+| Thin green dashed line | 2° above those trees |
+| Blue dashed line | The lowest altitude, 30° |
 
-The target is clear only while the curve is above both lines and the moon allows it. For example, for downtown Chicago on January 8, 2027, open the Jellyfish Nebula: the chart shows when it gets high enough, and whether your trees or dawn end its night.
+A key under the chart has a sample of each. The target is clear only while the curve is above both lines and the moon allows it. For example, for downtown Chicago on January 8, 2027, open the Jellyfish Nebula: the chart shows when it gets high enough, and whether your trees or dawn end its night.
 
 Under the chart, the page says how much clear time the moon takes, if any. The curve is thin there, even above both lines.
 
