@@ -43,7 +43,7 @@ test('shows only the chosen scope, with darkness, the moon and the trees', () =>
   expect(body).toContain('Change scope')
   expect(body).toContain('Fully dark from')
   expect(body).toContain('The moon')
-  expect(body).toContain('trees in the target’s direction')
+  expect(body).toContain('Trees in its direction')
   expect(body).toContain('Copy plan')
 })
 
@@ -104,4 +104,19 @@ test('counts the frames with the drop it is given, and says where that came from
   const cooled = text({ rigId: 'f4', more: { drop: { dropC: 8, dropNote: 'From the forecast, fetched just now' } } })
   expect(cooled).toContain('From the forecast, fetched just now')
   expect(frames(cooled)).toBeLessThan(frames(text({ rigId: 'f4' })))
+})
+
+test('has one key, for the bars that compare scopes and for the chosen scope’s chart', () => {
+  const night = { date: '2027-01-08', trees: [{ az: 0, alt: 0 }] }
+  const marks = (/** @type {string | null} */ rigId) => {
+    const choice = { rigId, seeing: /** @type {const} */ ('average') }
+    const props = { site: huntsville, rigs: RIGS, filters: FILTERS, ...night, choice, onchoose: () => {}, subSec: 300, onsubsec: () => {} }
+    return [...render(TonightPlans, { props }).body.matchAll(/data-mark="([^"]+)"/g)].map((found) => found[1])
+  }
+  const compared = marks(null)
+  expect(compared.slice(0, 2)).toEqual(['clear', 'planned'])
+  expect(compared.filter((mark) => mark === 'clear')).toHaveLength(1)
+  expect(compared).not.toContain('floor')
+  expect(marks('f4').filter((mark) => mark === 'clear')).toHaveLength(1)
+  expect(marks('f4')).toContain('floor')
 })
