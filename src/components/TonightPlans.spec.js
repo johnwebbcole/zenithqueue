@@ -84,3 +84,11 @@ test('says when Next up shows a target chosen by hand that the plan leaves out',
   expect(body).not.toContain('chosen by hand')
   expect(body).toContain(`Pasting brings names and positions only, so set the rest for each line. ${name} from 11:00 PM`)
 })
+
+test('counts the frames with the drop it is given, and says where that came from', () => {
+  const frames = (/** @type {string} */ body) =>
+    [...body.matchAll(/300 s × (\d+) frame/g)].reduce((sum, found) => sum + Number(found[1]), 0)
+  const cooled = text({ rigId: 'f4', more: { drop: { dropC: 8, dropNote: 'From the forecast, fetched just now' } } })
+  expect(cooled).toContain('From the forecast, fetched just now')
+  expect(frames(cooled)).toBeLessThan(frames(text({ rigId: 'f4' })))
+})

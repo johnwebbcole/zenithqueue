@@ -17,7 +17,7 @@
    *   rig: import('../core/gear.js').Rig,
    *   tz: string,
    *   progress?: import('../core/score.js').Progress,
-   *   ondrop: (dropC: number, date: string) => void,
+   *   ondrop: (dropC: number | undefined, date: string) => void,
    * }}
    *
    * `list` is made from `nights`, and `text` is what to copy of it.
@@ -31,6 +31,7 @@
       times: shot.stretches.map(({ start, end }) => `${clockTime(start, tz)} to ${clockTime(end, tz)}`).join(' and '),
       planText: toAsiairPlan(shot.stretches.map(() => ({ targetId: target.id })), [target]),
       dropC: nights[i]?.dropC ?? 0,
+      dropNote: nights[i]?.dropNote,
       moonMinutes: nights[i]?.moonMinutes ?? 0,
     })),
   )
@@ -58,7 +59,7 @@
   </p>
 {/if}
 
-{#each cards as { shot, name, times, planText, dropC, moonMinutes } (shot.date)}
+{#each cards as { shot, name, times, planText, dropC, dropNote, moonMinutes } (shot.date)}
   {#if shot.why}
     <div class="none">
       <strong>{name}</strong>
@@ -83,7 +84,7 @@
           wait given. If not, make each stretch a plan of its own.
         </p>
       {/if}
-      <div class="drop"><ExposureFields {dropC} ondrop={(drop) => ondrop(drop, shot.date)} /></div>
+      <div class="drop"><ExposureFields {dropC} {dropNote} ondrop={(drop) => ondrop(drop, shot.date)} /></div>
     </details>
   {/if}
 {/each}

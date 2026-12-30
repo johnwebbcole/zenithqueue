@@ -178,7 +178,7 @@ Copy and paste is the dependable route. An independent planner reports that [ASI
 
 Frame counts are what make the switch happen on time. ASIAIR users report that [a plan has one start and stop time, with an optional delay before each target](https://www.cloudynights.com/forums/topic/959109-asiair-plan-mode-delay-between-targets/), not a stop time per target. So the planner turns each window into a number of frames. For example, M76’s 245 minutes, less 10 for setup, holds 43 five-minute frames if dithering and downloads add 8%.
 
-Your setup also refocuses whenever the temperature changes by 2 °C, so the planner sets aside time for that. You enter the temperature drop you expect overnight, and it subtracts one autofocus run per 2 °C. If M76’s window had two refocuses of 3 minutes each, its count would fall from 43 frames to 42. The overhead and refocus times start as guesses and are then measured from the timestamps on your own images.
+Your setup also refocuses whenever the temperature changes by 2 °C, so the planner sets aside time for that. You enter the temperature drop you expect overnight, or let the forecast fill it in, and it subtracts one autofocus run per 2 °C. If M76’s window had two refocuses of 3 minutes each, its count would fall from 43 frames to 42. The overhead and refocus times start as guesses and are then measured from the timestamps on your own images.
 
 Direct sending over the network is possible but unofficial. That same planner does it with a key copied from the ASIAIR app, and says ZWO doesn’t publish the connection. It stays out of the first version because a ZWO update could break it on a clear night.
 
@@ -291,7 +291,7 @@ Other people’s setups also change the design:
 - **Gear:** every scope, camera and filter comes from an editable profile. Yours ship as an example, not as the only choice.
 - **Horizon:** many users won’t have Observer Pro, so the phone trace and the other import formats become part of the release.
 - **Sky:** the narrowband survey stops at −16° declination. Southern users would see mostly broadband previews, so say that up front.
-- **Privacy:** site location and tree lines stay on the device. The one exception is the cloud forecast, which is off until you turn it on. It sends a public weather service your position rounded to 0.1°, about 10 km. Keep your own coordinates out of the public repository.
+- **Privacy:** site location and tree lines stay on the device. The one exception is the cloud and temperature forecast, which is off until you turn it on. It sends a public weather service your position rounded to 0.1°, about 10 km. Keep your own coordinates out of the public repository.
 - **Names:** say it works with ASIAIR and Observer Pro, and that neither company made or endorses it.
 
 ## Build plan

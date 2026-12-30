@@ -75,7 +75,7 @@ Tap a target's name for its [larger chart](targets.md#see-why-a-window-starts-an
 After you choose a scope, **Copy to the ASIAIR** is under its plan. Run ZenithQueue and the ASIAIR app on the same phone or tablet, so they share the clipboard.
 
 1. Enter **Exposure length, seconds**. It starts at 300, is kept with your settings, and goes into a [backup](horizon-and-gear.md#back-up-and-restore).
-2. Enter **Temperature drop overnight, °C**: how far you expect it to cool while you image. It is kept for that date only, and 0 means none.
+2. Enter **Temperature drop overnight, °C**: how far you expect it to cool while you image. It is kept for that date only, and 0 means none. Or let the [forecast fill it in](#let-the-forecast-fill-in-the-drop).
 3. Tap **Copy plan**. In the ASIAIR app, open a plan and use its import to paste.
 4. Start the ASIAIR plan at the time the **Checklist** gives, on your site's clock.
 5. For each line of the checklist, set the filter, exposure, number of frames and camera angle in the ASIAIR. Pasting brings only names and positions.
@@ -84,13 +84,24 @@ For example, for downtown Chicago, choose January 8, 2027 and the FLT 91, then e
 
 The ASIAIR has no stop time for each target, so the number of frames is what moves it to the next one. A count allows 10 minutes of setup, 8% for dithering and downloads, and a 3-minute refocus for each full 2 °C of the drop. These are guesses, so watch the first nights. Once your own images show how long each really takes, the counts use [the measured times](horizon-and-gear.md#measured-times), and the line above **Copy plan** gives the ones in use.
 
+### Let the forecast fill in the drop
+
+Under the field, tick **Use a cloud and temperature forecast**. It is off until you turn it on, and is the same setting as [on Targets](targets.md#use-a-cloud-and-temperature-forecast), which says what it sends and how often.
+
+- The field then shows the most it is forecast to cool, in °C, from any hour of full dark to a later one. For example, a night that goes 14, 12, 9, 6, 7 °C has a drop of 8.
+- Under it is how old the forecast is, such as **From the forecast, fetched 2 hours ago**. With no connection, the last forecast is used.
+- Type a number to use yours instead, for that night only. A drop you had already entered stays, even 0. Empty the field to go back to the forecast.
+- **No forecast** means it doesn't cover that whole night, so the field shows 0. Type the drop yourself.
+
+The forecast is for your position rounded to about 10 km, not for your yard. If your yard cools more than its surroundings, type a larger drop.
+
 ### After a replan
 
 When you choose [**Replan from now**](next-up.md#after-clouds-or-a-late-start) on Next up, this screen shows and copies that plan, and says **Replanned at** with the time. Stop the ASIAIR's old plan, then paste the new one and start it.
 
 - The counts run from the time of the replan. If it is much later when you paste, replan again first.
 - A turn already under way has no setup left to allow for. If you have to set it up again, use the smaller count given under it.
-- **Temperature drop** is still shared over the turns listed. Enter only the drop you expect from now on.
+- **Temperature drop** is still shared over the turns listed. The forecast's drop runs from the time of the replan. If you type it, enter only the drop you expect from now on.
 
 ### When nothing is planned for a while
 

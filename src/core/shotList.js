@@ -24,6 +24,7 @@ import { MIN_WINDOW_MINUTES, clockTime, eveningName, needsMosaic, nightName } fr
  * @property {import('./sky.js').ClearWindow[]} windows  short ones too, with the moon already taken out
  * @property {Date | null} crossing  when it crosses the meridian, if it does that night
  * @property {number} [dropC]  the temperature drop expected that night, in °C
+ * @property {string} [dropNote]  where that came from, if it wasn't typed
  * @property {number} [moonMinutes]  the clear time the moon takes from it
  */
 /**

@@ -18,6 +18,8 @@
    *   date: string,
    *   choice: import('../core/settings.js').Choice,
    *   onchoose: (changes: Partial<import('../core/settings.js').Choice>) => void,
+   *   drop?: import('../core/forecast.js').Drop,
+   *   forecast?: import('svelte').Snippet,
    *   subSec: number,
    *   onsubsec: (subSec: number) => void,
    *   angleFor?: (rigId: string, targetId: string) => number | undefined,
@@ -27,7 +29,8 @@
    *   now?: Date,
    * }}
    *
-   * `changes` are those made on Next up to the chosen scope's night.
+   * `changes` are those made on Next up to the chosen scope's night. `drop` is what to count its frames
+   * with, and `forecast` the choice to use one.
    */
   const {
     site,
@@ -37,6 +40,8 @@
     date,
     choice,
     onchoose,
+    drop = { dropC: 0, dropNote: '' },
+    forecast,
     subSec,
     onsubsec,
     angleFor,
@@ -107,7 +112,8 @@
       {filters}
       tz={site.tz}
       {subSec}
-      dropC={choice.dropC ?? 0}
+      {...drop}
+      {forecast}
       {onsubsec}
       ondrop={(dropC) => onchoose({ dropC })}
       angleFor={(targetId) => angleFor?.(chosen.rig.id, targetId)}

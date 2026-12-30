@@ -231,7 +231,7 @@ export const CREDITS = [
     id: 'open-meteo',
     group: 'forecast',
     name: 'Open-Meteo',
-    gives: 'The cloud forecast, for those who turn it on. Changed: averaged over the dark hours of each night.',
+    gives: 'The cloud and temperature forecast, for those who turn it on. Changed: cloud is averaged over the dark hours of each night, and temperature is made into the largest drop in them.',
     credit: ['Weather data by Open-Meteo.com'],
     links: [link('Open-Meteo', 'https://open-meteo.com/')],
     licenses: [

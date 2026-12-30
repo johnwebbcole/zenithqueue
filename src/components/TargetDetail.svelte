@@ -34,10 +34,11 @@
    *   ongoal?: (hours: number | null) => void,
    *   progress?: import('../core/score.js').Progress,
    *   subSec?: number,
-   *   dropFor?: (date: string) => number | undefined,
+   *   dropFor?: (date: string) => import('../core/forecast.js').Drop,
+   *   forecast?: import('svelte').Snippet,
    *   allowances?: import('../core/overhead.js').Allowances,
    *   onsubsec?: (subSec: number) => void,
-   *   ondrop?: (dropC: number, date: string) => void,
+   *   ondrop?: (dropC: number | undefined, date: string) => void,
    * }}
    *
    * `evenings` is given for a run of several nights, of which `date` is the first. `back` is where the
@@ -66,7 +67,8 @@
     ongoal,
     progress,
     subSec,
-    dropFor = () => undefined,
+    dropFor = () => ({ dropC: 0, dropNote: '' }),
+    forecast,
     allowances,
     onsubsec,
     ondrop,
@@ -95,7 +97,7 @@
       filter: seen.view?.filter,
       windows: seen.view?.windows ?? [],
       crossing: seen.crossing,
-      dropC: dropFor(seen.on),
+      ...dropFor(seen.on),
       moonMinutes: seen.view?.moonMinutes,
     })),
   )
@@ -193,6 +195,7 @@
       onfilter={(filterId) => (chosenFilter = filterId)}
       {onsubsec}
       {ondrop}
+      {forecast}
     />
   {/if}
   {#key `${target.id} ${rig.id}`}

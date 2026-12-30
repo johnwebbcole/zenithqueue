@@ -60,11 +60,14 @@
   $effect(() => {
     checkOffered()
   })
-  $effect(checkForecast)
+  // Nothing here uses it for a single night.
+  $effect(() => {
+    if (several) checkForecast()
+  })
 
   function connected() {
     checkOffered()
-    retryForecast()
+    if (several) retryForecast()
   }
 </script>
 
@@ -82,7 +85,7 @@
   </div>
   {#if several}
     <SeveralNights evenings={shownEvenings()} site={settings.site} onlast={setLastNight} ontick={tickNight}>
-      <CloudForecast {...shownForecast()} onchange={setCloudForecast} onretry={retryForecast} />
+      <CloudForecast {...shownForecast()} several onchange={setCloudForecast} onretry={() => retryForecast()} />
     </SeveralNights>
   {/if}
   <PreviewSave

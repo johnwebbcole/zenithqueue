@@ -193,6 +193,21 @@ test('lists what to set on each ticked night, with the times of its own page and
   expect(shoot.match(/Temperature drop/g)).toHaveLength(2)
 })
 
+test('each of several nights has its own drop, with where it came from', () => {
+  const drops = /** @type {Record<string, import('../core/forecast.js').Drop>} */ ({
+    '2027-01-05': { dropC: 8, dropNote: 'From the forecast, fetched just now' },
+    '2027-01-07': { dropC: 0, dropNote: 'No forecast' },
+  })
+  const nights = /** @type {[string, boolean][]} */ ([['2027-01-05', true], ['2027-01-07', true]])
+  const frames = (/** @type {string} */ body) => [...body.matchAll(/L-eXtreme, (\d+) frames/g)].map((found) => Number(found[1]))
+  const body = several(nights, { dropFor: (/** @type {string} */ date) => drops[date] })
+  expect(body).toMatch(/From the forecast, fetched just now.*Thu, Jan 7.*No forecast/)
+  const [cooled = 0, steady = 0] = frames(body)
+  const [plain = 0, same = 0] = frames(several(nights))
+  expect(cooled).toBeLessThan(plain)
+  expect(steady).toBe(same)
+})
+
 test('says which of the nights give nothing, and why', () => {
   // M81 is a galaxy, and January 22 has a full moon.
   const body = several([['2027-01-08', true], ['2027-01-22', true]], { id: 'm81' })

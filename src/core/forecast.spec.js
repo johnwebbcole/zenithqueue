@@ -4,14 +4,18 @@ import {
   ageText,
   cloudOver,
   cloudsFor,
+  dropOver,
   forgetForecast,
   inReach,
   isClear,
   loadForecast,
+  nightDrop,
   placeOf,
   readForecast,
   saveForecast,
 } from './forecast.js'
+import { RIGS } from '../data/gear.js'
+import { shotsFor } from './frames.js'
 import { nightOf } from './sky.js'
 
 const HOUR = 3_600_000
@@ -26,6 +30,11 @@ const now = first + 15 * HOUR
 function answer(/** @type {(time: number, i: number) => unknown} */ cloud = () => 0, days = 16, from = first) {
   const time = Array.from({ length: days * 24 }, (_, i) => (from + i * HOUR) / 1000)
   return { latitude: 41.88, longitude: -87.64, hourly: { time, cloud_cover: time.map((t, i) => cloud(t * 1000, i)) } }
+}
+/** The same answer with temperatures, in °C. */
+function withTemperature(/** @type {ReturnType<typeof answer>} */ made, /** @type {(time: number, i: number) => unknown} */ degrees) {
+  const { time } = made.hourly
+  return { ...made, hourly: { ...made.hourly, temperature_2m: time.map((t, i) => degrees(t * 1000, i)) } }
 }
 const forecast = (/** @type {Parameters<typeof answer>} */ ...made) =>
   /** @type {import('./forecast.js').Forecast} */ (readForecast(answer(...made), place, now))
@@ -52,7 +61,7 @@ describe('what is sent', () => {
     const site = { ...chicago, lat: 41.87654321, lon: -87.65432109, name: 'Secret yard' }
     const address = addressFor(placeOf(site))
     expect(address).toBe(
-      'https://api.open-meteo.com/v1/forecast?latitude=41.9&longitude=-87.7&hourly=cloud_cover&forecast_days=16&timeformat=unixtime&timezone=GMT',
+      'https://api.open-meteo.com/v1/forecast?latitude=41.9&longitude=-87.7&hourly=cloud_cover,temperature_2m&forecast_days=16&timeformat=unixtime&timezone=GMT',
     )
     expect(addressFor(placeOf({ lat: -0.04, lon: 180 }))).toContain('latitude=0&longitude=180&')
   })
@@ -64,12 +73,25 @@ describe('what is sent', () => {
 
 describe('reading the answer', () => {
   test('keeps the hours, where it is for and when it was fetched', () => {
-    expect(readForecast(answer((_, i) => i % 101, 1), place, now)).toEqual({
+    const made = withTemperature(answer((_, i) => i % 101, 1), (_, i) => (i === 3 ? null : 10 - i))
+    expect(readForecast(made, place, now)).toEqual({
       ...place,
       fetched: now,
       first,
       cloud: Array.from({ length: 24 }, (_, i) => i),
+      temperature: Array.from({ length: 24 }, (_, i) => (i === 3 ? null : 10 - i)),
     })
+  })
+  test.each([
+    ['no temperatures', undefined],
+    ['a wrong shape', { a: 1 }],
+    ['too few', [1, 2]],
+    ['temperatures as text', Array(24).fill('10')],
+  ])('with %s it still gives the cloud', (_, temperature_2m) => {
+    const made = answer(() => 20, 1)
+    const read = readForecast({ hourly: { ...made.hourly, temperature_2m } }, place, now)
+    expect(read?.cloud).toEqual(Array(24).fill(20))
+    expect(read?.temperature).toEqual(Array(24).fill(null))
   })
   test.each([
     ['nothing', null],
@@ -93,6 +115,14 @@ describe('reading the answer', () => {
     const next = readForecast(answer(() => 50, 16, first + DAY), place, now + DAY, before)
     expect(next?.first).toBe(first)
     expect(next?.cloud.slice(0, 25)).toEqual([...Array(24).fill(10), 50])
+    const warm = /** @type {import('./forecast.js').Forecast} */ (
+      readForecast(withTemperature(answer(), () => 12), place, now)
+    )
+    const after = withTemperature(answer(() => 50, 16, first + DAY), () => 3)
+    expect(readForecast(after, place, now, warm)?.temperature?.slice(0, 25)).toEqual([...Array(24).fill(12), 3])
+    // One saved before temperatures were asked for has none to keep.
+    const { temperature: _, ...old } = warm
+    expect(readForecast(after, place, now, old)?.temperature?.slice(0, 25)).toEqual([...Array(24).fill(null), 3])
     // A long gap leaves hours missing rather than closing up.
     const late = readForecast(answer(() => 50, 1, first + 20 * DAY), place, now, before)
     expect(late?.cloud.slice(0, 25)).toEqual([...Array(24).fill(null), 50])
@@ -151,6 +181,82 @@ describe('the cloud over a night', () => {
   })
 })
 
+describe('the temperature drop over a night', () => {
+  /** A forecast of these temperatures, an hour apart from 02:00 in Greenwich, and a night as long. */
+  const cooling = (/** @type {(number | null)[]} */ ...degrees) => {
+    const start = first + 26 * HOUR
+    const made = withTemperature(answer(), (time) => degrees[(time - start) / HOUR] ?? null)
+    return {
+      forecast: /** @type {import('./forecast.js').Forecast} */ (readForecast(made, place, now)),
+      night: { start: new Date(start), end: new Date(start + (degrees.length - 1) * HOUR) },
+    }
+  }
+  const drop = (/** @type {(number | null)[]} */ ...degrees) => {
+    const made = cooling(...degrees)
+    return dropOver(made.forecast, made.night)
+  }
+  test.each([
+    ['the largest fall, not first to last', [14, 12, 9, 6, 7], 8],
+    ['steady', [5, 5, 5], 0],
+    ['warming', [1, 3, 6], 0],
+    ['from the warmest hour before the coldest', [10, 12, 5], 7],
+    ['a cold hour before the warm one doesn’t count', [2, 12, 9], 3],
+    ['below zero', [2, 0, -4], 6],
+    ['to a tenth', [10.04, 7.7], 2.3],
+    ['no more than the field takes', [40, -40], 50],
+    ['one hour', [7], 0],
+  ])('%s', (_, degrees, fall) => {
+    expect(drop(...degrees)).toBe(fall)
+  })
+  test('is unknown with an hour missing, or none saved', () => {
+    expect(drop(10, null, 5)).toBeNull()
+    const { forecast: made, night: dark } = cooling(10, 5)
+    const { temperature: _, ...old } = made
+    expect(dropOver(old, dark)).toBeNull()
+    expect(dropOver(made, { ...dark, end: new Date(+dark.end + HOUR) })).toBeNull()
+  })
+  test('from partway through the night, counts only what is to come', () => {
+    const { forecast: made, night: dark } = cooling(14, 12, 9, 6, 7)
+    expect(dropOver(made, { ...dark, start: new Date(+dark.start + 2 * HOUR) })).toBe(3)
+  })
+  // Half a degree an hour: the fall is half the hours between the first and the last.
+  test.each(['2027-03-11', '2027-03-13'])('counts real hours across midnight, and when the clocks change (%s)', (date) => {
+    const made = withTemperature(answer(), (time) => 40 - (time - first) / HOUR / 2)
+    const read = /** @type {import('./forecast.js').Forecast} */ (readForecast(made, place, now))
+    const { start, end } = night(date)
+    expect(dropOver(read, { start, end })).toBeCloseTo((Math.round(+end / HOUR) - Math.round(+start / HOUR)) / 2, 5)
+  })
+
+  const known = () => {
+    const { forecast: made, night: dark } = cooling(14, 12, 9, 6, 7)
+    return { typed: undefined, on: true, forecast: made, night: dark, from: null, now: now + 2 * HOUR }
+  }
+  test('fills in from the forecast, and says how old it is', () => {
+    expect(nightDrop(known())).toEqual({ dropC: 8, dropNote: 'From the forecast, fetched 2 hours ago' })
+  })
+  test('a typed drop wins, 0 too, and has no note', () => {
+    expect(nightDrop({ ...known(), typed: 3 })).toEqual({ dropC: 3, dropNote: '' })
+    expect(nightDrop({ ...known(), typed: 0 })).toEqual({ dropC: 0, dropNote: '' })
+  })
+  test('with no forecast for the night it is 0, and says so only when the forecast is on', () => {
+    expect(nightDrop({ ...known(), forecast: null })).toEqual({ dropC: 0, dropNote: 'No forecast' })
+    expect(nightDrop({ ...known(), forecast: null, on: false })).toEqual({ dropC: 0, dropNote: '' })
+    expect(nightDrop({ ...known(), night: null })).toEqual({ dropC: 0, dropNote: 'No forecast' })
+  })
+  test('after a replan it runs from then, and never from before dusk', () => {
+    const all = known()
+    expect(nightDrop({ ...all, from: new Date(+all.night.start + 2 * HOUR) }).dropC).toBe(3)
+    expect(nightDrop({ ...all, from: new Date(+all.night.start - 5 * HOUR) }).dropC).toBe(8)
+  })
+  test('counts the same frames as typing it', () => {
+    const rig = /** @type {import('./gear.js').Rig} */ (RIGS[0])
+    const count = (/** @type {number} */ dropC) =>
+      shotsFor([{ start: new Date(first), end: new Date(first + 5 * HOUR) }], { subSec: 300, dropC, rig, setupMin: 10, overhead: 0.08 })
+    expect(count(nightDrop(known()).dropC)).toEqual(count(8))
+    expect(count(nightDrop(known()).dropC)[0]?.refocuses).toBe(4)
+  })
+})
+
 test('asks only for nights the forecast can reach', () => {
   const at = Date.parse('2027-01-05T18:00Z')
   expect(inReach(['2027-01-05', '2027-01-09'], at)).toBe(true)
@@ -190,6 +296,13 @@ describe('kept on the device', () => {
     forgetForecast(device)
     expect(device.items).toEqual({})
     expect(loadForecast(device)).toBeNull()
+  })
+  test('one saved before temperatures were asked for, or with damaged ones, keeps its cloud', () => {
+    const { temperature: _, ...old } = forecast(() => 10)
+    for (const temperature of [undefined, 'x', [1, 2], old.cloud.map(() => 'warm')]) {
+      const saved = JSON.stringify({ ...old, temperature })
+      expect(loadForecast(store({ 'zenithqueue.forecast': saved }))).toEqual(old)
+    }
   })
   test.each(['', 'null', '[]', '{"lat":1}', '{"lat":1,"lon":1,"fetched":1,"first":0,"cloud":["x"]}'])('ignores damaged %s', (text) => {
     expect(loadForecast(store({ 'zenithqueue.forecast': text }))).toBeNull()

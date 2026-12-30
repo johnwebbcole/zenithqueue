@@ -20,7 +20,7 @@ const settings = JSON.stringify({
   horizonId: 'mask-1',
 })
 
-test.use({ viewport: { width: 390, height: 560 }, permissions: ['clipboard-read', 'clipboard-write'] })
+test.use({ viewport: { width: 390, height: 660 }, permissions: ['clipboard-read', 'clipboard-write'] })
 
 test('copy plan', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2027-01-08T16:00:00-06:00'))
@@ -45,7 +45,7 @@ test('copy plan', async ({ page }) => {
     await page.getByRole('heading', { name: 'Checklist' }).evaluate((title) => title.scrollIntoView())
     await caption(page, 'Set the rest from the checklist')
     await page.waitForTimeout(1500)
-  })
+  }, 0.8)
 
   expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('Name,RA,DEC,Angle')
 })

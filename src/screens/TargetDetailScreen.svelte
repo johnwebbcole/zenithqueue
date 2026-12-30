@@ -6,16 +6,16 @@
   import SeveralNights from '../components/SeveralNights.svelte'
   import TargetDetail from '../components/TargetDetail.svelte'
   import { shownPack } from '../core/pack.js'
-  import { angleOf, choiceFor, maskInUse, subSecOf } from '../core/settings.js'
+  import { angleOf, maskInUse, subSecOf } from '../core/settings.js'
   import { checkOffered, previews } from '../previews.svelte.js'
   import {
     allowances,
     checkForecast,
     choose,
     collected,
+    dropOn,
     gear,
     lookAt,
-    nights,
     progress,
     retryForecast,
     rigFor,
@@ -44,7 +44,7 @@
   $effect(() => {
     checkOffered()
   })
-  $effect(checkForecast)
+  $effect(() => checkForecast())
 
   function connected() {
     checkOffered()
@@ -68,9 +68,12 @@
     </div>
     {#if evenings && settings.site}
       <SeveralNights {evenings} site={settings.site} onlast={setLastNight} ontick={tickNight}>
-        <CloudForecast {...shownForecast()} onchange={setCloudForecast} onretry={retryForecast} />
+        <CloudForecast {...shownForecast()} several onchange={setCloudForecast} onretry={() => retryForecast()} />
       </SeveralNights>
     {/if}
+  {/snippet}
+  {#snippet forecast()}
+    <CloudForecast {...shownForecast()} onchange={setCloudForecast} onretry={() => retryForecast()} />
   {/snippet}
   <TargetDetail
     {id}
@@ -93,7 +96,8 @@
     ongoal={(hours) => setGoal(id, hours)}
     progress={progress()[id]}
     subSec={subSecOf(settings)}
-    dropFor={(on) => choiceFor(nights.choices, on).dropC}
+    dropFor={dropOn}
+    {forecast}
     allowances={allowances()}
     onsubsec={(subSec) => (settings.subSec = subSec)}
     ondrop={(dropC, on) => choose(on, { dropC })}

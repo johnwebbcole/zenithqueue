@@ -3,17 +3,23 @@
 
   /**
    * What the frame counts are worked out from: the exposure length, and how much it will cool. Only
-   * those given are shown, since several nights share an exposure and not a drop.
+   * those given are shown, since several nights share an exposure and not a drop. `dropNote` says where a
+   * drop that wasn't typed came from. Emptying its field gives `ondrop` undefined.
    * @type {{
    *   subSec?: number,
    *   dropC?: number,
+   *   dropNote?: string,
    *   onsubsec?: (subSec: number) => void,
-   *   ondrop?: (dropC: number) => void,
+   *   ondrop?: (dropC: number | undefined) => void,
    * }}
    */
-  const { subSec, dropC, onsubsec = () => {}, ondrop = () => {} } = $props()
+  const { subSec, dropC, dropNote = '', onsubsec = () => {}, ondrop = () => {} } = $props()
+
+  const uid = $props.id()
 
   let error = $state('')
+  /** The drop when its field was entered, shown until it is left: a forecast can arrive while one is typed. */
+  let held = $state(/** @type {number | null} */ (null))
 
   /**
    * Keep what was typed when it makes sense, and put the last value back when it doesn't.
@@ -28,6 +34,18 @@
     } else {
       error = hint
       input.value = String(value)
+    }
+  }
+
+  /** An emptied drop goes back to the forecast's, or 0. Text that isn't a number also reads as empty. */
+  function enterDrop(/** @type {Event & { currentTarget: HTMLInputElement }} */ event) {
+    const { currentTarget: input } = event
+    if (input.value === '' && !input.validity.badInput) {
+      error = ''
+      ondrop(undefined)
+      input.value = String(dropC)
+    } else {
+      enter(event, { valid: isDropC, value: dropC ?? 0, save: ondrop, hint: 'Enter a drop of 0 to 50 °C.' })
     }
   }
 </script>
@@ -56,13 +74,16 @@
         min="0"
         max="50"
         step="any"
-        value={dropC}
-        onchange={(event) =>
-          enter(event, { valid: isDropC, value: dropC, save: ondrop, hint: 'Enter a drop of 0 to 50 °C.' })}
+        value={held ?? dropC}
+        aria-describedby={dropNote ? `${uid}-note` : undefined}
+        onfocus={() => (held = dropC)}
+        onblur={() => (held = null)}
+        onchange={enterDrop}
       />
     </label>
   {/if}
 </div>
+{#if dropC !== undefined && dropNote}<p id="{uid}-note" class="note muted">{dropNote}</p>{/if}
 {#if error}<p class="error" role="alert">{error}</p>{/if}
 
 <style>
@@ -74,6 +95,9 @@
   }
   label {
     display: block;
+  }
+  .note {
+    margin: 6px 0 0;
   }
   input {
     display: block;

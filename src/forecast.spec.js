@@ -7,7 +7,7 @@ const MINUTE = 60_000
 const start = Date.parse('2027-01-05T18:00Z')
 const chicago = { lat: 41.9, lon: -87.6 }
 const elsewhere = { lat: 48.9, lon: 2.4 }
-const made = (cloud = 10) => ({ hourly: { time: [start / 1000], cloud_cover: [cloud] } })
+const made = (cloud = 10) => ({ hourly: { time: [start / 1000], cloud_cover: [cloud], temperature_2m: [5] } })
 
 /** @type {Record<string, string>} */
 let items
@@ -50,6 +50,29 @@ it('asks once an hour, also after a reload', async () => {
   await later.ask(chicago)
   expect(get).toHaveBeenCalledTimes(2)
   expect(later.saved?.fetched).toBe(now)
+})
+
+it('asks at once when the one saved has no temperatures, and keeps its cloud until the answer comes', async () => {
+  const old = JSON.stringify({ ...chicago, fetched: start, first: start, cloud: [40] })
+  items['zenithqueue.forecast'] = old
+  get.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+  const forecast = open()
+  await forecast.ask(chicago)
+  expect(get).toHaveBeenCalledTimes(1)
+  expect(forecast.saved?.cloud).toEqual([40])
+  // After a failure it waits, as for any other.
+  await forecast.ask(chicago)
+  expect(get).toHaveBeenCalledTimes(1)
+  now += 5 * MINUTE
+  await forecast.ask(chicago)
+  expect(forecast.saved?.temperature?.at(-1)).toBe(5)
+})
+
+it('an answer without usable temperatures is still good for an hour, also after a reload', async () => {
+  get.mockResolvedValue({ hourly: { time: [start / 1000], cloud_cover: [10] } })
+  await open().ask(chicago)
+  await open().ask(chicago)
+  expect(get).toHaveBeenCalledTimes(1)
 })
 
 it('asks again when the device’s clock was wrong before', async () => {

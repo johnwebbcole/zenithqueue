@@ -22,7 +22,7 @@ When a forecast promises a run of clear nights, see which targets make the most 
 
 1. On **Targets**, choose the **Scope**, set **Evening of** to the first night, and tap **Several nights**. Five nights show, all ticked.
 2. Set **Through the evening of** to the last one. A run can have up to 14 nights.
-3. Untick any night you expect to be cloudy. Go by the forecast you use, or let the app [fetch one](#use-a-cloud-forecast).
+3. Untick any night you expect to be cloudy. Go by the forecast you use, or let the app [fetch one](#use-a-cloud-and-temperature-forecast).
 4. Open a target. **Shoot this** adds up the ticked nights, then has each one's times and frames. Tap a night to open or fold it.
 5. Tap **Copy shot list** for all the ticked nights as text.
 
@@ -33,38 +33,41 @@ For example, for downtown Chicago, choose January 5 to 9, 2027, with the FLT 91,
 - **Not dark** under a night's box means it never gets fully dark then, so it adds nothing.
 - **Time available**, among the [filters](#narrow-the-list), means the hours of all the ticked nights together.
 - **The ASIAIR** plans one night at a time, so each night has its own **Copy for the ASIAIR**.
-- **Temperature drop overnight** is set for each night. The filter and exposure length are the same for all of them.
+- **Temperature drop overnight** is set for each night, by you or by the [forecast](#use-a-cloud-and-temperature-forecast). The filter and exposure length are the same for all of them.
 - **Goal** counts the hours of all the ticked nights.
 - **Show the night of** changes which night the chart on the target's page draws.
 - **Previous night** and **Next night** move the whole run by a night.
 
 A run of nights can take a few seconds to work out on a phone, and the screen says how far it is. Unticking a night, or going back to a scope or night already worked out, takes no more work. **One night only** goes back to a single night. **Tonight** keeps planning one night, the first of the run, and looking at a run doesn't choose a scope for any night.
 
-## Use a cloud forecast
+## Use a cloud and temperature forecast
 
-![On a phone, ticking Use a cloud forecast under the boxes for January 5 to 9 puts the cloud under each one, such as 10% cloud. January 7 and 9, at 85% and 60%, are no longer ticked. January 6, unticked by hand, stays unticked.](media/cloud-forecast.gif)
+![On a phone, ticking Use a cloud and temperature forecast under the boxes for January 5 to 9 puts the cloud under each one, such as 10% cloud. January 7 and 9, at 85% and 60%, are no longer ticked. January 6, unticked by hand, stays unticked.](media/cloud-forecast.gif)
 
-The app can fetch a forecast and tick the nights that look clear. It is off until you turn it on, and while it is off the app never contacts a weather service.
+The app can fetch a forecast, tick the nights that look clear, and fill in how far each night will cool. It is off until you turn it on, and while it is off the app never contacts a weather service.
 
 1. On **Targets**, choose [several nights](#choose-a-target-for-several-clear-nights).
-2. Under the boxes, tick **Use a cloud forecast**. Each night then shows its average cloud while it is fully dark, such as **20% cloud**. Those with 30% or less are ticked, and the others unticked.
+2. Under the boxes, tick **Use a cloud and temperature forecast**. Each night then shows its average cloud while it is fully dark, such as **20% cloud**. Those with 30% or less are ticked, and the others unticked.
 3. Tick or untick any night yourself. A night you have set stays as you set it, whatever the forecast says.
+4. On a target's page, each night's **Temperature drop overnight** is [filled in from the forecast](tonight.md#let-the-forecast-fill-in-the-drop), unless you type one.
 
-For example, for downtown Chicago, tap **Several nights** for tonight and the four nights after it, then tick **Use a cloud forecast**. Any night over 30% loses its tick.
+For a single night, the same box is under **Temperature drop overnight**, on Tonight and on a target's page. It is one setting, wherever you change it.
+
+For example, for downtown Chicago, tap **Several nights** for tonight and the four nights after it, then tick **Use a cloud and temperature forecast**. Any night over 30% loses its tick.
 
 **What it sends:** your position, rounded to 0.1° or about 10 km, to [Open-Meteo](https://open-meteo.com/), a public weather service. For downtown Chicago that is latitude 41.9 and longitude -87.6. Nothing else about your site goes: not its name, elevation, time zone, exact position or tree line. As with any website, the service also sees your internet address and what kind of browser you use. It can keep its logs for up to 90 days.
 
-- **When it asks:** only while a screen shows several nights, and at most once an hour. It says when the forecast was fetched. Scores and Tonight's plan don't use it.
+- **When it asks:** only while Tonight, a target's page or a list for several nights is open, and at most once an hour. It says when the forecast was fetched. Scores and the choice of targets don't use it. Frame counts use only its temperatures.
 - **No forecast** means the forecast doesn't cover that whole night. It reaches about 15 nights ahead, and past about five days it is a rough guide. A night without one starts ticked. Tonight can say it too, if you first fetch a forecast after dark.
 - **With no connection**, the last forecast shows with its age, and the boxes work as before.
 - **A new site** drops the forecast, unless its rounded position is the same.
-- **To turn it off**, untick **Use a cloud forecast**. That also deletes the saved forecast.
+- **To turn it off**, untick **Use a cloud and temperature forecast**. That also deletes the saved forecast.
 
 | It says | What to do |
 | --- | --- |
 | **Open-Meteo couldn’t be reached** | Check the connection, then tap **Try again**. |
-| **Open-Meteo sent no usable forecast** | The service has a problem or is busy. Tick the nights yourself, and try again later. |
-| **No forecast reaches these nights** | They are past, or more than 16 days away. Nothing was sent. |
+| **Open-Meteo sent no usable forecast** | The service has a problem or is busy. Tick the nights and type the drop yourself, and try again later. |
+| **No forecast reaches these nights**, or **this night** | They are past, or more than 16 days away. Nothing was sent. |
 
 ## Save the pictures
 
@@ -248,6 +251,6 @@ Backups don't hold these images, so keep your originals. Clearing the browser's 
 | It never gets fully dark on that date | Far from the equator, summer nights can stay in twilight. Pick another date. |
 | Nothing is clear for 90 minutes in one stretch | Pick another date, further from the full moon, or check your tree line on the **Horizon** screen. |
 | Choose a date | The date field is empty. Fill it in. |
-| No night is ticked | Tick at least one night, or tap **One night only**. A [cloud forecast](#use-a-cloud-forecast) unticks every cloudy night. |
+| No night is ticked | Tick at least one night, or tap **One night only**. A [cloud forecast](#use-a-cloud-and-temperature-forecast) unticks every cloudy night. |
 | No target matches these filters | Tap **Clear filters**, which empties **Name** too. |
 | No target clear that night has that in its name | Check the spelling, or follow the link to a target that isn't clear. |

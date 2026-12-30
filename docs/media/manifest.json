@@ -8,19 +8,19 @@
   "clear-nights.gif": {
     "spec": "e2e/docs/clear-nights.docs.js",
     "specHash": "48414cc2ad4a9147b60090598adc7c414af771c0a1cb8f574e494a23ca8d374d",
-    "bytes": 1466866,
+    "bytes": 1536336,
     "seconds": 14.5
   },
   "cloud-forecast.gif": {
     "spec": "e2e/docs/cloud-forecast.docs.js",
-    "specHash": "6fc590a6575311820d59a75379e8c6039f16d64957aa9b40e2231ac71aeb72cb",
-    "bytes": 1505776,
+    "specHash": "c473f5715451411920862bf97e80ad89e10dfa1c4416a050199497114ec17306",
+    "bytes": 1548953,
     "seconds": 11.08
   },
   "copy-plan.gif": {
     "spec": "e2e/docs/copy-plan.docs.js",
-    "specHash": "79df678bf2f9da4d23b0e5fec40e715b5c6a68bc21a5a07e01180b73459b359f",
-    "bytes": 1172556,
+    "specHash": "b30b34f02d50b50a3cf26e6e858fd7c646e8f2cb43f486f513fd6ba20ecbe90f",
+    "bytes": 1315083,
     "seconds": 15.66
   },
   "edit-mask.gif": {

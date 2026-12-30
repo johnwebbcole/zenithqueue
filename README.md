@@ -49,7 +49,7 @@ Each publish of a new commit gets a [GitHub release](https://github.com/johnwebb
 
 ## Personal data
 
-The app keeps your site and tree lines on your device. The one exception is the [cloud forecast](docs/targets.md#use-a-cloud-forecast), which is off until you turn it on. Then your browser sends [Open-Meteo](https://open-meteo.com/), a public weather service, your latitude and longitude rounded to 0.1°, about 10 km, and nothing else about your site. The rest of the request is the same for everyone: hourly cloud, for 16 days, in universal time. It carries no referrer or cookies. As with any website, the service sees your internet address, the app's address and your browser's usual headers, and it can keep its logs for up to 90 days. Restoring a backup never turns the forecast on without asking.
+The app keeps your site and tree lines on your device. The one exception is the [cloud and temperature forecast](docs/targets.md#use-a-cloud-and-temperature-forecast), which is off until you turn it on. Then your browser sends [Open-Meteo](https://open-meteo.com/), a public weather service, your latitude and longitude rounded to 0.1°, about 10 km, and nothing else about your site. The rest of the request is the same for everyone: hourly cloud and temperature, for 16 days, in universal time. It carries no referrer or cookies. As with any website, the service sees your internet address, the app's address and your browser's usual headers, and it can keep its logs for up to 90 days. Restoring a backup never turns the forecast on without asking.
 
 Coordinates and tree lines never go in git. To load yours automatically in development, create `private/setup.json`; the folder and all `.hzn` files are ignored.
 
@@ -78,9 +78,9 @@ The code is under the [MIT license](LICENSE). It doesn't cover:
 
 The preview pictures aren't part of the source code or covered by its license. The published app, on the `gh-pages` branch, carries a copy, under the pictures' own licenses. They are made from the [Northern Sky Narrowband Survey](https://www.simg.de/nebulae3/dr0_2/) by Stefan Ziegenbalg (CC BY-NC-SA 4.0), the [Digitized Sky Survey](https://archive.stsci.edu/publishing/data-use) (CC BY-NC-SA 4.0 from STScI, for non-profit use, and ODbL 1.0 on the CDS color survey) and [Pan-STARRS DR1](http://panstarrs.stsci.edu/) (ODbL 1.0), both colored by CDS. [tools/previews](tools/previews/README.md#sources) has the details, and the app credits each picture where it shows it. Its **Credits** page, linked from the bottom of **Horizon**, lists every source and package with its credit line and license, kept in `src/data/credits.js`.
 
-## Cloud forecast
+## Cloud and temperature forecast
 
-[Weather data by Open-Meteo.com](https://open-meteo.com/), under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), averaged over each night's dark hours. The service is free for non-commercial use without a key.
+[Weather data by Open-Meteo.com](https://open-meteo.com/), under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), with cloud averaged over each night's dark hours and temperature made into the largest drop in them. The service is free for non-commercial use without a key.
 
 ## Target list
 

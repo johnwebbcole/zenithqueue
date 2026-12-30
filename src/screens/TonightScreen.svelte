@@ -1,17 +1,40 @@
 <script>
+  import CloudForecast from '../components/CloudForecast.svelte'
   import EveningDate from '../components/EveningDate.svelte'
   import NeedsSetup from '../components/NeedsSetup.svelte'
   import TonightPlans from '../components/TonightPlans.svelte'
   import { loadChanges } from '../core/nextUp.js'
   import { angleOf, choiceFor, maskInUse, subSecOf } from '../core/settings.js'
-  import { allowances, choose, clock, gear, nights, progress, setDate, settings, shownDate, tonight } from '../state.svelte.js'
+  import {
+    allowances,
+    checkForecast,
+    choose,
+    clock,
+    dropOn,
+    gear,
+    nights,
+    progress,
+    retryForecast,
+    setCloudForecast,
+    setDate,
+    settings,
+    shownDate,
+    shownForecast,
+    tonight,
+  } from '../state.svelte.js'
 
   const mask = $derived(maskInUse(settings))
   const date = $derived(shownDate())
   const hours = $derived(progress())
   const choice = $derived(choiceFor(nights.choices, date))
   const changes = $derived(choice.rigId ? loadChanges(localStorage, { date, rigId: choice.rigId }) : [])
+
+  // This screen plans one night, even with several chosen on Targets.
+  $effect(() => checkForecast([date]))
 </script>
+
+<!-- A connection that comes back brings the forecast with it. -->
+<svelte:window ononline={() => retryForecast([date])} />
 
 {#if mask}
   <p>Tree line: <a href="#setup">{mask.name}</a></p>
@@ -32,10 +55,15 @@
     {changes}
     allowances={allowances()}
     onchoose={(changes) => choose(date, changes)}
+    drop={dropOn(date)}
     subSec={subSecOf(settings)}
     onsubsec={(subSec) => (settings.subSec = subSec)}
     angleFor={(rigId, targetId) => angleOf(settings, rigId, targetId)}
-  />
+  >
+    {#snippet forecast()}
+      <CloudForecast {...shownForecast([date])} onchange={setCloudForecast} onretry={() => retryForecast([date])} />
+    {/snippet}
+  </TonightPlans>
 {:else}
   <NeedsSetup
     hasSite={!!settings.site}

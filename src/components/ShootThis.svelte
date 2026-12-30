@@ -26,11 +26,12 @@
    *   progress?: import('../core/score.js').Progress,
    *   onfilter?: (filterId: string) => void,
    *   onsubsec?: (subSec: number) => void,
-   *   ondrop?: (dropC: number, date: string) => void,
+   *   ondrop?: (dropC: number | undefined, date: string) => void,
+   *   forecast?: import('svelte').Snippet,
    * }}
    *
    * `several` is for a run of nights, of which `nights` are those ticked. `angle` is the camera angle saved
-   * for this target and scope.
+   * for this target and scope. `forecast` is the choice to use one, shown beside a single night's drop.
    */
   const {
     target,
@@ -46,6 +47,7 @@
     onfilter = () => {},
     onsubsec = () => {},
     ondrop = () => {},
+    forecast,
   } = $props()
 
   const uid = $props.id()
@@ -152,9 +154,11 @@
     <ExposureFields
       {subSec}
       dropC={several ? undefined : (night?.dropC ?? 0)}
+      dropNote={night?.dropNote}
       {onsubsec}
       ondrop={(dropC) => night && ondrop(dropC, night.date)}
     />
+    {#if !several}{@render forecast?.()}{/if}
     <p class="muted">
       The frames leave time for setup, dithering and refocusing, counted as on Tonight. The exposure length is the one
       Tonight uses, and changes there too.
