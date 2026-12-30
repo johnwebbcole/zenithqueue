@@ -9,8 +9,8 @@ import { fileURLToPath } from 'node:url'
 
 /** @typedef {{ name: string, content: string | Uint8Array }} BuiltFile  `name` is relative to dist/ */
 
-/** Personal data: the private folder, horizon files and exported settings. */
-export const PERSONAL = /(^|\/)private\/|\.hzn$|\.zenithqueue\.json$/i
+/** Personal data: the private folder, horizon files, exported settings and recordings of a trace. */
+export const PERSONAL = /(^|\/)private\/|\.hzn$|\.zenithqueue\.json$|(^|\/)zenithqueue-trace-[^/]*$/i
 
 /**
  * @param {BuiltFile[]} files everything the build puts in dist/

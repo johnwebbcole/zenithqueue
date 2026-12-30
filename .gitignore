@@ -17,6 +17,9 @@ Backyard*
 *.zenithqueue.json
 zenithqueue-*.json
 
+# Recordings of a trace show the yard
+zenithqueue-trace-*
+
 # Preview maker: its Python environment, survey downloads and finished pack
 tools/previews/.venv/
 tools/previews/cache/

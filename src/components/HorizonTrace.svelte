@@ -21,7 +21,9 @@
     wholeLine,
   } from '../core/traceSession.js'
   import { tripodGuide } from '../core/tripod.js'
+  import { versionLabel } from '../core/version.js'
   import { askForMotion } from '../platform/motion.js'
+  import { recordTrace } from '../platform/recordTrace.js'
   import TraceAim from './TraceAim.svelte'
   import TraceNorthCheck from './TraceNorthCheck.svelte'
   import TraceStrip from './TraceStrip.svelte'
@@ -38,25 +40,60 @@
    *   line?: import('../core/horizon.js').HorizonPoint[],
    *   onsave: (traced: import('../core/traceSession.js').Traced) => void,
    *   oncancel: () => void,
+   *   onrecorded?: (recorded: Promise<import('../platform/recordTrace.js').Recorded>) => void,
    * }}
+   * `onrecorded` gets the recording, if one was asked for, just before either of the others is called.
    */
-  const { site, hasMask, line, onsave, oncancel } = $props()
+  const { site, hasMask, line, onsave, oncancel, onrecorded } = $props()
 
   /** How often the sun, moon and stars are looked up again, in milliseconds. */
   const SKY_MS = 5000
+  const RECORDING = { on: 'Recording', 'no-video': 'Recording, no video', full: 'Recording is full' }
 
   // Replaced whole with every reading, so no proxies.
   let session = $state.raw(untrack(() => (line ? beginCheck(site, new Date(), line) : beginTrace(site, new Date()))))
   let now = $state.raw(new Date())
   let refused = $state('')
   let asking = $state(false)
+  /** Whether to record the trace. Off each time, since it keeps the camera's picture. */
+  let record = $state(false)
+  /** @type {import('../platform/recordTrace.js').TraceRecorder | null} */
+  let recorder = null
+  /** How the recording is going, or '' with none. @type {'' | 'on' | 'no-video' | 'full'} */
+  let recording = $state('')
 
   /** @param {import('../core/traceSession.js').TraceEvent} event */
   function send(event) {
-    const was = session.step
+    const was = session
     session = traceStep(session, event)
-    if (session.result && was !== 'done') onsave(session.result)
+    recorder?.event(event, was, session)
+    if (session.result && was.step !== 'done') {
+      handOver()
+      onsave(session.result)
+    }
   }
+
+  function startRecording() {
+    recorder = recordTrace({
+      declination: session.declination,
+      app: versionLabel(__APP_VERSION__, __APP_COMMIT__),
+      onchange: (what) => {
+        if (recording !== 'full') recording = what
+      },
+    })
+    recording = 'on'
+  }
+  /** The recording goes to whoever opened this, since closing it ends everything here. */
+  function handOver() {
+    if (recorder) onrecorded?.(recorder.finish())
+    recorder = null
+  }
+  function leave() {
+    handOver()
+    oncancel()
+  }
+  // Leaving the screen drops the trace, and this with it.
+  $effect(() => () => recorder?.drop())
 
   $effect(() => {
     const timer = setInterval(() => (now = new Date()), SKY_MS)
@@ -124,15 +161,17 @@
     const asked = askForMotion()
     refused = ''
     const answer = await asked
-    if (answer === 'granted') send({ type: 'start', tripod: onTripod })
-    else if (answer === 'denied') {
+    if (answer === 'granted') {
+      if (record) startRecording()
+      send({ type: 'start', tripod: onTripod })
+    } else if (answer === 'denied') {
       refused = 'The motion sensors were not allowed. Allow them for this site in the browser’s settings, then try again.'
     } else refused = 'This browser offers no motion sensors, which a trace needs.'
   }
 
   function cancel() {
     if (points.length && !later) asking = true
-    else oncancel()
+    else leave()
   }
 
   const mark = () => send(checking ? { type: 'check', date: new Date() } : { type: 'mark' })
@@ -162,6 +201,8 @@
 >
   <header>
     <h2 id="trace-title">{checking || later ? 'Check north (optional)' : 'Trace a tree line'}</h2>
+    <!-- It ends with the line, before any check of north. -->
+    {#if recording && !checking}<p class="recording" role="status">{RECORDING[recording]}</p>{/if}
     <button type="button" class="button" onclick={cancel}>Cancel</button>
   </header>
 
@@ -181,7 +222,11 @@
         </p>
         <p>With the phone clamped to a tripod, it first helps you level it and point it north.</p>
         <p>It draws the line it found over the picture. If a stretch is wrong, choose Pause and mark over it.</p>
-        <p>The camera’s picture is measured on this device and dropped. It is never saved or sent.</p>
+        {#if record}
+          <p>The camera’s picture is measured on this device, and kept in the recording. It is never sent.</p>
+        {:else}
+          <p>The camera’s picture is measured on this device and dropped. It is never saved or sent.</p>
+        {/if}
       {/if}
       <p>Never point the camera at the sun.</p>
       <p class="muted">Your browser may ask to use the motion sensors and the camera.</p>
@@ -192,6 +237,14 @@
       {#if later}
         <button type="button" class="button main" onclick={() => start()}>{refused ? 'Try again' : 'Start'}</button>
       {:else}
+        <label class="record">
+          <input type="checkbox" bind:checked={record} aria-describedby="record-hint" />
+          Record this trace, to find out what went wrong
+        </label>
+        <p class="muted" id="record-hint">
+          Keeps the camera’s video and the sensor readings on this phone until you save or drop them. They show your
+          yard.
+        </p>
         <p id="how-held"><strong>{refused ? 'Try again, with the phone:' : 'Start, with the phone:'}</strong></p>
         <div class="actions" role="group" aria-labelledby="how-held">
           <button type="button" class="button main" onclick={() => start()}>In my hand</button>
@@ -211,6 +264,7 @@
           cover={session.step === 'find-north' ? findNorth : undefined}
           onaim={(aim) => send({ type: 'aim', aim })}
           onmark={mark}
+          onstream={(stream) => recorder?.camera(stream)}
           hideMark={session.step === 'measure' || !!guide?.next || settingUp}
           hideDirection={!!guide?.title || settingUp}
           {picture}
@@ -259,9 +313,9 @@
       {#if asking}
         <div class="text sheet" role="group" aria-labelledby="drop-question">
           <p id="drop-question"><strong>Drop this trace?</strong></p>
-          <p>Nothing of it is saved.</p>
+          <p>{recording ? 'Its tree line isn’t saved. You can still save the recording.' : 'Nothing of it is saved.'}</p>
           <div class="actions">
-            <button type="button" class="button" onclick={oncancel}>Drop it</button>
+            <button type="button" class="button" onclick={leave}>Drop it</button>
             <button type="button" class="button main" onclick={() => (asking = false)}>Keep it</button>
           </div>
         </div>
@@ -309,7 +363,13 @@
 
 {#snippet picture(/** @type {() => HTMLVideoElement | undefined} */ video)}
   {#if looking}
-    <TraceSweep {session} {video} resting={sheet} onframe={(frame) => send({ type: 'frame', frame })} />
+    <TraceSweep
+      {session}
+      {video}
+      resting={sheet}
+      onframe={(frame) => send({ type: 'frame', frame })}
+      onpicture={(canvas, t) => recorder?.picture(canvas, t)}
+    />
   {/if}
   {#if session.step === 'point-north' || session.step === 'close'}<div class="upright"></div>{/if}
 {/snippet}
@@ -393,6 +453,25 @@
   }
   .button {
     min-height: 44px;
+  }
+  .record {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+  }
+  .record + .muted {
+    margin-top: 0;
+  }
+  .record input {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    accent-color: var(--accent);
+  }
+  .recording {
+    margin: 0;
+    font-size: 0.875rem;
   }
   button.main {
     background: var(--accent);
