@@ -185,6 +185,17 @@ export function withPick(changes, view, targetId, now) {
 }
 
 /**
+ * Whether there is anything to replan. A night whose plan is empty can still have a target chosen by
+ * hand, since one too small for the plan is offered as a replacement (D-47).
+ * @param {Block[]} blocks  the whole night's plan
+ * @param {Pick<NextUp, 'current'>} view
+ * @returns {boolean}
+ */
+export function canReplan(blocks, { current }) {
+  return blocks.length > 0 || current !== null
+}
+
+/**
  * The changes to keep after replanning from now. The target being shot, chosen by hand or not, is
  * the one the new plan can stay on. One chosen by hand is the one it has to stay on if it can.
  * @param {Change[]} changes

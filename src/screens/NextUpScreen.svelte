@@ -2,7 +2,7 @@
   import NeedsSetup from '../components/NeedsSetup.svelte'
   import NextUpView from '../components/NextUpView.svelte'
   import { raiseTrees } from '../core/horizon.js'
-  import { loadChanges, nextUp, saveChanges, withPick, withReplan, withoutLast } from '../core/nextUp.js'
+  import { canReplan, loadChanges, nextUp, saveChanges, withPick, withReplan, withoutLast } from '../core/nextUp.js'
   import { planAfter, whatChanged } from '../core/replan.js'
   import { choiceFor, maskInUse, replaceMask } from '../core/settings.js'
   import { altAz, nightOf } from '../core/sky.js'
@@ -153,7 +153,7 @@
     onhit={hitTrees}
     onunhit={unhitTrees}
     {replan}
-    canReplan={!!(rigPlan?.blocks.length || view.current)}
+    canReplan={canReplan(rigPlan?.blocks ?? [], view)}
     onreplan={replanNow}
     oncopy={showTonight}
   />

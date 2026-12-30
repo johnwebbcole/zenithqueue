@@ -1,5 +1,7 @@
 import { describe, expect, test } from 'vitest'
-import { duration, lastReplan, loadChanges, nextUp, saveChanges, withPick, withReplan, withoutLast } from './nextUp.js'
+import { canReplan, duration, lastReplan, loadChanges, nextUp, saveChanges, withPick, withReplan, withoutLast } from './nextUp.js'
+import { planNight } from './planner.js'
+import { planAfter } from './replan.js'
 
 /** @typedef {Parameters<typeof nextUp>[2][number]} Candidate */
 /** @typedef {[from: number, to: number, endsBecause?: import('./sky.js').EndReason]} Span  minutes after dusk */
@@ -286,6 +288,32 @@ describe('replanning from now (D-22)', () => {
     expect(lastReplan(changes)).toEqual({ earlier: changes.slice(0, 1), replan: changes[1], picks: [] })
     expect(withoutLast(changes, see(210, changes))).toEqual(changes.slice(0, 1))
     expect(lastReplan([])).toEqual({ earlier: [], replan: null, picks: [] })
+  })
+})
+
+describe('whether there is anything to replan', () => {
+  // The only target clear is too small for the scope, so it is offered and never planned (D-47).
+  const tiny = [{ ...candidate('tiny', 90, [0, 600]), tooSmall: true }]
+  const empty = { night, blocks: planNight(tiny, night) }
+
+  test('a night with a plan has, in a gap too', () => {
+    expect(canReplan(plan.blocks, see(100))).toBe(true)
+    expect(see(410).current).toBeNull()
+    expect(canReplan(plan.blocks, see(410))).toBe(true)
+  })
+
+  test('a night with an empty plan has nothing, until a target is chosen by hand', () => {
+    const before = nextUp(at(100), empty, tiny)
+    expect(empty.blocks).toEqual([])
+    expect(ids(before.replacements)).toEqual(['tiny'])
+    expect(canReplan(empty.blocks, before)).toBe(false)
+
+    const picks = withPick([], before, 'tiny', at(100))
+    const after = nextUp(at(100), empty, tiny, picks)
+    expect(canReplan(empty.blocks, after)).toBe(true)
+    // And the replan stays on it.
+    const { blocks } = planAfter(withReplan(picks, after, at(100)), { ...empty, candidates: tiny })
+    expect(blocks).toEqual([block('tiny', 100, 600)])
   })
 })
 
