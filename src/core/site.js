@@ -62,6 +62,22 @@ export function parseSite(fields) {
     : { site: { name, lat, lon, elevM, tz }, errors: null }
 }
 
+/** The form's fields, from top to bottom. */
+const FORM_ORDER = /** @type {const} */ (['name', 'lat', 'lon', 'elevM', 'tz'])
+
+/**
+ * @param {SiteErrors} errors
+ * @returns {keyof SiteFields | null} the highest field on the form that is wrong
+ */
+export const firstWrongField = (errors) => FORM_ORDER.find((key) => errors[key]) ?? null
+
+/**
+ * The time zone fills itself in, so it doesn't count as typing.
+ * @param {SiteFields} fields
+ * @returns {boolean} true when nothing has been typed
+ */
+export const isBlankSite = ({ name, lat, lon, elevM }) => ![name, lat, lon, elevM].some((text) => text.trim())
+
 /**
  * The form's text for a saved site, or an empty form.
  * @param {Site | null} site
