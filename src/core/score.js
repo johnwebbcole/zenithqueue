@@ -28,9 +28,10 @@ export const MARKS = {
    * The target's long side as a share of the frame's sides: `zeroBelow` and `fullFrom` of the short one,
    * `fullTo` and `zeroAbove` of the long one (D-43). On a scope with a fine image scale, a target of
    * `smallPixels` still earns `smallShare` of the points, however little of the frame it fills. On any
-   * other it loses points as it fills less, down to none at `zeroBelow` (D-42).
+   * other it loses points as it fills less, down to none at `zeroBelow` (D-42). There, the automatic plan
+   * leaves out a target below `planFrom` of the short side, which changes no score (D-47).
    */
-  frameFit: { zeroBelow: 0, fullFrom: 0.25, fullTo: 0.8, zeroAbove: 2, smallPixels: 250, smallShare: 0.8 },
+  frameFit: { zeroBelow: 0, planFrom: 0.05, fullFrom: 0.25, fullTo: 0.8, zeroAbove: 2, smallPixels: 250, smallShare: 0.8 },
   /** Unknown signal earns this share (Q-1). */
   signal: { unknownShare: 0.5 },
   altitude: { zeroDeg: 30, fullDeg: 60 },
@@ -58,6 +59,16 @@ function frameShare(/** @type {Target} */ target, /** @type {import('./gear.js')
   if (pixels < smallPixels) return smallShare * ramp(pixels, 0, smallPixels)
   const fullPixels = (pixels * fullFrom) / share
   return smallShare + (1 - smallShare) * ramp(pixels, smallPixels, fullPixels)
+}
+
+/**
+ * Whether the automatic plan leaves a target out, because it spans too little of a coarse scope's frame (D-47).
+ * @param {Target} target
+ * @param {import('./gear.js').Rig} rig
+ * @returns {boolean} always false on a scope with a fine image scale
+ */
+export function isTooSmall(target, rig) {
+  return !isFineScale(rig) && target.sizeArcmin[0] < MARKS.frameFit.planFrom * Math.min(...frameArcmin(rig))
 }
 
 /**

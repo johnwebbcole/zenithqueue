@@ -153,7 +153,7 @@
     onhit={hitTrees}
     onunhit={unhitTrees}
     {replan}
-    canReplan={!!rigPlan?.blocks.length}
+    canReplan={!!(rigPlan?.blocks.length || view.current)}
     onreplan={replanNow}
     oncopy={showTonight}
   />

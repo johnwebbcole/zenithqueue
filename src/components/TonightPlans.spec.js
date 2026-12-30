@@ -54,6 +54,19 @@ test('says when there is no darkness, or nothing to plan', () => {
   expect(text({ date: '' })).toContain('Choose a date')
 })
 
+test('says when targets too small for the scope are the reason there is no plan', () => {
+  const [f10, f4] = /** @type {[import('../core/gear.js').Rig, import('../core/gear.js').Rig]} */ (RIGS)
+  // 5% of this frame is over 4 degrees.
+  const widest = { ...f4, focalMm: 10 }
+  const why = 'Targets too small for this scope are left out.'
+  expect(text({ rigId: 'f4', more: { rigs: [f10, widest] } })).toMatch(/Nothing to plan with this scope: .* moon\. Targets too small/)
+  expect(text({ more: { rigs: [f10, widest] } })).toContain(why)
+  expect(text({ more: { rigs: [widest] } })).toMatch(/nothing to plan for any scope .* Targets too small for a scope are left out\./)
+  // Here the trees are the whole reason.
+  expect(text({ alt: 89 })).not.toContain('too small')
+  expect(text({ alt: 89, rigId: 'f4' })).not.toContain('too small')
+})
+
 test('follows a replan made on Next up, and says so', () => {
   const replanned = new Date('2027-01-08T23:02:00-06:00')
   const body = text({ rigId: 'f4', more: { changes: [{ replanned, current: null }], now: replanned } })

@@ -71,6 +71,9 @@
 
   const seeingNames = { steady: 'Steady', average: 'Average', poor: 'Poor' }
   const nothing = `no target can be shot for ${MIN_WINDOW_MINUTES} minutes in one stretch, away from the trees and the moon`
+  /** Whether a target was clear for long enough and still left out of a plan (D-47). */
+  const leavesOut = (/** @type {import('../core/tonightPlan.js').RigPlan} */ { candidates }) =>
+    candidates.some(({ tooSmall }) => tooSmall)
 </script>
 
 {#snippet key()}
@@ -121,7 +124,10 @@
   {:else if planned.from}
     <p>Nothing fits in the rest of the night.</p>
   {:else}
-    <p>Nothing to plan with this scope: {nothing}.</p>
+    <p>
+      Nothing to plan with this scope: {nothing}.
+      {#if leavesOut(chosen)}Targets too small for this scope are left out.{/if}
+    </p>
   {/if}
 {:else}
   <div class="choices">
@@ -157,7 +163,10 @@
           {#if plan.blocks.length}
             <NightTimeline {plan} {filters} {night} tz={site.tz} />
           {:else}
-            <p>Nothing to plan: {nothing}.</p>
+            <p>
+              Nothing to plan: {nothing}.
+              {#if leavesOut(plan)}Targets too small for this scope are left out.{/if}
+            </p>
           {/if}
           <button type="button" class="button" onclick={() => onchoose({ rigId: plan.rig.id })}>
             Set up {plan.rig.name}
@@ -166,7 +175,10 @@
       {/each}
     </div>
   {:else}
-    <p>There is nothing to plan for any scope on that date: {nothing}.</p>
+    <p>
+      There is nothing to plan for any scope on that date: {nothing}.
+      {#if plans.some(leavesOut)}Targets too small for a scope are left out.{/if}
+    </p>
   {/if}
 {/if}
 

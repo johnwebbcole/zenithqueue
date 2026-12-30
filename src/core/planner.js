@@ -8,6 +8,7 @@ import { STEP_MINUTES } from './sky.js'
  * @property {import('./sky.js').ClearWindow[]} windows  with the moon already taken out
  * @property {{ total: number }} score
  * @property {Date | null} [crossing]  when it crosses the meridian, if it does that night
+ * @property {boolean} [tooSmall]  for the scope, so it is never planned unless chosen by hand (D-47)
  */
 /**
  * One target's turn in the night.
@@ -94,6 +95,9 @@ const better = (/** @type {Plan} */ a, /** @type {Plan} */ b) =>
  *
  * One chosen by hand comes first whatever it scores, for the shortest block or longer. The rest is
  * the best plan after it. If its window leaves too little time for that, it is treated as any other.
+ *
+ * A target too small for the scope is left out (D-47). One chosen by hand can carry on the turn under
+ * way, but gets no other.
  * @param {Candidate[]} candidates
  * @param {import('./sky.js').Night} night
  * @param {{ start?: Date, current?: Underway | null }} [from]  left out, the whole night
@@ -104,7 +108,8 @@ export function planNight(candidates, night, { start: from = night.start, curren
   const dawn = lastStep(night.end)
 
   const choices = candidates
-    .flatMap(({ target, filter, windows, score, crossing }) =>
+    .filter(({ target, tooSmall }) => !tooSmall || (current?.byHand && target.id === current.targetId))
+    .flatMap(({ target, filter, windows, score, crossing, tooSmall }) =>
       windows.map((window) => ({
         targetId: target.id,
         filter: filter.id,
@@ -114,6 +119,7 @@ export function planNight(candidates, night, { start: from = night.start, curren
         closes: Math.min(lastStep(window.end), dawn),
         endsBecause: lastStep(window.end) > dawn ? /** @type {const} */ ('dawn') : window.endsBecause,
         flipAt: crossing ? +crossing : undefined,
+        onlyStays: !!tooSmall,
       })),
     )
     .filter(({ score }) => score > 0)
@@ -174,8 +180,8 @@ export function planNight(candidates, night, { start: from = night.start, curren
     for (let step = dawn; step >= dusk; step--) {
       let waiting = plans.waiting.get(step + 1) ?? nothing
       let atOnce = nothing
-      choices.forEach(({ opens }, rank) => {
-        if (opens > step) return
+      choices.forEach(({ opens, onlyStays }, rank) => {
+        if (opens > step || onlyStays) return
         const plan = shoot(rank, step, plans, afterBadFlip)
         atOnce = better(atOnce, plan)
         if (opens === step) waiting = better(waiting, plan)

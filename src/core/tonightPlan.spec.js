@@ -2,6 +2,7 @@ import { describe, expect, test, vi } from 'vitest'
 import { FILTERS, RIGS } from '../data/gear.js'
 import { TARGETS } from '../data/targets.js'
 import { planNight } from './planner.js'
+import { scoreTarget } from './score.js'
 import { nightOf, trackTarget } from './sky.js'
 import { clearTargets } from './tonight.js'
 import { finishingWork, moonUp, planForRig, planForRigs, planRows, planValue } from './tonightPlan.js'
@@ -105,6 +106,36 @@ describe('a scope’s night', () => {
 
   test('has nothing when trees cover the sky', () => {
     expect(planForRig(TARGETS, options('2027-01-08', 89))).toMatchObject({ blocks: [], value: 0, moonlessValue: 0 })
+  })
+})
+
+describe('targets too small for the scope (D-47)', () => {
+  // The f/4 at a tenth of its focal length: 5% of its frame is about 1 degree.
+  const wide = { ...rig, focalMm: rig.focalMm / 10 }
+  const night = { ...options('2027-01-22'), rig: wide }
+  const plan = planForRig(TARGETS, night)
+  const isSmall = (/** @type {import('./target.js').Target} */ { sizeArcmin }) => sizeArcmin[0] < 60
+
+  test('are left out of the plan’s value with the moon and without', () => {
+    const large = planForRig(TARGETS.filter((target) => !isSmall(target)), night)
+    expect(plan.blocks).toEqual(large.blocks)
+    expect(plan.value).toBe(large.value)
+    expect(plan.moonlessValue).toBe(large.moonlessValue)
+    expect(plan.moonlessValue).toBeGreaterThan(0)
+  })
+
+  test('stay among the candidates, marked, with the scores they had', () => {
+    const small = plan.candidates.filter(({ target }) => isSmall(target))
+    expect(small.length).toBeGreaterThan(0)
+    for (const { target, tooSmall, windows, filter, score } of small) {
+      expect(tooSmall, target.id).toBe(true)
+      const usable = windows.filter(({ minutes }) => minutes >= 90)
+      expect(score.parts, target.id).toMatchObject({
+        frameFit: scoreTarget(target, [], wide, filter).parts.frameFit,
+        clearTime: 30 * Math.min(1, usable.reduce((sum, { minutes }) => sum + minutes, 0) / 240),
+      })
+    }
+    expect(plan.candidates.filter(({ target }) => !isSmall(target)).every(({ tooSmall }) => !tooSmall)).toBe(true)
   })
 })
 

@@ -97,6 +97,7 @@ export function totalNights(targets, evenings, progress = {}) {
         target,
         filter: first.filter,
         mosaic: first.mosaic,
+        tooSmall: first.tooSmall,
         windows: rows.flatMap(({ windows }) => windows),
         score: averageScore(scores),
         nights: nights.map(({ date, ticked, byId }) => {

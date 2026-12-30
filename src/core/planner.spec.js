@@ -596,6 +596,61 @@ describe('generated nights', () => {
   })
 })
 
+describe('a target too small for the scope (D-47)', () => {
+  const small = (/** @type {Candidate} */ from) => ({ ...from, tooSmall: true })
+  const replan = (
+    /** @type {Candidate[]} */ candidates,
+    /** @type {number} */ from,
+    /** @type {import('./planner.js').Underway | null} */ current,
+  ) => brief(planNight(candidates, nightLasting(600), { start: at(from), current }))
+
+  test('is never planned, even when it is the only one', () => {
+    expect(planNight([small(candidate('tiny', 90, [0, 600]))], nightLasting(600))).toEqual([])
+  })
+
+  test('gives its time to the others, or leaves it empty', () => {
+    const others = [candidate('a', 40, [0, 200]), candidate('b', 30, [150, 400])]
+    expect(brief(planNight([small(candidate('tiny', 90, [0, 600])), ...others], nightLasting(600)))).toEqual([
+      ['a', 0, 200, 'trees'],
+      ['b', 200, 400, 'trees'],
+    ])
+  })
+
+  test('changes nothing else: the plan is the one without it', () => {
+    const random = randomFrom(47)
+    for (let i = 0; i < 30; i++) {
+      const candidates = randomCandidates(random, 8, 144).map((c, n) => (n % 2 ? small(c) : c))
+      const kept = candidates.filter((c) => !('tooSmall' in c))
+      expect(planNight(candidates, nightLasting(720))).toEqual(planNight(kept, nightLasting(720)))
+    }
+  })
+
+  test('chosen by hand, is kept for its turn and not planned again later', () => {
+    const candidates = [small(candidate('tiny', 90, [0, 250], [400, 600])), candidate('a', 40, [150, 400])]
+    expect(replan(candidates, 100, { targetId: 'tiny', since: at(100), byHand: true })).toEqual([
+      ['tiny', 100, 250, 'trees'],
+      ['a', 250, 400, 'trees'],
+    ])
+  })
+
+  test('chosen by hand, stays when nothing else fits, however little is left', () => {
+    const candidates = [small(candidate('tiny', 90, [0, 600]))]
+    expect(replan(candidates, 560, { targetId: 'tiny', since: at(550), byHand: true })).toEqual([['tiny', 550, 600, 'trees']])
+  })
+
+  test('chosen by hand with too little clear time, isn’t planned later in its place', () => {
+    const candidates = [small(candidate('tiny', 90, [0, 150], [300, 600])), candidate('a', 40, [100, 300])]
+    expect(replan(candidates, 110, { targetId: 'tiny', since: at(110), byHand: true })).toEqual([['a', 110, 300, 'trees']])
+  })
+
+  test('isn’t planned by a replan without the choice, or for another target', () => {
+    const candidates = [small(candidate('tiny', 90, [0, 600])), candidate('a', 40, [0, 300])]
+    expect(replan(candidates, 100, null)).toEqual([['a', 100, 300, 'trees']])
+    expect(replan(candidates, 100, { targetId: 'tiny', since: at(0) })).toEqual([['a', 100, 300, 'trees']])
+    expect(replan(candidates, 100, { targetId: 'a', since: at(100), byHand: true })).toEqual([['a', 100, 300, 'trees']])
+  })
+})
+
 // City-center coordinates, as published.
 const huntsville = { name: 'Huntsville', lat: 34.7304, lon: -86.5861, elevM: 190, tz: 'America/Chicago' }
 const madeUpTrees = [

@@ -29,6 +29,10 @@ Each target in a plan has a bar running from full dark on the left to dawn on th
 
 Each turn lasts at least 90 minutes. The plan is the one with the most time on high-scoring targets across the whole night, so it may not start on the best target up at dusk. [Targets](targets.md#see-what-makes-the-score) explains the score.
 
+On a scope with an image scale of 1 arcsecond per pixel or more, such as the FLT 91, the plan leaves out targets too small for its picture: those whose long side is under 5% of the picture's short side, about 6′ on the FLT 91. If nothing else is clear, that time stays empty. They are still listed and scored on [Targets](targets.md), and you can [choose one by hand](next-up.md#change-target) on Next up.
+
+For example, from downtown Chicago with no trees in the way, the FLT 91's plan for December 30, 2026 ends on Jones-Emberson 1, 6.3′ across, and not on the Owl Nebula, which scores higher but is only 3.4′.
+
 A flip in the middle third of a turn shorter than 2 hours splits it into two short pieces. The planner avoids that when it can do so for no more than 2% of the plan's total, by changing where turns meet or which target it shoots. When it can't, the line reads **in the middle of a short turn**, so you can decide whether that target is worth it.
 
 For example, from downtown Chicago on January 8, 2027, the Flaming Star Nebula flips at 9:54 PM if the plan is shooting it then. In a turn of several hours, that does no harm.
@@ -127,5 +131,5 @@ To shoot a target the plan doesn't have, open its page on **Targets**: [Shoot th
 | The screen says | What to do |
 | --- | --- |
 | It never gets fully dark on that date | Far from the equator, summer nights can stay in twilight. Pick another date. |
-| Nothing to plan | No target is clear of your trees and the moon for 90 minutes in one stretch. Pick another date, further from the full moon, or check your tree line on the **Horizon** screen. |
+| Nothing to plan | No target is clear of your trees and the moon for 90 minutes in one stretch. Pick another date, further from the full moon, or check your tree line on the **Horizon** screen. If it adds that targets too small for the scope are left out, some are clear, but [too small to plan](#read-a-plan). Try another scope, or choose one by hand on **Next up**. |
 | Choose a date | The date field is empty. Fill it in. |

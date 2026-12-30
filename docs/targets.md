@@ -130,6 +130,8 @@ A target can have more than one stretch, such as one either side of a tall tree.
 
 **Mosaic** means the target is bigger than one picture through the chosen scope. It stays in the list.
 
+Targets that are tiny in the scope's picture stay in the list too, with their scores, but [Tonight's plan may leave them out](tonight.md#read-a-plan).
+
 ## See what makes the score
 
 | Part | Points | Full marks when |

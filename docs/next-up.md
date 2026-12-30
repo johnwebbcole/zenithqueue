@@ -23,7 +23,7 @@ Before full dark it shows the first target and how long until it starts. In a ga
 
 ## Change target
 
-Under **If you have to change** are up to three targets that are clear right now and stay clear for at least 90 minutes, such as when clouds cover the current one. Each shows how long it stays clear, when it goes behind the trees (or what else ends it), and the filter. They are ranked by score and by the time left after 10 minutes of setup.
+Under **If you have to change** are up to three targets that are clear right now and stay clear for at least 90 minutes, such as when clouds cover the current one. Each shows how long it stays clear, when it goes behind the trees (or what else ends it), and the filter. They are ranked by score and by the time left after 10 minutes of setup. One of them may be a target [too small for the plan to choose itself](tonight.md#read-a-plan).
 
 Tap one to make it the current target. **Undo** takes it back. Your choice survives a reload, and ends when that target's clear time does, after which the plan takes over again.
 
@@ -38,7 +38,7 @@ Tap **Replan from now** between full dark and dawn. The app plans the rest of th
 ![On a phone, with a target chosen by hand, "Replan from now" is tapped. A list shows the new sequence with what is new and what is no longer planned, until "Undo replan" brings the earlier plan back.](media/replan.gif)
 
 - **The current target** can go on without the 10 minutes of setup a new one costs, and the minutes since its turn began count toward its 90.
-- **A target you chose by hand** comes first, even if others score higher. It gets at least 90 minutes, counting from when you chose it, and the rest of the night is the best plan after it. The same goes if you replan again during that turn. If it can't have 90 clear minutes, the list says it **isn't kept**, and the night is planned as if you hadn't chosen it.
+- **A target you chose by hand** comes first, even if others score higher. It gets at least 90 minutes, counting from when you chose it, and the rest of the night is the best plan after it. The same goes if you replan again during that turn. If it can't have 90 clear minutes, the list says it **isn't kept**, and the night is planned as if you hadn't chosen it. One [too small for the plan](tonight.md#read-a-plan) gets that one turn and no later one.
 - **When less than 90 minutes are left,** no new target fits, so the current one stays until its clear time ends. With no current target, the screen says **Nothing fits in the rest of the night**.
 - **What changed** is listed under **Replanned at**: each turn still to come, marked **New**, **As before** or with the times it had, then what is no longer planned.
 - **Undo replan** brings back the earlier plan, and any target you had chosen by hand. If you choose another target after replanning, **Undo** takes that back first.

@@ -99,6 +99,21 @@ describe('a target chosen by hand', () => {
   })
 })
 
+describe('a target too small for the scope (D-47)', () => {
+  const candidates = [{ ...candidate('tiny', 90, 0, 600), tooSmall: true }, candidate('a', 20, 0, 300)]
+  const plan = { night, candidates, blocks: planNight(candidates, night) }
+  const replanWith = (/** @type {import('./planner.js').Underway | null} */ current) =>
+    planAfter([{ replanned: at(100), current }], plan)
+
+  test('stays out of a replan, unless it was chosen by hand', () => {
+    expect(replanWith(null).blocks).toEqual([block('a', 100, 300)])
+    expect(replanWith({ targetId: 'tiny', since: at(100), byHand: true })).toMatchObject({
+      notKept: null,
+      blocks: [{ targetId: 'tiny', start: at(100) }],
+    })
+  })
+})
+
 describe('what a replan changed', () => {
   test('nothing, when the rest of the night is as before', () => {
     const before = [block('a', 0, 90), block('b', 90, 300), block('c', 300, 600)]

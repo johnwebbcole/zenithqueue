@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest'
 import { FILTERS, RIGS } from '../data/gear.js'
 import { TARGETS } from '../data/targets.js'
 import { frameArcmin, pixelScale } from './gear.js'
-import { MARKS, SII_MARGIN, WEIGHTS, bestFilter, scoreTarget } from './score.js'
+import { MARKS, SII_MARGIN, WEIGHTS, bestFilter, isTooSmall, scoreTarget } from './score.js'
 
 /**
  * @template T
@@ -286,5 +286,38 @@ describe('bestFilter', () => {
     test('an SII filter is kept when nothing is known about the Ha/OIII one', () => {
       expect(best({ signal: { oiii: 0, sii: 0 } })).toBe('askar-d2')
     })
+  })
+})
+
+describe('too small for the automatic plan (D-47)', () => {
+  const sized = (/** @type {number} */ long, short = long) => ({
+    ...nebula,
+    sizeArcmin: /** @type {[number, number]} */ ([long, short]),
+  })
+  /** 206,265 arcseconds to a radian make this exactly 1 arcsecond per pixel, and the frame 150′ × 100′. */
+  const coarse = { ...f4, focalMm: 825.06, sensor: { name: 'made up', wPx: 9000, hPx: 6000, pixelUm: 4 } }
+
+  test('on the f/4, M97 is, and Jones-Emberson 1 and Abell 31 aren’t', () => {
+    expect(isTooSmall(targetNamed('m97'), f4)).toBe(true)
+    expect(isTooSmall(targetNamed('jner1'), f4)).toBe(false)
+    expect(isTooSmall(targetNamed('abell31'), f4)).toBe(false)
+  })
+  test('the cutoff is 5% of the short side, and exactly that stays in', () => {
+    expect(isTooSmall(sized(4.99), coarse)).toBe(true)
+    expect(isTooSmall(sized(5), coarse)).toBe(false)
+    const limit = 0.05 * Math.min(...frameArcmin(f4))
+    expect(limit).toBeCloseTo(6.25, 1)
+    expect(isTooSmall(sized(limit), f4)).toBe(false)
+  })
+  test('the long side decides', () => {
+    expect(isTooSmall(sized(7, 1), f4)).toBe(false)
+    expect(isTooSmall(sized(6, 6), f4)).toBe(true)
+  })
+  test('nothing is with pixels finer than 1 arcsecond, and exactly 1 is coarse', () => {
+    expect(TARGETS.filter((target) => isTooSmall(target, f10))).toEqual([])
+    expect(isTooSmall(sized(0.1), f10)).toBe(false)
+    expect(pixelScale(coarse)).toBe(1)
+    expect(isTooSmall(sized(1), coarse)).toBe(true)
+    expect(isTooSmall(sized(1), { ...coarse, focalMm: 826 })).toBe(false)
   })
 })

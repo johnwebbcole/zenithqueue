@@ -47,6 +47,30 @@ describe('downtown Chicago on January 8, 2027, with an open horizon', () => {
   })
 })
 
+describe('the wide scope’s plan from downtown Chicago, with an open horizon (D-47)', () => {
+  const planOn = (/** @type {string} */ date) => {
+    const dark = nightOf(date, site)
+    if (!dark) throw new Error('expected a night')
+    const options = { site, trees: openHorizon(), filters: FILTERS, night: dark }
+    const plan = planForRigs(withSignals(TARGETS, signals.targets), RIGS, options).find(({ rig }) => rig.id === 'f4')
+    return { shot: plan?.blocks.map(({ targetId }) => targetId), clear: plan?.candidates.map(({ target }) => target.id) }
+  }
+  test('December 30, 2026 ends on Jones-Emberson 1 and not on M97, which is still listed', () => {
+    const { shot, clear } = planOn('2026-12-30')
+    expect(shot?.at(-1)).toBe('jner1')
+    expect(shot).not.toContain('m97')
+    expect(clear).toContain('m97')
+  })
+  test('April 8, 2027 opens on Jones-Emberson 1 and not on M97', () => {
+    const { shot } = planOn('2027-04-08')
+    expect(shot?.[0]).toBe('jner1')
+    expect(shot).not.toContain('m97')
+  })
+  test('January 8, 2027, with nothing too small in it, is as it was', () => {
+    expect(planOn('2027-01-08').shot).toEqual(['ngc2174', 'ngc4631'])
+  })
+})
+
 /** The made-up tree line of the recordings, `exampleHzn` in e2e/docs/support.js. */
 const trees = Array.from({ length: 360 }, (_, az) => {
   const wave = (/** @type {number} */ from, /** @type {number} */ turns) => Math.sin((from * turns * Math.PI) / 180)
