@@ -1,6 +1,6 @@
 import { frameArcmin, wheelOf } from './gear.js'
 import { moonAllows, moonFrom, moonThrough } from './moon.js'
-import { bestFilter, scoreTarget } from './score.js'
+import { bestFilter, isTooSmall, scoreTarget } from './score.js'
 import { clearWindows, meridianCrossing, trackTarget } from './sky.js'
 
 /** @typedef {import('./sky.js').Site} Site */
@@ -14,6 +14,7 @@ import { clearWindows, meridianCrossing, trackTarget } from './sky.js'
  * @property {Filter} filter  the one in the wheel that suits it best
  * @property {ClearWindow[]} windows  every window of the night with that filter, short ones too
  * @property {boolean} mosaic  larger than the rig's frame
+ * @property {boolean} tooSmall  for this rig's automatic plan. It can still be chosen by hand (D-47).
  * @property {import('./score.js').Score} score
  * @property {Date | null} [crossing]  when it crosses the meridian, if it does that night
  * @property {import('./score.js').Progress} [progress]  hours collected and wanted, when either is known
@@ -155,7 +156,8 @@ export function clearTargetThrough(options, moon, tracks) {
     const progress = options.progress?.[target.id]
     const score = scoreTarget(target, usable, options.rig, filter, progress)
     const crossing = meridianCrossing(target, site, options.night)
-    return [{ target, filter, windows, mosaic, score, crossing, ...(progress && { progress }) }]
+    const tooSmall = isTooSmall(target, options.rig)
+    return [{ target, filter, windows, mosaic, tooSmall, score, crossing, ...(progress && { progress }) }]
   }
 }
 
