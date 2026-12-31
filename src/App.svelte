@@ -1,5 +1,7 @@
 <script>
+  import { agent, dismissChanges, undoChange } from './agent.svelte.js'
   import { exportSettings } from './backup.svelte.js'
+  import AgentNotice from './components/AgentNotice.svelte'
   import BackupNotice from './components/BackupNotice.svelte'
   import UpdateNotice from './components/UpdateNotice.svelte'
   import CreditsScreen from './screens/CreditsScreen.svelte'
@@ -116,6 +118,8 @@
 </header>
 {#if current}
   <main>
+    <!-- On every screen, Next up too, since it is about something the person didn't do. -->
+    <AgentNotice changes={agent.changes} onundo={undoChange} ondismiss={dismissChanges} />
     {#if offline.update && !quiet}
       <UpdateNotice onreload={reloadToUpdate} />
     {/if}

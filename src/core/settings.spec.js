@@ -3,6 +3,7 @@ import {
   addMask,
   choiceFor,
   findMask,
+  loadAgentAccess,
   loadChoices,
   loadSettings,
   maskInUse,
@@ -10,6 +11,7 @@ import {
   renameMask,
   checkedMask,
   replaceMask,
+  saveAgentAccess,
   saveChoices,
   subSecOf,
   saveSettings,
@@ -54,6 +56,18 @@ test('settings survive a save and load', () => {
   const store = memoryStore()
   saveSettings(store, settings)
   expect(loadSettings(store)).toEqual(settings)
+})
+test('agent access is off until a plain yes is saved, and then survives (D-48)', () => {
+  for (const said of [undefined, 'true', 'off', '']) {
+    expect(loadAgentAccess(memoryStore(said === undefined ? {} : { 'zenithqueue.agent': said }))).toBe(false)
+  }
+  const store = memoryStore()
+  saveAgentAccess(store, true)
+  expect(loadAgentAccess(store)).toBe(true)
+  saveAgentAccess(store, false)
+  expect(loadAgentAccess(store)).toBe(false)
+  const refuses = { getItem: () => { throw new Error('SecurityError') }, setItem: () => {} }
+  expect(loadAgentAccess(refuses)).toBe(false)
 })
 test('starts empty when nothing is saved', () => {
   expect(loadSettings(memoryStore())).toEqual(empty)

@@ -1,6 +1,8 @@
 <script>
   import { flushSync, tick } from 'svelte'
+  import { agent, setAgentAccess } from '../agent.svelte.js'
   import { exportSettings } from '../backup.svelte.js'
+  import AgentAccess from '../components/AgentAccess.svelte'
   import BackupSection from '../components/BackupSection.svelte'
   import FilterList from '../components/FilterList.svelte'
   import GearFiles from '../components/GearFiles.svelte'
@@ -436,6 +438,10 @@
   refocusGuess={rigs.map(({ refocusMin }) => refocusMin)}
   onguess={setGuess}
 />
+
+{#if agent.supported}
+  <AgentAccess on={agent.on} refused={agent.refused} onchange={setAgentAccess} />
+{/if}
 
 <BackupSection
   canExport={hasSettings(settings)}

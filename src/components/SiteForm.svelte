@@ -105,7 +105,7 @@
     <span class="muted">latitude {site.lat}°, longitude {site.lon}°, {site.elevM} m, {site.tz}</span>
   </p>
 {:else}
-  <p>Enter where you observe from. It stays on this device.</p>
+  <p>Enter where you observe from. It is saved on this device.</p>
 {/if}
 
 <form class="entry" novalidate bind:this={form} onsubmit={save}>
