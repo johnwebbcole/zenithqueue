@@ -520,8 +520,8 @@ const TROUBLE = {
   fast: 'Slow down.',
   glare: 'Keep the sun out of the picture.',
   unclear: 'It can’t make out the skyline here. Keep turning, or put the crosshair on it and choose Mark.',
-  'all-sky': 'Only sky. Tilt down until the treetops show.',
-  'no-sky': 'No sky here. Tilt up until the treetops show.',
+  'all-sky': 'Tilt down to the treetops.',
+  'no-sky': 'Tilt up to the treetops.',
   unsteady: 'Keep the same edge in the middle, and tilt more slowly.',
 }
 
@@ -540,6 +540,17 @@ export function describeSweep(session, round = '') {
   if (round === 'partly') return 'All the way round, but for the hatched parts. Go over those again, or choose Finish.'
   return 'Turn slowly, keeping the skyline near the middle line.'
 }
+
+/** What only the person holding the phone can put right. @type {readonly Trouble[]} */
+const URGENT = ['fast', 'glare', 'all-sky', 'no-sky']
+
+/**
+ * @param {TraceSession} session
+ * @returns {string} what must change now for a sweep by hand to go on, in a few words to be shown large,
+ *   or ''
+ */
+export const describeUrgent = (session) =>
+  isLooking(session) && !session.tripod && !session.paused && !session.notice && URGENT.includes(session.told) ? TROUBLE[session.told] : ''
 
 /**
  * The direction to mark, or why there is none.

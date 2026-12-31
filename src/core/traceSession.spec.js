@@ -18,6 +18,7 @@ import {
   describeShift,
   describeSweep,
   describeTraced,
+  describeUrgent,
   goesRound,
   howMade,
   measureProgress,
@@ -520,12 +521,14 @@ describe('sweeping', () => {
       const camera = new Camera().move(0, 22, 500)
       camera.yard = () => 22
       camera.turn(40)
-      // The picture stays the same while the phone does.
-      const [look, still] = [camera.look, camera.look()]
-      camera.look = () => still
-      camera.move(40, 22, (EARLY_FRAMES + 20) * 200)
+      // Two minutes of holding still, without playing them out.
+      const last = camera.now.early.at(-1)
+      if (!last) throw new Error('Nothing kept')
+      const still = Array.from({ length: EARLY_FRAMES }, (_, i) => ({ ...last, t: last.t + (i + 1) * 200 }))
+      camera.t += (EARLY_FRAMES + 1) * 200
+      camera.now = { ...camera.now, early: still }
+      camera.move(40, 22, 1000)
       expect(camera.now.early).toHaveLength(EARLY_FRAMES)
-      camera.look = look
       camera.yard = trees
       camera.turn(220)
       expect(camera.now.focal).not.toBeNull()
@@ -660,6 +663,18 @@ describe('sweeping', () => {
     const camera = sweeping()
     expect(describeSweep(camera.move(0, 70, 5000).now)).toMatch(/Tilt down/)
     expect(describeSweep(camera.move(0, -30, 11_000).now)).toMatch(/Tilt up/)
+  })
+
+  test('what must change now is said in a few words, and nothing else is', () => {
+    const camera = sweeping()
+    expect(describeUrgent(camera.now)).toBe('')
+    expect(describeUrgent(camera.move(0, 70, 5000).now)).toBe('Tilt down to the treetops.')
+    expect(describeUrgent(camera.move(0, -30, 11_000).now)).toBe('Tilt up to the treetops.')
+    expect(describeUrgent(camera.send({ type: 'pause' }).now)).toBe('')
+    const fast = sweeping().turn(60, 25)
+    expect(describeUrgent(fast.now)).toBe('Slow down.')
+    expect(describeUrgent({ ...fast.now, told: 'unclear' })).toBe('')
+    expect(describeUrgent({ ...fast.now, tripod: beginTripod() })).toBe('')
   })
 
   test('a mark at 120° takes the place of what was found from 119° to 121°, and nothing else', () => {
