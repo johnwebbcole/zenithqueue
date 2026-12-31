@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest'
+import { PICTURE_AGE_MS, READINGS_A_PICTURE, READING_MS, poseAt } from './fixtures/latePictures.js'
 import { treeAltitude } from './horizon.js'
 import { frameMatrix, pixelAim } from './sweep.js'
 import { rotationMatrix, turnBetween, wrap360 } from './trace.js'
@@ -45,6 +46,8 @@ class Rig {
   north = 'known'
   /** @type {'dark' | null} */
   why = null
+  /** Its latest readings, oldest first. @type {import('./fixtures/latePictures.js').Pose[]} */
+  poses = []
   /** @param {number} [declination] */
   constructor(declination = 0) {
     this.now = { ...beginTrace(chicago, DAY), declination }
@@ -55,9 +58,9 @@ class Rig {
     this.now = traceStep(this.now, event)
     return this
   }
-  /** @param {number} extra  how far the compass is out */
-  pose(extra) {
-    return rolled(rotationMatrix(-(this.heading + extra), 90 + this.tilt, 0), this.lean + this.clamp)
+  /** @param {number} heading @param {number} tilt */
+  pose(heading, tilt) {
+    return rolled(rotationMatrix(-heading, 90 + tilt, 0), this.lean + this.clamp)
   }
   read() {
     const { declination } = this.now
@@ -68,15 +71,17 @@ class Rig {
         t: this.t,
         heading: this.north === 'known' ? wrap360(this.heading + out) : null,
         height: this.tilt,
-        matrix: this.pose(out),
+        matrix: this.pose(this.heading + out, this.tilt),
         north: this.north,
       },
     })
+    this.poses = [...this.poses.slice(-READINGS_A_PICTURE), { t: this.t, heading: this.heading, height: this.tilt }]
   }
   frame() {
     // Upright for the screen, however the phone is clamped.
     const angle = wrap360(-this.clamp)
-    const matrix = frameMatrix(this.pose(0), angle)
+    const { heading, height } = poseAt(this.poses, this.t - PICTURE_AGE_MS)
+    const matrix = frameMatrix(this.pose(heading, height), angle)
     const rows = Array.from({ length: WIDTH }, (_, x) => {
       const isGround = (/** @type {number} */ y) => {
         const aim = pixelAim(matrix, FOCAL, x + 0.5, y, WIDTH, HEIGHT)
@@ -93,16 +98,16 @@ class Rig {
     })
     this.send({ type: 'frame', frame: { t: this.t, width: WIDTH, height: HEIGHT, angle, skyline: { rows, sure: 1, why: this.why } } })
   }
-  /** Move there, with a reading every 50 ms and a frame every 200. @param {number} heading @param {number} tilt @param {number} ms */
+  /** Move there, with 60 readings a second and a frame every 200 ms. @param {number} heading @param {number} tilt @param {number} ms */
   move(heading, tilt, ms) {
-    const [h0, e0] = [this.heading, this.tilt]
-    const steps = Math.round(ms / 50)
+    const [t0, h0, e0] = [this.t, this.heading, this.tilt]
+    const steps = Math.round(ms / READING_MS)
     for (let i = 1; i <= steps; i++) {
-      this.t += 50
+      this.t = t0 + i * READING_MS
       this.heading = h0 + ((heading - h0) * i) / steps
       this.tilt = e0 + ((tilt - e0) * i) / steps
       this.read()
-      if (i % 4 === 0) this.frame()
+      if (i % READINGS_A_PICTURE === 0) this.frame()
     }
     return this
   }

@@ -1,11 +1,12 @@
 import { describe, expect, test } from 'vitest'
 import { brightObjectAt, brightObjects, sunAim } from './brightObjects.js'
 import { declination } from './declination.js'
+import { PICTURE_AGE_MS, READINGS_A_PICTURE, READING_MS, poseAt } from './fixtures/latePictures.js'
 import { below, drawFrame, flat, leaves } from './fixtures/madeUpFrames.js'
 import { treeAltitude } from './horizon.js'
 import { findSkyline } from './skyline.js'
 import { pixelAim } from './sweep.js'
-import { rotationMatrix, turnBetween, turnMatrix, wrap360 } from './trace.js'
+import { cameraDirection, rotationMatrix, turnBetween, turnMatrix, wrap360 } from './trace.js'
 import { beginTripod } from './tripod.js'
 import {
   EARLY_FRAMES,
@@ -20,6 +21,7 @@ import {
   describeTraced,
   describeUrgent,
   goesRound,
+  heldAt,
   howMade,
   measureProgress,
   missingParts,
@@ -378,6 +380,8 @@ describe('sweeping', () => {
     /** @type {'dark' | 'glare' | null} */
     why = null
     drawn = false
+    /** Its latest readings, oldest first. @type {import('./fixtures/latePictures.js').Pose[]} */
+    poses = []
     /** @param {import('./sky.js').Site} [site] @param {number} [deg] */
     constructor(site, deg) {
       super(site, deg)
@@ -388,9 +392,12 @@ describe('sweeping', () => {
       const matrix = rotationMatrix(this.now.declination - this.heading, 90 + this.height, 0)
       const heading = wrap360(this.heading - this.now.declination)
       this.send({ type: 'aim', aim: { t: this.t, heading, height: this.height, matrix, north: 'known' } })
+      this.poses = [...this.poses.slice(-READINGS_A_PICTURE), { t: this.t, heading: this.heading, height: this.height }]
     }
+    /** What the camera sees, which is where the phone was a moment ago. */
     look() {
-      const matrix = rotationMatrix(-this.heading, 90 + this.height, 0)
+      const { heading, height } = poseAt(this.poses, this.t - PICTURE_AGE_MS)
+      const matrix = rotationMatrix(-heading, 90 + height, 0)
       const isGround = (/** @type {number} */ x, /** @type {number} */ y) => {
         const aim = pixelAim(matrix, FOCAL, x, y, WIDTH, HEIGHT)
         return aim.height < this.yard(aim.heading ?? 0)
@@ -430,16 +437,16 @@ describe('sweeping', () => {
       })
       return { rows, sure: 1, why: null }
     }
-    /** Move there, with a reading every 50 ms and a frame every 200. @param {number} heading @param {number} height @param {number} ms */
+    /** Move there, with 60 readings a second and a frame every 200 ms. @param {number} heading @param {number} height @param {number} ms */
     move(heading, height, ms) {
-      const [h0, e0] = [this.heading, this.height]
-      const steps = Math.round(ms / 50)
+      const [t0, h0, e0] = [this.t, this.heading, this.height]
+      const steps = Math.round(ms / READING_MS)
       for (let i = 1; i <= steps; i++) {
-        this.t += 50
+        this.t = t0 + i * READING_MS
         this.heading = h0 + ((heading - h0) * i) / steps
         this.height = e0 + ((height - e0) * i) / steps
         this.read()
-        if (i % 4 === 0) this.frame()
+        if (i % READINGS_A_PICTURE === 0) this.frame()
       }
       return this
     }
@@ -460,6 +467,34 @@ describe('sweeping', () => {
     camera.heading = from
     return camera.measure()
   }
+  // Paired with the reading taken as it is read, a picture was up to 0.4° out (#212).
+  test.each([10, -10])('a turn at %d° a second doesn’t put directions out, though each picture is a little old', (rate) => {
+    const camera = sweeping()
+    const from = camera.heading
+    camera.turn(from + rate * 3, 10)
+    const shown = poseAt(camera.poses, camera.t - PICTURE_AGE_MS)
+    const held = heldAt(camera.now.recent, camera.t)
+    const seen = cameraDirection(held?.matrix ?? rotationMatrix(0, 0, 0))
+    expect(Math.abs(turnBetween(seen.heading ?? NaN, shown.heading))).toBeLessThan(0.1)
+    // And so in the picture, where the skyline is drawn.
+    const matrix = rotationMatrix(-shown.heading, 90 + shown.height, 0)
+    camera.now.look?.aims?.forEach((aim, column) => {
+      const row = camera.now.look?.rows[column] ?? NaN
+      const { heading, height } = pixelAim(matrix, camera.now.focal ?? NaN, column + 0.5, row, WIDTH, HEIGHT)
+      expect(Math.abs(turnBetween(aim?.az ?? NaN, heading ?? NaN)), `column ${column}`).toBeLessThan(0.1)
+      expect(Math.abs((aim?.alt ?? NaN) - height), `column ${column}`).toBeLessThan(0.1)
+    })
+    expect(camera.now.look?.aims).toHaveLength(WIDTH)
+  })
+  test('nor does a tilt, up or down', () => {
+    const camera = sweeping()
+    for (const height of [16, 26]) {
+      camera.move(camera.heading, height, 1000)
+      const shown = poseAt(camera.poses, camera.t - PICTURE_AGE_MS)
+      expect(Math.abs((heldAt(camera.now.recent, camera.t)?.height ?? NaN) - shown.height)).toBeLessThan(0.1)
+    }
+  })
+
   const degrees = (/** @type {TraceSession} */ session) =>
     session.found.flatMap((samples, az) => (samples.length ? [az] : []))
 
@@ -678,7 +713,8 @@ describe('sweeping', () => {
   })
 
   test('a mark at 120° takes the place of what was found from 119° to 121°, and nothing else', () => {
-    const camera = sweeping(100).turn(140)
+    // Held for two pictures, since the last one of a turn is from just before it ends.
+    const camera = sweeping(100).turn(140).move(140, 26, 400)
     const before = howMade(camera.now).swept
     camera.turn(120).move(120, 40, 2000).move(120, 40, 400)
     const swept = howMade(camera.now).swept
@@ -738,7 +774,8 @@ describe('sweeping', () => {
   })
 
   test('finishing half way round names the other half, and Keep going goes on sweeping', () => {
-    const camera = sweeping().turn(180).send({ type: 'finish', date: DAY })
+    // Held for two pictures, since the last one of a turn is from just before it ends.
+    const camera = sweeping().turn(180).move(180, 26, 400).send({ type: 'finish', date: DAY })
     expect(camera.now.step).toBe('gaps')
     const [gap, ...others] = traceGaps(camera.now)
     expect(others).toEqual([])

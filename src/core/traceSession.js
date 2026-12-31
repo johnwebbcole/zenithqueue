@@ -126,10 +126,15 @@ import { SPOT_MS, addLevel, beginTripod, followTurn, roomIn } from './tripod.js'
  *   | { type: 'choose', id: string }} TraceEvent
  */
 
-// What a real phone may prove wrong about a sweep is here, together. None of it has been tried on one.
+// What a real phone may prove wrong about a sweep is here, together. None of it has been tried on one,
+// except where it says so.
 
-/** How much older a picture is than the sensor reading taken as it is read, in milliseconds. */
-export const FRAME_LAG_MS = 0
+/**
+ * How much older a picture is than the sensor reading taken as it is read, in milliseconds. It comes
+ * from one iPhone: in three traces, neighboring pictures agreed best at 25 to 45. Another phone may
+ * differ, so check it against a recording from one.
+ */
+export const FRAME_LAG_MS = 35
 /**
  * The fastest turn or tilt that a frame is used at, in degrees a second. In three real traces, heights
  * found at 10 to 15 were 0.4° out at the median, and those from slower 0.2 to 0.4°.
