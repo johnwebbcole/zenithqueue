@@ -8,19 +8,19 @@
   "clear-nights.gif": {
     "spec": "e2e/docs/clear-nights.docs.js",
     "specHash": "48414cc2ad4a9147b60090598adc7c414af771c0a1cb8f574e494a23ca8d374d",
-    "bytes": 1536336,
+    "bytes": 1498560,
     "seconds": 14.5
   },
   "cloud-forecast.gif": {
     "spec": "e2e/docs/cloud-forecast.docs.js",
     "specHash": "c473f5715451411920862bf97e80ad89e10dfa1c4416a050199497114ec17306",
-    "bytes": 1548953,
-    "seconds": 11.08
+    "bytes": 1327926,
+    "seconds": 12.33
   },
   "copy-plan.gif": {
     "spec": "e2e/docs/copy-plan.docs.js",
     "specHash": "b30b34f02d50b50a3cf26e6e858fd7c646e8f2cb43f486f513fd6ba20ecbe90f",
-    "bytes": 1315083,
+    "bytes": 1318674,
     "seconds": 15.66
   },
   "edit-mask.gif": {
@@ -50,7 +50,7 @@
   "hit-the-trees.gif": {
     "spec": "e2e/docs/next-up.docs.js",
     "specHash": "41417143f9f8181f2644b4480727c6600d3b36aad47614a6e1ec18af0234a053",
-    "bytes": 1179814,
+    "bytes": 1205320,
     "seconds": 11.66
   },
   "hours.gif": {
@@ -74,13 +74,13 @@
   "next-up.gif": {
     "spec": "e2e/docs/next-up.docs.js",
     "specHash": "41417143f9f8181f2644b4480727c6600d3b36aad47614a6e1ec18af0234a053",
-    "bytes": 1334207,
+    "bytes": 1361426,
     "seconds": 13.25
   },
   "replan.gif": {
     "spec": "e2e/docs/next-up.docs.js",
     "specHash": "41417143f9f8181f2644b4480727c6600d3b36aad47614a6e1ec18af0234a053",
-    "bytes": 1418779,
+    "bytes": 1325845,
     "seconds": 11.66
   },
   "save-mask.gif": {
@@ -98,7 +98,7 @@
   "shoot-this.gif": {
     "spec": "e2e/docs/shoot-this.docs.js",
     "specHash": "698799e219a099ecd7a885a1fb1b24134ef365292e127a3a1f5e02afe6bf0e59",
-    "bytes": 1427865,
+    "bytes": 1280945,
     "seconds": 12.33
   },
   "switch-masks.gif": {
@@ -109,20 +109,20 @@
   },
   "target-detail.gif": {
     "spec": "e2e/docs/targets.docs.js",
-    "specHash": "3ffae40e898ceed58e35fef1c67529861ad2a7cfe3bb6ff03e033a8f89554ee7",
-    "bytes": 1522630,
+    "specHash": "c3e17f865452607208b093c3e914de31959d65890864439de0b4811393b27f5e",
+    "bytes": 1052162,
     "seconds": 15
   },
   "targets.gif": {
     "spec": "e2e/docs/targets.docs.js",
-    "specHash": "3ffae40e898ceed58e35fef1c67529861ad2a7cfe3bb6ff03e033a8f89554ee7",
-    "bytes": 1381856,
-    "seconds": 16.83
+    "specHash": "c3e17f865452607208b093c3e914de31959d65890864439de0b4811393b27f5e",
+    "bytes": 1441495,
+    "seconds": 16.75
   },
   "tonight.gif": {
     "spec": "e2e/docs/tonight.docs.js",
     "specHash": "ff6fec1943dfef1faff8844cc433c4d261c46d65127451277c328d7e059c1643",
-    "bytes": 1396488,
+    "bytes": 1357940,
     "seconds": 14.66
   },
   "trace-tripod.gif": {

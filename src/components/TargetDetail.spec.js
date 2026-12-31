@@ -225,3 +225,25 @@ test('with no night ticked, or none with anything, says so', () => {
   expect(blocked).toContain('See its best months')
   expect(blocked).not.toContain('Copy shot list')
 })
+
+// City-center coordinates, as published. The Tadpoles Nebula's heights come from a separate calculation.
+const chicago = { name: 'Chicago', lat: 41.8781, lon: -87.6298, elevM: 180, tz: 'America/Chicago' }
+const tadpoles = (/** @type {import('../core/horizon.js').HorizonPoint[]} */ trees) =>
+  render(TargetDetail, {
+    props: { id: 'ic410', site: chicago, trees, rig, filters: FILTERS, date: '2027-01-08' },
+  }).body.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ')
+
+test('each clear stretch says where it starts and ends', () => {
+  expect(tadpoles([])).toContain('From east, 46° up, to west, 30° up')
+  // A tall tree due south splits the night in two.
+  const tree = [
+    { az: 164, alt: 0 },
+    { az: 165, alt: 89 },
+    { az: 195, alt: 89 },
+    { az: 196, alt: 0 },
+  ]
+  const spans = tadpoles(tree).match(/From \w+, \d+° up, to \w+, \d+° up/g) ?? []
+  expect(spans).toHaveLength(2)
+  expect(spans[0]).toMatch(/^From east, 46° up, to south/)
+  expect(spans[1]).toMatch(/, to west, 30° up$/)
+})

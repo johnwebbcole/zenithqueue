@@ -1,5 +1,5 @@
 <script>
-  import { altitudeCurve } from '../core/altitudeChart.js'
+  import { altitudeCurve, turnDirections } from '../core/altitudeChart.js'
   import { monthsFor } from '../core/months.js'
   import { meridianCrossing, nightOf } from '../core/sky.js'
   import { MARGIN_DEG, MIN_WINDOW_MINUTES, clockTime, eveningName, nightName, targetNight } from '../core/tonight.js'
@@ -174,7 +174,7 @@
     {#if !view.windows.length}
       {#if view.filter && !view.moonMinutes}<p>It is never clear on that night.</p>{/if}
     {:else}
-      <WindowList windows={view.windows} tz={site.tz} />
+      <WindowList windows={view.windows} tz={site.tz} directions={(window) => turnDirections(target, site, window)} />
       {#if view.windows.every((w) => w.minutes < MIN_WINDOW_MINUTES)}
         <p>No stretch reaches {MIN_WINDOW_MINUTES} minutes, so Targets leaves it out.</p>
       {/if}

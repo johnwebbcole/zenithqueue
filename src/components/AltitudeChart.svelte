@@ -1,5 +1,5 @@
 <script>
-  import { altitudeLayout, hourAxis } from '../core/altitudeChart.js'
+  import { altitudeLayout, directionMarks, hourAxis } from '../core/altitudeChart.js'
   import { targetMarks } from '../core/chartKey.js'
   import { clockTime } from '../core/tonight.js'
   import ChartKey from './ChartKey.svelte'
@@ -24,8 +24,10 @@
   const layout = $derived(altitudeLayout(width))
   const viewWidth = $derived(layout.viewWidth)
   const { left, right } = $derived(layout)
+  /** The height of the row of compass letters along the top. */
+  const COMPASS = 16
   // Room above 90° for the start and end times, out of the curve's way.
-  const top = $derived(windows.length ? 62 : 8)
+  const top = $derived(COMPASS + (windows.length ? 62 : 8))
   const bottom = $derived(top + 220)
   /** A clear stretch narrower than this has its times outside it. */
   const narrow = 30
@@ -59,6 +61,7 @@
   )
 
   const axis = $derived(hourAxis(night, tz, layout.plotWidth))
+  const compass = $derived(directionMarks(curve, night, layout.plotWidth))
   const anchors = /** @type {const} */ ({ dark: 'start', hour: 'middle', dawn: 'end' })
 </script>
 
@@ -71,7 +74,17 @@
     <clipPath id="{uid}-plot"><rect x={left} y={top} width={layout.plotWidth} height={bottom - top} /></clipPath>
 
     {#each stretches as { start, end } (+start)}
-      <rect x={x(start)} y="0" width={Math.max(2, x(end) - x(start))} height={bottom} class="mark-clear-band" />
+      <rect
+        x={x(start)}
+        y={COMPASS}
+        width={Math.max(2, x(end) - x(start))}
+        height={bottom - COMPASS}
+        class="mark-clear-band"
+      />
+    {/each}
+
+    {#each compass.filter(({ fits }) => fits) as { letters, start, at } (+start)}
+      <text x={left + at * layout.plotWidth} y="11" text-anchor="middle" class="compass">{letters}</text>
     {/each}
 
     {#each [0, 30, 60, 90] as alt (alt)}
@@ -94,12 +107,14 @@
     </g>
 
     {#each stretches as { start, end, startLabel, endLabel } (+start)}
-      <line x1={x(start)} x2={x(start)} y1="0" y2={bottom} class="edge" />
-      <line x1={x(end)} x2={x(end)} y1="0" y2={bottom} class="edge" />
-      <text transform="translate({startLabel} 4) rotate(-90)" text-anchor="end" class="time">
+      <line x1={x(start)} x2={x(start)} y1={COMPASS} y2={bottom} class="edge" />
+      <line x1={x(end)} x2={x(end)} y1={COMPASS} y2={bottom} class="edge" />
+      <text transform="translate({startLabel} {COMPASS + 4}) rotate(-90)" text-anchor="end" class="time">
         {clockTime(start, tz)}
       </text>
-      <text transform="translate({endLabel} 4) rotate(-90)" text-anchor="end" class="time">{clockTime(end, tz)}</text>
+      <text transform="translate({endLabel} {COMPASS + 4}) rotate(-90)" text-anchor="end" class="time">
+        {clockTime(end, tz)}
+      </text>
     {/each}
   </svg>
 </div>
@@ -121,7 +136,11 @@
     fill: var(--text);
   }
   /* The size of Tonight's time axes, which the labels' room is worked out for. */
-  svg .axis {
+  svg .axis,
+  svg .compass {
     font-size: 11px;
+  }
+  svg .compass {
+    fill: var(--text);
   }
 </style>
