@@ -1,5 +1,5 @@
 <script>
-  import { altitudeLayout, clockTicks } from '../core/altitudeChart.js'
+  import { altitudeLayout, hourAxis } from '../core/altitudeChart.js'
   import { targetMarks } from '../core/chartKey.js'
   import { clockTime } from '../core/tonight.js'
   import ChartKey from './ChartKey.svelte'
@@ -58,8 +58,8 @@
     }),
   )
 
-  const ticks = $derived(clockTicks(night, tz, width < 600 ? 2 : 1))
-  const hour = (/** @type {Date} */ time) => clockTime(time, tz).replace(':00', '')
+  const axis = $derived(hourAxis(night, tz, layout.plotWidth))
+  const anchors = /** @type {const} */ ({ dark: 'start', hour: 'middle', dawn: 'end' })
 </script>
 
 <div bind:clientWidth={width}>
@@ -78,9 +78,9 @@
       <line x1={left} x2={viewWidth - right} y1={y(alt)} y2={y(alt)} class="grid" />
       <text x={left - 6} y={y(alt) + 4} text-anchor="end">{alt}°</text>
     {/each}
-    {#each ticks as tick (+tick)}
-      <line x1={x(tick)} x2={x(tick)} y1={bottom} y2={bottom + 4} class="grid" />
-      <text x={x(tick)} y={bottom + 17} text-anchor="middle">{hour(tick)}</text>
+    {#each axis as { time, kind, label, fits } (+time)}
+      <line x1={x(time)} x2={x(time)} y1={bottom} y2={bottom + 4} class="grid" />
+      {#if fits}<text x={x(time)} y={bottom + 17} text-anchor={anchors[kind]} class="axis">{label}</text>{/if}
     {/each}
 
     <g clip-path="url(#{uid}-plot)">
@@ -119,5 +119,9 @@
   }
   svg .time {
     fill: var(--text);
+  }
+  /* The size of Tonight's time axes, which the labels' room is worked out for. */
+  svg .axis {
+    font-size: 11px;
   }
 </style>

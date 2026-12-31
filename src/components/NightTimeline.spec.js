@@ -93,3 +93,55 @@ test('the lowest altitude and the moon are named on the chart, in text outside t
   expect(labels(chart().body)).toEqual(['40° lowest', 'Moon'])
   expect(labels(chart({ moonAlt: -20 }).body)).toEqual(['40° lowest'])
 })
+
+/** Two targets on the chosen scope, with or without their charts. */
+const two = (/** @type {boolean} */ detailed) => {
+  const candidate = (/** @type {string} */ id) => ({
+    target: { id, names: [id], ra: 83.63, dec: 22.01 },
+    windows: [],
+    mosaic: false,
+  })
+  const block = (/** @type {string} */ id, /** @type {string} */ start, /** @type {string} */ end) => ({
+    targetId: id,
+    filter: 'l-pro',
+    start: at(start),
+    end: at(end),
+    endsBecause: 'trees',
+  })
+  const plan = /** @type {import('../core/tonightPlan.js').RigPlan} */ (
+    /** @type {unknown} */ ({
+      rig: RIGS[0],
+      blocks: [block('a', '00:00', '02:00'), block('b', '02:00', '05:00')],
+      candidates: [candidate('a'), candidate('b')],
+    })
+  )
+  const moon = { curve: [], stretches: [], lit: 0 }
+  const detail = detailed ? { site, trees: [], moon } : undefined
+  const { body } = render(NightTimeline, { props: { plan, filters: FILTERS, night, tz: 'America/Chicago', detail } })
+  // The key above is a list of its own.
+  return body.slice(body.indexOf('<ol')).split('</li>')
+}
+const count = (/** @type {string} */ body, /** @type {string} */ text) => body.split(text).length - 1
+
+test('each target’s chart has its own axis, with dark and dawn at its ends', () => {
+  const [first = '', second = '', after = ''] = two(true)
+  for (const row of [first, second]) {
+    expect(count(row, 'Dark 12:00 AM')).toBe(1)
+    expect(count(row, 'Dawn 5:00 AM')).toBe(1)
+    expect(row).toContain('class="hour-lines')
+    // Under the bar, and left to the words beside it for a screen reader.
+    expect(row.indexOf('class="night-bar')).toBeLessThan(row.indexOf('class="hour-axis'))
+    expect(row).toMatch(/class="hour-axis[^>]*aria-hidden="true"/)
+  }
+  expect(after).not.toContain('hour-axis')
+})
+
+test('bars alone have lines each and one axis under the list', () => {
+  const [first = '', second = '', after = ''] = two(false)
+  for (const row of [first, second]) {
+    expect(row).toContain('class="hour-lines')
+    expect(row).not.toContain('hour-axis')
+  }
+  expect(count(after, 'Dark 12:00 AM')).toBe(1)
+  expect(count(after, 'Dawn 5:00 AM')).toBe(1)
+})

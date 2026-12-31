@@ -19,7 +19,9 @@ Your choice and the seeing are kept in this browser for that date only, so anoth
 
 ## Read a plan
 
-Each target in a plan has a bar running from full dark on the left to dawn on the right, on your site's clock.
+Each target in a plan has a bar running from full dark on the left to dawn on the right, on your site's clock. The times under it give **Dark** and **Dawn** at the two ends and the hours between, with faint lines up through the bar and the chart. While you compare scopes, they are given once under each scope's list. On a phone the hours are two apart, and one with no room beside its neighbor keeps its line without the time.
+
+For example, for downtown Chicago on January 8, 2027, the axis runs from **Dark 6:16 PM** to **Dawn 5:38 AM**.
 
 - **Pale** is when the target is clear to shoot: above your trees and 30°, with the moon not spoiling it.
 - **Solid** is when the plan shoots it. The first 10 minutes of each turn go to slewing, centering and focusing.

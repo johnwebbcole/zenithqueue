@@ -165,7 +165,7 @@ For example, for downtown Chicago on January 25, 2027, the moon rises at 9:12 PM
 
 ![On a phone, tapping the Jellyfish Nebula opens its page, with the scope and date above a chart of its altitude from dark to dawn. It is clear until the curve comes down to the trees at 3:25 AM.](media/target-detail.gif)
 
-Tap a target in the list. Its page draws the night from full dark on the left to dawn on the right, with height in degrees above the horizon. The page has the same **Scope** and **Evening of** controls as the list, so you can compare scopes and nights without leaving it. The link at the top names the screen you came from, such as **Back to Targets** or **Back to Tonight**, and returns there with the same scope and date.
+Tap a target in the list. Its page draws the night from full dark on the left to dawn on the right, with height in degrees above the horizon. Along the bottom are the times of **Dark** and **Dawn** and the hours between, on your site's clock. The page has the same **Scope** and **Evening of** controls as the list, so you can compare scopes and nights without leaving it. The link at the top names the screen you came from, such as **Back to Targets** or **Back to Tonight**, and returns there with the same scope and date.
 
 | On the chart | What it is |
 | --- | --- |
