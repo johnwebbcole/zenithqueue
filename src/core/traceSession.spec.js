@@ -537,13 +537,31 @@ describe('sweeping', () => {
       /** @type {{ t: number, words: string }[]} */
       const said = []
       for (let i = 0; i < 40; i++) {
-        camera.look = i % 2 ? clear : () => ({ rows: new Array(WIDTH).fill(null), sure: 0, why: null })
+        camera.look = i % 14 < 7 ? clear : () => ({ rows: new Array(WIDTH).fill(null), sure: 0, why: null })
         camera.move(0, 15, 200)
         const words = describeSweep(camera.now)
         if (words !== said.at(-1)?.words) said.push({ t: camera.t, words })
       }
       expect(said.length).toBeGreaterThan(2)
       said.slice(1).forEach(({ t }, i) => expect(t - (said[i]?.t ?? 0)).toBeGreaterThanOrEqual(1000))
+    })
+    // On a real phone one jolt was enough, and it was said 13 times in 3 minutes (#214).
+    test('one frame in three too fast is not worth a word', () => {
+      const camera = sweeping()
+      for (let i = 0; i < 12; i++) {
+        camera.move(camera.heading + 1, 26, 400).move(camera.heading + 5, 26, 200)
+        expect(describeSweep(camera.now)).not.toMatch(/Slow down/)
+      }
+    })
+    test('too fast for over a second is, until it has been slow for half a second', () => {
+      const camera = sweeping().turn(10, 25)
+      expect(describeSweep(camera.now)).not.toMatch(/Slow down/)
+      expect(describeSweep(camera.turn(60, 25).now)).toBe('Slow down.')
+      expect(describeSweep(camera.turn(70).now)).not.toMatch(/Slow down/)
+    })
+    test('a turn at 13° a second is kept', () => {
+      const camera = sweeping().turn(100, 13)
+      expect(degrees(camera.now)).toEqual(expect.arrayContaining(Array.from({ length: 96 }, (_, i) => i + 2)))
     })
     test('frames count for nothing while the phone lies flat, where the lens is covered', () => {
       const camera = new Camera()

@@ -108,6 +108,7 @@ import { SPOT_MS, addLevel, beginTripod, followTurn, roomIn } from './tripod.js'
  * @property {Trouble} trouble
  * @property {Trouble} told  the trouble to speak of, which stays long enough to read
  * @property {number} toldAt  when it last changed
+ * @property {number} troubleAt  when `trouble` became what it is, by the frames' clock
  * @property {Look | null} look
  * @property {string | null} target  the id of what north is being checked on
  * @property {Proposal | null} proposal
@@ -129,8 +130,11 @@ import { SPOT_MS, addLevel, beginTripod, followTurn, roomIn } from './tripod.js'
 
 /** How much older a picture is than the sensor reading taken as it is read, in milliseconds. */
 export const FRAME_LAG_MS = 0
-/** The fastest turn or tilt that a frame is used at, in degrees a second. */
-export const MAX_SWEEP_RATE = 10
+/**
+ * The fastest turn or tilt that a frame is used at, in degrees a second. In three real traces, heights
+ * found at 10 to 15 were 0.4° out at the median, and those from slower 0.2 to 0.4°.
+ */
+export const MAX_SWEEP_RATE = 15
 /** How long a stretch of readings that speed is measured over, in milliseconds. */
 const RATE_MS = 300
 /** The least of one that says anything. */
@@ -174,8 +178,13 @@ const FIT_MS = 2000
  */
 const FIT_RISE = 0.2
 const FIT_AGREE = 0.03
-/** How long what is wrong stays on show, in milliseconds, or it changes faster than it can be read. */
+/**
+ * What is wrong is said once it has lasted this long, in milliseconds. A jolt of the hand costs a frame
+ * or two, which the next make up for. It stays on show at least as long, to be read, and goes once it
+ * has been over for a while.
+ */
 const TOLD_MS = 1000
+const OVER_MS = 500
 /** This many dark frames in a row are the dark, not a finger over the lens. */
 const MAX_DARKS = 3
 /** Columns either side of the middle one that measuring looks at. */
@@ -241,6 +250,7 @@ export const beginTrace = (site, date) => ({
   trouble: '',
   told: '',
   toldAt: -Infinity,
+  troubleAt: -Infinity,
   look: null,
   target: null,
   proposal: null,
@@ -619,6 +629,7 @@ const FRESH = {
   trouble: /** @type {const} */ (''),
   told: /** @type {const} */ (''),
   toldAt: -Infinity,
+  troubleAt: -Infinity,
 }
 
 /**
@@ -733,8 +744,12 @@ function measured(session, { t, width, height, angle }) {
 function framed(was, frame) {
   if (!wantsFrames(was)) return was
   const session = used(was, frame)
-  if (session.trouble === session.told || session.step !== was.step || frame.t - session.toldAt < TOLD_MS) return session
-  return { ...session, told: session.trouble, toldAt: frame.t }
+  if (session.step !== was.step) return session
+  const { trouble, told } = session
+  const troubleAt = trouble === was.trouble ? session.troubleAt : frame.t
+  const lasted = frame.t - troubleAt >= (trouble ? TOLD_MS : OVER_MS)
+  if (trouble === told || !lasted || frame.t - session.toldAt < TOLD_MS) return { ...session, troubleAt }
+  return { ...session, troubleAt, told: trouble, toldAt: frame.t }
 }
 
 /**
