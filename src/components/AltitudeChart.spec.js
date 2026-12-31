@@ -25,3 +25,18 @@ test('the key names the five marks, each with a sample drawn like the chart’s'
     expect(key).toContain(style)
   }
 })
+
+test('the axis labels dark and dawn at its ends', () => {
+  const props = {
+    curve: [],
+    windows: [],
+    night: { start: at('00:00'), end: at('05:00') },
+    tz: 'America/Chicago',
+    limits: { minAltDeg: 40, marginDeg: 2 },
+    name: 'Crab Nebula',
+  }
+  const { body } = render(AltitudeChart, { props })
+  expect(body).toMatch(/text-anchor="start"[^>]*>Dark 12:00 AM</)
+  expect(body).toMatch(/text-anchor="end"[^>]*>Dawn 5:00 AM</)
+  expect(body).toMatch(/text-anchor="middle"[^>]*>2 AM</)
+})

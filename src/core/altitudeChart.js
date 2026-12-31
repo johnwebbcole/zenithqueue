@@ -1,9 +1,15 @@
 import { treeAltitude } from './horizon.js'
 import { STEP_MINUTES, limitAlt } from './sky.js'
+import { clockTime } from './tonight.js'
 
-/** Room beside the plot for the degree marks on the left and the last time on the right. */
+/** Room beside the plot for the degree marks on the left and, on the right, a time written after a window. */
 const LEFT = 32
 const RIGHT = 14
+
+/** A character's width in the 11 px text of a time axis, on the generous side for digits and capitals. */
+const CHAR = 6.5
+/** The least room between two labels on an axis, in pixels. */
+const GAP = 4
 
 /**
  * @typedef {object} CurvePoint
@@ -57,4 +63,52 @@ export function clockTicks({ start, end }, timeZone, everyHours) {
     if (part.minute === 0 && (part.hour ?? 0) % everyHours === 0) ticks.push(new Date(t))
   }
   return ticks
+}
+
+/**
+ * @typedef {object} AxisMark
+ * @property {Date} time
+ * @property {number} at  the share of the way from dark to dawn
+ * @property {'dark' | 'hour' | 'dawn'} kind
+ * @property {string} label
+ * @property {boolean} fits  whether there is room to write the label; an hour without keeps its line
+ */
+
+/**
+ * The marks on a chart's time axis: dark and dawn at its ends, and the hours between on the site's
+ * clock, every one where there is room and otherwise every two. The ends are always labeled. An
+ * hour whose label would touch another isn't.
+ * @param {import('./sky.js').Night} night
+ * @param {string} timeZone
+ * @param {number} width  of the plot, in CSS pixels
+ * @returns {AxisMark[]}
+ */
+export function hourAxis(night, timeZone, width) {
+  const { start, end } = night
+  const share = (/** @type {Date} */ time) => (+time - +start) / (+end - +start)
+  const wide = (/** @type {string} */ label) => label.length * CHAR
+  const dark = `Dark ${clockTime(start, timeZone)}`
+  const dawn = `Dawn ${clockTime(end, timeZone)}`
+
+  /** How far along the axis the last label written reaches, and where dawn's begins. */
+  let taken = wide(dark)
+  const last = width - wide(dawn)
+
+  const hours = clockTicks(night, timeZone, width < 600 ? 2 : 1)
+    .filter((time) => time > start && time < end)
+    .map((time) => {
+      const label = clockTime(time, timeZone).replace(':00', '')
+      const at = share(time)
+      const left = at * width - wide(label) / 2
+      const right = left + wide(label)
+      const fits = left >= taken + GAP && right <= last - GAP
+      if (fits) taken = right
+      return { time, at, kind: /** @type {const} */ ('hour'), label, fits }
+    })
+
+  return [
+    { time: start, at: 0, kind: 'dark', label: dark, fits: true },
+    ...hours,
+    { time: end, at: 1, kind: 'dawn', label: dawn, fits: true },
+  ]
 }

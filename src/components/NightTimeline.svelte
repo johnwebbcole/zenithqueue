@@ -1,5 +1,5 @@
 <script>
-  import { altitudeCurve, clockTicks } from '../core/altitudeChart.js'
+  import { altitudeCurve, hourAxis } from '../core/altitudeChart.js'
   import { timelineMarks } from '../core/chartKey.js'
   import { placeLabels } from '../core/chartLabels.js'
   import { flipsMidBlock } from '../core/planner.js'
@@ -7,6 +7,8 @@
   import { MARGIN_DEG, clockTime } from '../core/tonight.js'
   import { planRows } from '../core/tonightPlan.js'
   import ChartKey from './ChartKey.svelte'
+  import HourAxis from './HourAxis.svelte'
+  import HourLines from './HourLines.svelte'
   import WindowBar from './WindowBar.svelte'
 
   /**
@@ -85,7 +87,7 @@
     }),
   )
 
-  const ticks = $derived(clockTicks(night, tz, 2).filter((tick) => percent(tick) > 4 && percent(tick) < 96))
+  const axis = $derived(hourAxis(night, tz, width))
 
   /** @type {Record<import('../core/planner.js').Block['endsBecause'], string>} */
   const reasons = { trees: 'trees', low: 'too low', dawn: 'dawn', moon: 'moon', 'better target': 'next target' }
@@ -108,7 +110,7 @@
   <ChartKey {marks} />
 {/if}
 
-<ol>
+<ol bind:clientWidth={width}>
   {#each rows as row, index (row.target.id)}
     <li>
       {#if detail}
@@ -117,33 +119,37 @@
         <h3>{row.target.names[0]}</h3>
       {/if}
       {#if row.mosaic}<p class="muted">Mosaic: larger than one frame</p>{/if}
-      {#if detail && row.chart}
-        <div class="chart" bind:clientWidth={width}>
-          <svg
-            viewBox="0 0 100 {height}"
-            preserveAspectRatio="none"
-            style="height: {height}px"
-            role="img"
-            aria-label="Altitude of {row.target.names[0]} and the moon, against the trees"
-          >
-            <polygon points={row.chart.trees} class="trees" />
-            <line x1="0" x2="100" y1={y(plan.rig.minAltDeg)} y2={y(plan.rig.minAltDeg)} class="mark-floor" />
-            <polyline points={line(detail.moon.curve)} class="mark-moon" />
-            <polyline points={row.chart.curve} class="mark-target" />
-            {#each row.chart.planned as points, i (i)}
-              <polyline {points} class="mark-thick" />
-            {/each}
-          </svg>
-          {#each labels[index] ?? [] as label (label.name)}
-            <span
-              class="chart-label {label.name}"
-              aria-hidden="true"
-              style="left: {label.left}px; top: {label.top}px; width: {label.width}px">{label.text}</span
+      <div class="timed">
+        {#if detail && row.chart}
+          <div class="chart">
+            <svg
+              viewBox="0 0 100 {height}"
+              preserveAspectRatio="none"
+              style="height: {height}px"
+              role="img"
+              aria-label="Altitude of {row.target.names[0]} and the moon, against the trees"
             >
-          {/each}
-        </div>
-      {/if}
-      <WindowBar windows={row.windows} {night} planned={row.blocks} />
+              <polygon points={row.chart.trees} class="trees" />
+              <line x1="0" x2="100" y1={y(plan.rig.minAltDeg)} y2={y(plan.rig.minAltDeg)} class="mark-floor" />
+              <polyline points={line(detail.moon.curve)} class="mark-moon" />
+              <polyline points={row.chart.curve} class="mark-target" />
+              {#each row.chart.planned as points, i (i)}
+                <polyline {points} class="mark-thick" />
+              {/each}
+            </svg>
+            {#each labels[index] ?? [] as label (label.name)}
+              <span
+                class="chart-label {label.name}"
+                aria-hidden="true"
+                style="left: {label.left}px; top: {label.top}px; width: {label.width}px">{label.text}</span
+              >
+            {/each}
+          </div>
+        {/if}
+        <WindowBar windows={row.windows} {night} planned={row.blocks} />
+        <HourLines marks={axis} />
+      </div>
+      {#if row.chart}<HourAxis marks={axis} />{/if}
       {#each row.blocks as block (+block.start)}
         <p>
           {clock(block.start)} to {clock(block.end)}
@@ -160,11 +166,9 @@
     </li>
   {/each}
 </ol>
-<div class="hours muted" aria-hidden="true">
-  {#each ticks as tick (+tick)}
-    <span style="left: {percent(tick)}%">{clock(tick).replace(':00', '')}</span>
-  {/each}
-</div>
+{#if !detail}
+  <HourAxis marks={axis} />
+{/if}
 
 <style>
   ol {
@@ -187,12 +191,17 @@
   p {
     margin: 4px 0 0;
   }
+  .timed {
+    position: relative;
+  }
   .chart {
     position: relative;
     margin-bottom: 4px;
   }
   .chart-label {
     position: absolute;
+    /* Over the hour lines. */
+    z-index: 1;
     font-size: 11px;
     line-height: 14px;
     text-align: center;
@@ -214,16 +223,5 @@
   line {
     fill: none;
     vector-effect: non-scaling-stroke;
-  }
-  .hours {
-    position: relative;
-    height: 1.5em;
-    margin-bottom: 8px;
-    font-size: 0.75rem;
-  }
-  .hours span {
-    position: absolute;
-    transform: translateX(-50%);
-    white-space: nowrap;
   }
 </style>

@@ -110,7 +110,7 @@
   "target-detail.gif": {
     "spec": "e2e/docs/targets.docs.js",
     "specHash": "3ffae40e898ceed58e35fef1c67529861ad2a7cfe3bb6ff03e033a8f89554ee7",
-    "bytes": 1538600,
+    "bytes": 1522630,
     "seconds": 15
   },
   "targets.gif": {
@@ -122,7 +122,7 @@
   "tonight.gif": {
     "spec": "e2e/docs/tonight.docs.js",
     "specHash": "ff6fec1943dfef1faff8844cc433c4d261c46d65127451277c328d7e059c1643",
-    "bytes": 1324389,
+    "bytes": 1396488,
     "seconds": 14.66
   },
   "trace-tripod.gif": {
