@@ -10,7 +10,7 @@
  * - Lens distortion. Phones correct most of it. What is left has not been measured.
  * - Timing. A frame and a sensor reading aren't taken at the same instant. At 10° a second, a gap of
  *   100 ms is 1° of direction. The gap on real phones isn't known.
- * - Thin branches. Where the line runs through them is a choice, `SOLID_SHARE` in skyline.js.
+ * - Thin branches. Where the line runs through them is a choice, `SOLID_SHARE` and `CROWN` in skyline.js.
  */
 import { simplify } from './horizon.js'
 import { MERGE_DEG, clampAlt, closeSweep, directionOf, turnBetween, wrap360 } from './trace.js'

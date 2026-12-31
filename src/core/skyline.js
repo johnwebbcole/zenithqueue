@@ -15,8 +15,11 @@
  * Brightness is compared in stops (log2 of the pixel value), where a change of exposure or of white
  * balance adds nearly the same to every pixel, so it hardly moves anything.
  *
+ * Then, on its own, it looks for bare trees: a net of twigs with sky between them, which none of that
+ * takes for solid. Where one stands over the line, the line goes along the top of it.
+ *
  * What it can't do: a wall or roof that matches the sky behind it leaves no edge in the picture, so
- * the line falls to whatever is below it. Bare trees come out too low (#204).
+ * the line falls to whatever is below it.
  */
 
 /** @typedef {{ data: ArrayLike<number>, width: number, height: number }} Frame  RGBA, from the top left, upright */
@@ -119,6 +122,27 @@ const FADE = 10
 const NEARLY = 2.5
 /** A bright edge running on for this many columns may be a snowy hill instead of a cloud. */
 const LONG_EDGE = 40
+
+/**
+ * A pixel this much darker, in stops, than something on both sides of it may be a twig: left and right,
+ * or above and below, within so many pixels. An edge or a shaded cloud is brighter on one side only.
+ */
+const TWIG = { drop: 0.1, reach: 4 }
+/** Unless noise could do it: the brightest of so many is 2 or 3 deviations up, and it may be 2 down. */
+const TWIG_NOISE = 5
+/** Noise is measured in squares this wide, in pixels, and the smoothest fifth of them show it alone. */
+const NOISE_TILE = 10
+/**
+ * A bare tree is where at least this share of the pixels are twigs, over so many rows and so many
+ * columns either side: about 6° by 3° in a frame 160 high. The share is a choice, not a measurement.
+ * The same must hold for the lower half alone: a solid edge, a wire or a speck of glare is ringed by
+ * such pixels too, but only for as many rows as they reach.
+ */
+const CROWN = { share: 0.3, rows: 16, side: 4 }
+/** Its top is the first few rows of that with the same share, closer to the column itself. */
+const CROWN_TOP = { rows: 3, side: 2 }
+/** A line within this many rows under its top is the same edge, and better placed. */
+const CROWN_NEAR = 6
 
 /** A pixel with every channel at least this is blown out. */
 const BLOWN = 250
@@ -873,6 +897,69 @@ function sharpen(picture, ground, x, row) {
 }
 
 /**
+ * How noisy the picture is, from its smoothest parts.
+ * @param {Picture} picture
+ * @returns {number} the standard deviation of the light in a pixel, which is much the same in light
+ *   and in shade, where stops are not
+ */
+function lightNoise({ width, height, score }) {
+  /** @type {number[]} */
+  const tiles = []
+  const light = score.map((value) => 2 ** value)
+  for (let top = 0; top + NOISE_TILE <= height; top += NOISE_TILE) {
+    for (let left = 0; left + NOISE_TILE <= width; left += NOISE_TILE) {
+      let [sum, count] = [0, 0]
+      for (let y = top; y < top + NOISE_TILE; y++) {
+        for (let x = left + 1; x < left + NOISE_TILE - 1; x++, count++) {
+          const i = y * width + x
+          sum += ((light[i] ?? 0) - ((light[i - 1] ?? 0) + (light[i + 1] ?? 0)) / 2) ** 2
+        }
+      }
+      // A pixel less the mean of two others varies by half as much again as a pixel does.
+      tiles.push(sum / count / 1.5)
+    }
+  }
+  return Math.sqrt(tiles.sort((a, b) => a - b)[Math.floor(tiles.length / 5)] ?? 0)
+}
+
+/**
+ * The top of the bare tree in each column. Twigs are finer than the picture, so a crown never gets
+ * solid: it is a net of darker pixels among brighter ones, far down the picture.
+ * @param {Picture} picture
+ * @returns {(number | null)[]} null for a column without one
+ */
+function crownTops(picture) {
+  const { width, height, score } = picture
+  const { drop, reach } = TWIG
+  const count = width * height
+  /** How much darker each is than the lesser of the highest before it and the highest after it, along one axis. */
+  const dips = (/** @type {number} */ stride, /** @type {(i: number) => number} */ along, /** @type {number} */ length) =>
+    score.map((value, i) => {
+      const at = along(i)
+      let [before, after] = [value, value]
+      for (let d = 1; d <= reach; d++) {
+        if (at - d >= 0) before = Math.max(before, score[i - d * stride] ?? 0)
+        if (at + d < length) after = Math.max(after, score[i + d * stride] ?? 0)
+      }
+      return Math.min(before, after) - value
+    })
+  const across = dips(1, (i) => i % width, width)
+  const down = dips(width, (i) => Math.floor(i / width), height)
+  const noise = (TWIG_NOISE * lightNoise(picture)) / Math.LN2
+  const twigs = new Uint8Array(count)
+  for (let i = 0; i < count; i++) twigs[i] = Math.max(across[i] ?? 0, down[i] ?? 0) > Math.max(drop, noise / 2 ** (score[i] ?? 0)) ? 1 : 0
+  const sums = totals(twigs, width, height)
+  const dense = (/** @type {number} */ x, /** @type {number} */ side, /** @type {number} */ from, /** @type {number} */ to) =>
+    mean(picture, sums, x - side, from, x + side + 1, to) >= CROWN.share
+  return Array.from({ length: width }, (_, x) => {
+    for (let y = 0, end = CROWN.rows; end <= height; y++, end++) {
+      if (dense(x, CROWN_TOP.side, y, y + CROWN_TOP.rows) && dense(x, CROWN.side, y, end) && dense(x, CROWN.side, end - CROWN.rows / 2, end)) return y
+    }
+    return null
+  })
+}
+
+/**
  * Find where sky stops in an upright camera frame. Made for one about 160 pixels on its long side.
  * @param {Frame} frame
  * @returns {Skyline} `rows` has the row where sky stops for each column, counted from the top and
@@ -898,11 +985,12 @@ export function findSkyline(frame) {
 
   const { above, faded } = weighEdges(picture, passed)
 
+  const inSun = (/** @type {number} */ x) => sun.some(({ from, to }) => x >= from && x <= to)
   /** Columns with an edge that could be anything. */
   const doubtful = new Set()
   /** @type {(number | null)[]} */
   const rows = passed.map((row, x) => {
-    if (sun.some(({ from, to }) => x >= from && x <= to)) return null
+    if (inSun(x)) return null
     if (row === 0) return 0
     // Clear of the trees in the columns beside it.
     const clear = Math.min(...passed.slice(Math.max(0, x - 6), x + 7)) - 1
@@ -943,5 +1031,12 @@ export function findSkyline(frame) {
     const near = [x - 2, x - 1, x + 1, x + 2].map((i) => rows[i]).filter((r) => typeof r === 'number')
     return near.some((other) => Math.abs(other - row) <= LONELY_ROWS) ? row : null
   })
-  return { rows: settled, sure: settled.filter((row) => row !== null).length / width, why: null }
+  const crowns = crownTops(picture)
+  const topped = settled.map((row, x) => {
+    const crown = crowns[x] ?? null
+    // Under the obvious line it is something in the yard, whether or not that line could be told.
+    if (crown === null || inSun(x) || crown > (line.rows[x] ?? 0) + CROWN_NEAR) return row
+    return row === null || row > crown + CROWN_NEAR ? crown : row
+  })
+  return { rows: topped, sure: topped.filter((row) => row !== null).length / width, why: null }
 }

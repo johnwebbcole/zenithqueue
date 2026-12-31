@@ -180,7 +180,7 @@ To put a wrong stretch right, choose **Pause**, unlock the tilt and [mark along 
 
 ### If the line is wrong
 
-The app can draw a confident line in the wrong place, mostly along a wall or roof nearly the color of the sky. Thin branches, glare and broken cloud can mislead it too, or leave a gap. To put a stretch right:
+The app can draw a confident line in the wrong place, mostly along a wall or roof nearly the color of the sky. Glare and broken cloud can mislead it too, or leave a gap. Over a bare tree it runs along the top of the twigs, since they spoil a picture as well, and steps over a single branch or wire. To put a stretch right:
 
 1. Choose **Pause**. The app stops adding to the line.
 2. Put the crosshair on the true skyline at one end of the stretch and choose **Mark**, or tap the picture.

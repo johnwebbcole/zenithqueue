@@ -5,6 +5,7 @@ import { findSkyline } from './skyline.js'
 /** @typedef {import('./fixtures/madeUpFrames.js').Color} Color */
 /** @typedef {import('./fixtures/madeUpFrames.js').Paint} Paint */
 /** @typedef {import('./fixtures/madeUpFrames.js').Scene} Scene */
+/** @typedef {import('./fixtures/madeUpFrames.js').Thing} Thing */
 /** @typedef {(x: number) => number} Line  the row that sky stops at */
 
 const [WIDTH, HEIGHT] = [120, 160]
@@ -132,36 +133,50 @@ test('the sun over half the picture spoils it', () => {
   })
 })
 
-test.each(SEEDS)('bare branches: the line is where they cover half the window, not at the topmost twig (picture %i)', (seed) => {
+// Bare trees came out as short pieces along single limbs, or as the hedge behind them (#204).
+describe.each(SEEDS)('a bare tree (picture %i)', (seed) => {
+  const [middle, top, foot] = [60, 45, 125]
   const random = randomFrom(seed)
-  const [tip, trunk] = [50, 120]
-  const twigs = Array.from({ length: 90 }, () => ({ x: random() * WIDTH, lean: (random() - 0.5) * 0.4, top: tip + (trunk - tip) * Math.sqrt(random()) }))
-  const inside = (/** @type {number} */ x, /** @type {number} */ y) =>
-    y >= trunk || twigs.some((twig) => y > twig.top && Math.abs(x - twig.x - (trunk - y) * twig.lean) < 0.6)
-  const { rows, why } = findSkyline(drawFrame({ sky: gray, things: [{ inside, paint: flat([42, 37, 31]) }], noise: 3, seed }))
-  expect(why).toBeNull()
-  /** The share of pixels more than half covered in a window of 8 rows and 5 columns, as drawn. */
-  const cover = (/** @type {number} */ x, /** @type {number} */ y) => {
-    let [covered, all] = [0, 0]
-    for (let row = y - 4; row < y + 4; row++) {
-      for (let column = Math.max(0, x - 2); column <= Math.min(WIDTH - 1, x + 2); column++) {
-        const looks = [[0.25, 0.25], [0.75, 0.25], [0.25, 0.75], [0.75, 0.75]]
-        all++
-        if (looks.filter(([dx = 0, dy = 0]) => inside(column + dx, row + dy)).length > 2) covered++
-      }
-    }
-    return covered / all
+  /** The crown's outline: a half circle on a trunk. */
+  const crown = (/** @type {number} */ x) => (Math.abs(x - middle) < 40 ? foot - 35 - Math.sqrt(40 ** 2 - (x - middle) ** 2) * ((foot - 35 - top) / 40) : HEIGHT)
+  const twigs = Array.from({ length: 70 }, () => ({ x: middle + (random() - 0.5) * 84, lean: (random() - 0.5) * 0.7, wide: 0.3 + 0.4 * random() }))
+  const tree = {
+    inside: (/** @type {number} */ x, /** @type {number} */ y) =>
+      y > crown(x) && y < foot && twigs.some((twig) => Math.abs(x - twig.x - (foot - y) * twig.lean) < twig.wide),
+    paint: flat([92, 80, 70]),
   }
-  const told = rows.flatMap((row, x) => (row === null ? [] : [{ row, x }]))
-  expect(told.length).toBeGreaterThan(WIDTH / 4)
-  const topmost = Math.min(...twigs.map((twig) => twig.top))
-  for (const { row, x } of told) {
-    expect(row).toBeGreaterThan(topmost + 4)
-    // A few pixels either way, for the blending at a twig's edge.
-    const near = Array.from({ length: 9 }, (_, i) => cover(x, Math.round(row) - 4 + i))
-    expect(Math.min(...near), `column ${x}`).toBeLessThanOrEqual(0.65)
-    expect(Math.max(...near), `column ${x}`).toBeGreaterThanOrEqual(0.4)
-  }
+  const hedge = () => 125
+  /** Clear of the crown's steep sides. */
+  const inner = (/** @type {(number | null)[]} */ rows) => rows.slice(middle - 28, middle + 29).map((row, i) => ({ row, x: middle - 28 + i }))
+
+  test.each(/** @type {[string, Paint, Thing[]][]} */ ([
+    ['over a hedge, on blue', blue, [below(hedge, dark)]],
+    ['over nothing, on blue', blue, []],
+    ['over a hedge, under an overcast', gray, [below(hedge, dark)]],
+    ['over a pale roof, on blue', blue, [below(hedge, flat([196, 180, 168]))]],
+  ]))('%s: the line is near the top of its crown, never under it', (_name, sky, under) => {
+    const { rows, why } = findSkyline(drawFrame({ sky, things: [...under, tree], noise: 2, seed }))
+    expect(why).toBeNull()
+    const told = inner(rows).flatMap(({ row, x }) => (row === null ? [] : [row - crown(x)]))
+    expect(told.length).toBeGreaterThan(45)
+    told.sort((a, b) => a - b)
+    expect(told[0]).toBeGreaterThan(-6)
+    expect(told[told.length >> 1]).toBeLessThan(6)
+    expect(told.at(-1)).toBeLessThan(30)
+  })
+
+  test('one twig, one bird and a wire over a hedge are not a tree', () => {
+    const twig = { inside: (/** @type {number} */ x, /** @type {number} */ y) => y > 60 && Math.abs(x - 40 - (y - 60) * 0.2) < 0.6, paint: flat([60, 50, 45]) }
+    const bird = { inside: (/** @type {number} */ x, /** @type {number} */ y) => Math.hypot(x - 80, (y - 50) * 2) < 3, paint: flat([30, 30, 34]) }
+    const wire = { inside: (/** @type {number} */ x, /** @type {number} */ y) => Math.abs(y - 80 - 0.1 * x) < 0.5, paint: flat([25, 25, 28]) }
+    expectLine({ sky: blue, things: [twig, bird, wire, below(hedge, dark)], noise: 2, seed }, hedge, { sure: 0.8 })
+  })
+
+  test('texture under a wall that can’t be told from cloud is not taken for treetops', () => {
+    const wall = below(() => 60, flat([150, 175, 215]))
+    const { rows } = findSkyline(drawFrame({ sky: blue, things: [wall, { ...tree, inside: (x, y) => y > 90 && tree.inside(x, y) }], noise: 2, seed }))
+    for (const { row } of inner(rows)) if (row !== null) expect(row).toBeLessThan(63)
+  })
 })
 
 describe.each(SEEDS)('buildings (picture %i)', (seed) => {
