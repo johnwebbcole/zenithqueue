@@ -34,6 +34,14 @@ test('lists the wheel in slot order, and says when no filter lets light through'
   expect(plain(wheel(FILTERS.slice(0, 1)))).toContain('no target can be listed or planned')
 })
 
+test('says when no scope or filter is set up, and still offers to add one', () => {
+  expect(plain(scopes([]))).toMatch(/No scope is set up\..*Add a scope/)
+  expect(scopes([])).not.toContain('The last scope')
+  expect(plain(wheel([]))).toMatch(/No filter is set up, so no target can be listed or planned\..*Add a filter/)
+  // Nothing is wrong yet, so nothing is announced as an error.
+  expect(wheel([])).not.toContain('role="alert"')
+})
+
 test('the form shows the frame of what it holds', () => {
   const body = plain(render(RigForm, { props: { rig, title: 'Edit', onsave: () => {}, oncancel: () => {} } }).body)
   expect(rigFields(rig).focalMm).toBe('2032')

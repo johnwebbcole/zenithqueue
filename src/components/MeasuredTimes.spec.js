@@ -32,3 +32,10 @@ test('says what to do when nothing is measured', () => {
   expect(text(none, [], false)).toContain('Import your hours first.')
   expect(text(none)).toContain('import it again.')
 })
+
+test('makes sense with no scope to give a refocus time', () => {
+  const props = { measured: none, imported: false, guesses: [], refocusGuess: [], onguess: () => {} }
+  const body = render(MeasuredTimes, { props }).body.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ')
+  expect(body).toContain('Each refocus Guess: the time you give each scope.')
+  expect(body).not.toMatch(/Guess: min/)
+})

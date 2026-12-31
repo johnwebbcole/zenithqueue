@@ -30,6 +30,7 @@
   // The night going on now, whatever date Tonight was left showing.
   const date = $derived(site ? tonightAt(now, site) : '')
   const filters = $derived(gear().filters)
+  const hasScope = $derived(gear().rigs.length > 0)
   const rig = $derived(gear().rigs.find(({ id }) => id === choiceFor(nights.choices, date).rigId))
   const night = $derived(site && date ? nightOf(date, site) : null)
   const hours = $derived(progress())
@@ -131,8 +132,14 @@
 <svelte:window onfocus={tick} onpageshow={tick} />
 <svelte:document onvisibilitychange={tick} />
 
-{#if !site || !mask}
-  <NeedsSetup hasSite={!!site} hasTrees={!!mask} to="see what is next" />
+{#if !site || !mask || !hasScope || !filters.length}
+  <NeedsSetup
+    hasSite={!!site}
+    hasTrees={!!mask}
+    {hasScope}
+    hasFilter={filters.length > 0}
+    to="see what is next"
+  />
 {:else if !night}
   <p>It never gets fully dark at {site.name} tonight, so there is nothing to shoot.</p>
 {:else if !rig || !view}

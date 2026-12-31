@@ -9,7 +9,7 @@ import {
   toBackup,
 } from './backup.js'
 import { raiseTrees } from './horizon.js'
-import { gearOf, toSettings, withFilter, withRig } from './settings.js'
+import { exampleGear, toSettings, withFilter, withRig } from './settings.js'
 
 const now = new Date('2027-01-08T12:00:00Z')
 
@@ -27,10 +27,11 @@ const settings = {
     { id: 'mask-2', name: 'Bare trees', points: [{ az: 0, alt: 5 }] },
   ],
   horizonId: 'mask-2',
+  ...exampleGear(),
 }
 const mask = /** @type {import('./settings.js').Mask} */ (settings.horizons[0])
 
-const empty = { site: null, horizons: [], horizonId: null }
+const empty = { site: null, horizons: [], horizonId: null, rigs: [], filters: [] }
 
 /** @param {Record<string, string>} [items] */
 const memoryStore = (items = {}) => ({
@@ -59,8 +60,9 @@ test('keeps a field this version does not know', () => {
   expect(fromBackup(toBackup(later, now)).settings).toEqual(later)
 })
 
-test('writes format 2, which an app that knows one tree line refuses', () => {
-  expect(JSON.parse(toBackup(settings, now)).format).toBe(2)
+test('writes format 3, which an app that needs a scope refuses, saying to update', () => {
+  // The app before it took an empty list of scopes for a damaged file, but checked the format first.
+  expect(JSON.parse(toBackup(settings, now)).format).toBe(3)
 })
 
 test('restores a format 1 file, with its tree line as the only mask', () => {
@@ -69,15 +71,16 @@ test('restores a format 1 file, with its tree line as the only mask', () => {
     site: settings.site,
     horizons: [mask],
     horizonId: 'mask-1',
+    ...exampleGear(),
   })
 })
 
-test('restores a format 1 file with nothing set', () => {
-  expect(fromBackup(file({ format: 1, settings: { site: null, horizon: null } })).settings).toEqual(empty)
+test('restores a format 1 file with nothing set but the gear it was made with', () => {
+  expect(fromBackup(file({ format: 1, settings: { site: null, horizon: null } })).settings).toEqual({ ...empty, ...exampleGear() })
 })
 
 test('rejects a file from a newer version, and says to update', () => {
-  const result = fromBackup(file({ format: 3 }))
+  const result = fromBackup(file({ format: 4 }))
   expect(result.settings).toBeNull()
   expect(result.error).toMatch(/newer version/)
 })
@@ -138,7 +141,7 @@ test('is backed up until the settings change', () => {
 test('a backup recorded before masks had a list still counts after the upgrade', () => {
   const old = { site: settings.site, horizon: { name: mask.name, points: mask.points } }
   const record = { exported: now.toISOString(), settings: JSON.stringify(old) }
-  expect(isBackedUp(record, { site: settings.site, horizons: [mask], horizonId: 'mask-1' })).toBe(true)
+  expect(isBackedUp(record, { site: settings.site, horizons: [mask], horizonId: 'mask-1', ...exampleGear() })).toBe(true)
   expect(isBackedUp(record, settings)).toBe(false)
   expect(isBackedUp({ ...record, settings: '{oops' }, settings)).toBe(false)
 })
@@ -192,8 +195,8 @@ test('a trace whose north is from the compass still says so after a restore', ()
   expect(fromBackup(file({ settings: odd })).error).toMatch(/damaged/)
 })
 
-const gear = gearOf(toSettings(null))
-const { filters: _, ...scope } = /** @type {import('./gear.js').Rig} */ (gear.rigs[0])
+const gear = exampleGear()
+const scope = /** @type {import('./gear.js').StoredRig} */ (gear.rigs[0])
 const filter = /** @type {import('./gear.js').Filter} */ (gear.filters[1])
 
 test('carries your own scopes and filters', () => {
@@ -203,9 +206,32 @@ test('carries your own scopes and filters', () => {
   expect(fromBackup(toBackup(none, now)).settings).toEqual(none)
 })
 
+test.each([1, 2])('a format %i backup, which left unedited gear out, restores the example gear', (format) => {
+  const { rigs: _, filters: __, ...before } = settings
+  const { settings: restored, error } = fromBackup(file({ format, settings: before }))
+  expect(error).toBeNull()
+  expect(restored).toEqual({ ...before, ...exampleGear() })
+})
+
+test('a backup with no gear restores as none', () => {
+  const none = { ...settings, rigs: [], filters: [] }
+  expect(fromBackup(toBackup(none, now)).settings).toEqual(none)
+})
+
+test('updating the app alone doesn’t ask for another backup', () => {
+  const { rigs: _, filters: __, ...before } = settings
+  const record = { exported: now.toISOString(), settings: JSON.stringify(before) }
+  expect(isBackedUp(record, toSettings(before))).toBe(true)
+  expect(isBackedUp(record, { ...settings, filters: [] })).toBe(false)
+})
+
+test('gear alone is worth a backup, and no gear isn’t', () => {
+  expect(hasSettings(toSettings(null))).toBe(false)
+  expect(hasSettings({ ...toSettings(null), ...exampleGear() })).toBe(true)
+})
+
 test.each([
   ['scopes that are not a list', { rigs: {} }],
-  ['no scopes in the list', { rigs: [] }],
   ['a scope with no focal length', { rigs: [{ ...scope, focalMm: 0 }] }],
   ['two scopes with one id', { rigs: [scope, scope] }],
   ['filters that are not a list', { filters: null }],

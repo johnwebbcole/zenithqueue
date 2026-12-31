@@ -74,7 +74,7 @@
 <!-- A connection that comes back brings the pictures and the forecast with it. -->
 <svelte:window ononline={connected} />
 
-{#if settings.site && mask && rig}
+{#if settings.site && mask && rig && settings.filters.length}
   <div class="choices">
     <ScopeChoice rigs={gear().rigs} rigId={rig.id} onchange={lookAt} />
     <EveningDate {date} tonight={tonight()} onchange={setDate}>
@@ -111,6 +111,12 @@
     onfilters={(chosen) => (gallery.chosen = chosen)}
   />
 {:else}
-  <NeedsSetup hasSite={!!settings.site} hasTrees={!!mask} to="list targets" />
+  <NeedsSetup
+    hasSite={!!settings.site}
+    hasTrees={!!mask}
+    hasScope={!!rig}
+    hasFilter={settings.filters.length > 0}
+    to="list targets"
+  />
 {/if}
 

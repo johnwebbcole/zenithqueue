@@ -23,6 +23,10 @@
   const tenth = (/** @type {number} */ value) => Math.round(value * 10) / 10
   const nightsText = (/** @type {number} */ count) => `${count} ${count === 1 ? 'night' : 'nights'}`
 
+  const refocusText = $derived(
+    refocusGuess.length ? `${[...new Set(refocusGuess)].join(' or ')} min` : 'the time you give each scope',
+  )
+
   /** @type {{ timing: Timing, name: string, guess: string, unit: string }[]} */
   const timings = $derived([
     { timing: 'setupMin', name: 'Setup at each new target', guess: `${GUESSES.setupMin} min`, unit: 'min' },
@@ -32,7 +36,7 @@
       guess: `${Math.round(100 * OVERHEAD)}% of the exposure`,
       unit: 's',
     },
-    { timing: 'refocusMin', name: 'Each refocus', guess: `${[...new Set(refocusGuess)].join(' or ')} min`, unit: 'min' },
+    { timing: 'refocusMin', name: 'Each refocus', guess: refocusText, unit: 'min' },
   ])
   const rows = $derived(timings.map((row) => ({ ...row, ...measured[row.timing] })))
   const none = $derived(rows.every(({ nights }) => !nights))

@@ -337,7 +337,7 @@ The frame counts on [Tonight](tonight.md#copy-the-plan-to-the-asiair) allow for 
 | --- | --- | --- |
 | Setup at each new target | 10 min | The gap between the last frame of one target and the first of the next |
 | Dithering and downloads, after each frame | 8% of the exposure | The gap between two frames of one target, in seconds |
-| Each refocus | The scope's own, 3 min in the example | Much longer gaps within one target, less the usual gap |
+| Each refocus | The time you give each scope, 3 min in the example | Much longer gaps within one target, less the usual gap |
 
 - A measured time replaces the guess once it comes from **3 nights**. Tap **Use the guess** to go back, and clear it to use the measured time again. That choice is in your [backup](#back-up-and-restore).
 - Gaps over 30 minutes are taken as clouds or a break and ignored. A planned wait shorter than that counts as setup.
@@ -357,7 +357,7 @@ Your settings are saved only in this browser, which can clear them. One file hol
 
 **The file holds your site's location and your tree lines.** Keep it somewhere private.
 
-This is a different file from a [tree line saved as a file](#save-a-tree-line-as-a-file), which holds one mask for another app or device.
+This is a different file from a [tree line saved as a file](#save-a-tree-line-as-a-file), which holds one mask for another app or device, and from a [gear file](#save-and-load-gear), which holds only scopes and filters.
 
 To export:
 
@@ -374,19 +374,24 @@ To restore, on this device or another:
 
 If the file has the [cloud and temperature forecast](targets.md#use-a-cloud-and-temperature-forecast) on and this device doesn't, the app asks before turning it on here. Tick **Use a cloud and temperature forecast on this device too** to agree. Left unticked, everything else is restored and nothing is sent.
 
-A backup made before the app kept several masks still restores, with its one tree line. A newer backup can't be restored by an older copy of the app, which asks you to update it.
+A backup made before the app kept several masks still restores, with its one tree line. Older backups that don't mention scopes or filters were made with the [example gear](#load-the-example-gear), and restore it. A newer backup can't be restored by an older copy of the app, which asks you to update it.
 
 A file that can't be restored changes nothing:
 
 | The message says | What to do |
 | --- | --- |
+| This file holds only scopes and filters | It is a [gear file](#save-and-load-gear). Choose **Load gear from a file**, under **Filter wheel**. |
 | This isn't a ZenithQueue backup | Choose a file that ends in `.zenithqueue.json`. |
 | This backup was made by a newer version of ZenithQueue | Update the app on this device, then restore again. |
 | This backup is damaged | The file has been edited or is incomplete. Use another backup. |
 
 ## Scopes and filters
 
-The app starts with an example: two scopes, one camera and a wheel of five filters. Change them to match your gear, or replace them completely. Frames, scores, plans, frame counts and the ASIAIR checklist all follow.
+The app starts with no scopes and no filters, so describe your own: [add a scope](#scopes) and [the filters in your wheel](#filter-wheel), [load a gear file](#save-and-load-gear), or [load the example gear](#load-the-example-gear) and change it to match yours. Frames, scores, plans, frame counts and the ASIAIR checklist all follow.
+
+Until there is a scope and a filter, **Tonight**, **Targets** and **Next up** say which is missing and link here. A target's own page needs only a scope.
+
+If you used the app before it started empty, your gear is still there after the update, including the example gear if you never changed it.
 
 ### Scopes
 
@@ -432,9 +437,30 @@ If no filter lets light through, a message says so, and **Targets** and **Tonigh
 
 The preview pictures were made for the example gear. A scope of your own borrows a picture that holds its whole frame, and a line marks the frame on it. A filter of your own borrows the picture of an example filter that passes the same light. When nothing fits, such as a frame wider than every picture, or a filter for Ha alone, the box says **No preview**.
 
-### Go back to the example
+### Save and load gear
 
-After any change, **Restore example gear** appears under the wheel. It asks, then replaces your scopes and filters with the example ones. Your site, tree lines and goals stay.
+![On a phone, the Horizon screen says no scope and no filter is set up. After choosing a file with "Load gear from a file", a line says which scopes and filters were loaded, and the scopes are listed.](media/load-gear.gif)
+
+A gear file holds your scopes and filters and nothing else: no site and no tree lines, so it is safe to share. Use it to bring your gear to another device, or back after trying something else.
+
+- **Save:** choose **Save gear to a file**, under **Filter wheel**. It is offered once there is a scope or filter. The file is named `zenithqueue-gear.json`. Saving it doesn't count as [backing up](#back-up-and-restore).
+- **Load:** choose **Load gear from a file** and pick the file. With no gear yet, it loads at once. Otherwise the app lists what is in the file and asks. **Replace my gear** replaces every scope and filter with those in the file, and **Cancel** changes nothing. Your site, tree lines, goals and camera angles stay.
+
+For example, [`edgehd8-flt91-gear.json`](../examples/edgehd8-flt91-gear.json) holds an EdgeHD 8 and an FLT 91 with a 0.8x reducer, both with an ASI2600MC Pro, and a wheel of five filters. On GitHub, open it and choose **Download raw file**, then load it.
+
+A file that can't be loaded changes nothing:
+
+| The message says | What to do |
+| --- | --- |
+| This is a full backup | It holds a site and tree lines too. [Restore it](#back-up-and-restore) under **Backup** instead. |
+| This isn't a ZenithQueue gear file | Choose a file saved with **Save gear to a file**. |
+| This gear file was made by a newer version of ZenithQueue | Update the app on this device, then load it again. |
+| A scope or filter can't be used, or two have the same id | The file has been edited. Correct the one it names, or save the file again. |
+| This gear file is damaged, or holds no scopes or filters | The file has been edited or is incomplete. Save it again. |
+
+### Load the example gear
+
+**Load example gear**, under **Filter wheel**, brings two scopes, one camera and a wheel of five filters: the same as the file above, with no download, and offline too. If you have any gear, it asks before replacing it, as loading a file does.
 
 Your scopes and filters are saved in this browser and go in a [backup](#back-up-and-restore). The script that [imports collected hours](#import-collected-hours) knows only the example filters: hours from another filter are listed under the name in your image files, and still count.
 

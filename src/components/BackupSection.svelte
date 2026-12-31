@@ -29,7 +29,7 @@
   const highest = (/** @type {import('../core/settings.js').Mask} */ { points }) =>
     Math.round(Math.max(...points.map((p) => p.alt)))
 
-  const names = (/** @type {{ name: string }[]} */ items) => items.map(({ name }) => name).join(', ')
+  const names = (/** @type {{ name: string }[]} */ items) => items.map(({ name }) => name).join(', ') || 'none'
 
   /** @param {Event} event */
   async function choose(event) {
@@ -68,7 +68,7 @@
     {:else if canExport}
       Never backed up
     {:else}
-      Nothing to export yet. Set your site or import a mask first.
+      Nothing to export yet. Set your site, import a mask or add your gear first.
     {/if}
   </p>
   <div class="actions">
@@ -99,12 +99,8 @@
         {:else}
           <li>No tree line</li>
         {/each}
-        <li>{waiting.settings.rigs ? `Scopes: ${names(waiting.settings.rigs)}` : 'The example scopes'}</li>
-        <li>
-          {waiting.settings.filters
-            ? `Filters: ${names(waiting.settings.filters) || 'none'}`
-            : 'The example filters'}
-        </li>
+        <li>Scopes: {names(waiting.settings.rigs)}</li>
+        <li>Filters: {names(waiting.settings.filters)}</li>
         {#if waiting.settings.cloudForecast || forecastOn}
           <li>Cloud and temperature forecast: {waiting.settings.cloudForecast ? 'on' : 'off'}</li>
         {/if}

@@ -104,7 +104,7 @@
   />
 {:else}
   <h1>Target</h1>
-  <NeedsSetup hasSite={!!settings.site} hasTrees={!!mask} to="draw a target" />
+  <NeedsSetup hasSite={!!settings.site} hasTrees={!!mask} hasScope={!!rig} to="draw a target" />
 {/if}
 
 <style>

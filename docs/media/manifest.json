@@ -2,8 +2,8 @@
   "backup.gif": {
     "spec": "e2e/docs/horizon.docs.js",
     "specHash": "4aeee10b9e46e85692a719dbf2a28ea142ae1aacafc76f502b911fec22f66bec",
-    "bytes": 993478,
-    "seconds": 13.58
+    "bytes": 1225724,
+    "seconds": 13.66
   },
   "clear-nights.gif": {
     "spec": "e2e/docs/clear-nights.docs.js",
@@ -31,15 +31,15 @@
   },
   "edit-scope.gif": {
     "spec": "e2e/docs/gear.docs.js",
-    "specHash": "7fd93e1da11df95df75168a9783a59f992e1fefd1dbf98fd8d9d4e6c92989ce3",
-    "bytes": 1420957,
-    "seconds": 13.25
+    "specHash": "fdc0af8c3b033156b40cbabe609f32a0a58b4a8d14f575aa331ed51b976d1706",
+    "bytes": 1547832,
+    "seconds": 13.16
   },
   "filter-wheel.gif": {
     "spec": "e2e/docs/gear.docs.js",
-    "specHash": "7fd93e1da11df95df75168a9783a59f992e1fefd1dbf98fd8d9d4e6c92989ce3",
-    "bytes": 1133049,
-    "seconds": 12.75
+    "specHash": "fdc0af8c3b033156b40cbabe609f32a0a58b4a8d14f575aa331ed51b976d1706",
+    "bytes": 1092768,
+    "seconds": 12.58
   },
   "framing.gif": {
     "spec": "e2e/docs/framing.docs.js",
@@ -68,8 +68,14 @@
   "import-mask.gif": {
     "spec": "e2e/docs/horizon.docs.js",
     "specHash": "4aeee10b9e46e85692a719dbf2a28ea142ae1aacafc76f502b911fec22f66bec",
-    "bytes": 1319436,
+    "bytes": 1284633,
     "seconds": 11.41
+  },
+  "load-gear.gif": {
+    "spec": "e2e/docs/gear.docs.js",
+    "specHash": "fdc0af8c3b033156b40cbabe609f32a0a58b4a8d14f575aa331ed51b976d1706",
+    "bytes": 1419120,
+    "seconds": 12.75
   },
   "next-up.gif": {
     "spec": "e2e/docs/next-up.docs.js",
@@ -104,8 +110,8 @@
   "switch-masks.gif": {
     "spec": "e2e/docs/horizon.docs.js",
     "specHash": "4aeee10b9e46e85692a719dbf2a28ea142ae1aacafc76f502b911fec22f66bec",
-    "bytes": 1433783,
-    "seconds": 14.08
+    "bytes": 1437253,
+    "seconds": 14.16
   },
   "target-detail.gif": {
     "spec": "e2e/docs/targets.docs.js",

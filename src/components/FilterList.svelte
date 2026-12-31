@@ -94,7 +94,9 @@
     </li>
   {/each}
 </ol>
-{#if !filters.some((filter) => filter.passes.length)}
+{#if !filters.length}
+  <p>No filter is set up, so no target can be listed or planned.</p>
+{:else if !filters.some((filter) => filter.passes.length)}
   <p class="error" role="alert">No filter in the wheel lets light through, so no target can be listed or planned.</p>
 {/if}
 

@@ -4,7 +4,7 @@ The **Next up** screen is for use at the scope: how long the current target has,
 
 ![On a phone, Next up shows the current target with its time left. A replacement is tapped and becomes the current target, then "Undo" goes back to the plan.](media/next-up.gif)
 
-Set your site and tree line on [Horizon and gear](horizon-and-gear.md), then choose tonight's scope with **Set up** on [Tonight](tonight.md). Until you have, the screen says what is missing and links there.
+Set your site, tree line, scopes and filters on [Horizon and gear](horizon-and-gear.md), then choose tonight's scope with **Set up** on [Tonight](tonight.md). Until you have, the screen says what is missing and links there.
 
 ## Read it
 
