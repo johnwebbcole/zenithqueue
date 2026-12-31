@@ -21,7 +21,7 @@
             <rect width="20" height="12" class="trees" />
           {:else if id === 'clear-band'}
             <rect width="20" height="12" class="mark-clear-band" />
-            <line x1="0" x2="20" y1="2" y2="2" class="mark-thick" />
+            <line x1="0" x2="20" y1="6" y2="6" class="mark-clear mark-pale" />
           {:else}
             <line x1="0" x2="20" y1="6" y2="6" class="mark-{id}" />
           {/if}
