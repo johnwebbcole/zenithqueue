@@ -1,7 +1,9 @@
 <script>
+  import { directionNow } from '../core/altitudeChart.js'
   import { compassName } from '../core/horizon.js'
   import { duration } from '../core/nextUp.js'
   import { MIN_BLOCK_MINUTES } from '../core/planner.js'
+  import { altAz } from '../core/sky.js'
   import { clockTime } from '../core/tonight.js'
 
   /** @typedef {import('../core/planner.js').Block} Block */
@@ -11,7 +13,8 @@
    * @type {{
    *   view: import('../core/nextUp.js').NextUp,
    *   now: Date,
-   *   targets: Pick<import('../core/target.js').Target, 'id' | 'names'>[],
+   *   targets: (Pick<import('../core/target.js').Target, 'id' | 'names'> & Partial<import('../core/sky.js').SkyPosition>)[],
+   *   site?: import('../core/sky.js').Site,
    *   filters: Pick<import('../core/gear.js').Filter, 'id' | 'name'>[],
    *   tz: string,
    *   minAltDeg: number,
@@ -27,6 +30,8 @@
    *   oncopy: () => void,
    * }}
    *
+   * With a `site`, the current target's direction and height at `now` are given.
+   *
    * `replan` is the last Replan from now in force, and what it changed. Its `notKept` is a target
    * chosen by hand that it couldn't stay on. `oncopy` runs as the link to the new plan on Tonight is
    * followed.
@@ -35,6 +40,7 @@
     view,
     now,
     targets,
+    site,
     filters,
     tz,
     minAltDeg,
@@ -52,6 +58,11 @@
 
   const current = $derived(view.current)
   const next = $derived(view.next)
+
+  const pointing = $derived.by(() => {
+    const { ra, dec } = targets.find((target) => target.id === current?.targetId) ?? {}
+    return site && ra !== undefined && dec !== undefined ? directionNow(altAz({ ra, dec }, site, now)) : null
+  })
 
   const clock = (/** @type {Date} */ time) => clockTime(time, tz)
   const nameOf = (/** @type {string} */ id) => targets.find((target) => target.id === id)?.names[0] ?? id
@@ -91,6 +102,7 @@
       <p class="name" role="status">{nameOf(current.targetId)}</p>
       <p class="time">{duration(current.minutesLeft)} <span class="unit">left</span></p>
       <p>{ends[current.endsBecause]} at {clock(current.end)}</p>
+      {#if pointing}<p>{pointing}</p>{/if}
       {#if current.flipAt}<p>Flips at {clock(current.flipAt)}</p>{/if}
       <p>{filterOf(current.filter)}</p>
       {#if current.manual}

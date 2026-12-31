@@ -13,6 +13,7 @@ Set your site and tree line on [Horizon and gear](horizon-and-gear.md), then cho
 | **Now** and a name | The target the plan has at this moment |
 | **left** | Time until this turn ends |
 | The line below | What ends it, and when on your site's clock: **Behind the trees**, **Below 30°**, **Dawn**, **The moon stops it** or **Switch targets** |
+| **In the east, 46° up** | Which way the current target is now, and its height above the horizon. Directions are from true north, which a phone's compass may not use |
 | **Flips at** | When the target crosses the meridian and the mount has to flip. It shows only while the flip is still to come in this turn |
 | The filter | The one to use for this target |
 | **Then** | The next target in the plan, and when it starts |

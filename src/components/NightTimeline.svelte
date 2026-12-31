@@ -1,5 +1,5 @@
 <script>
-  import { altitudeCurve, hourAxis } from '../core/altitudeChart.js'
+  import { altitudeCurve, directionMarks, hourAxis, turnDirections } from '../core/altitudeChart.js'
   import { timelineMarks } from '../core/chartKey.js'
   import { placeLabels } from '../core/chartLabels.js'
   import { flipsMidBlock } from '../core/planner.js'
@@ -59,6 +59,7 @@
       return {
         ...row,
         chart: {
+          compass: curve,
           across: { curve: across(curve), moon: across(detail.moon.curve) },
           trees: `${x(first)},${height} ${line(curve.map((p) => ({ time: p.time, alt: p.treeAlt })))} ${x(last)},${height}`,
           curve: line(curve),
@@ -119,6 +120,14 @@
         <h3>{row.target.names[0]}</h3>
       {/if}
       {#if row.mosaic}<p class="muted">Mosaic: larger than one frame</p>{/if}
+      {#if row.chart}
+        <!-- In HTML, since the chart is stretched. The words under it say the same to a screen reader. -->
+        <div class="compass" aria-hidden="true">
+          {#each directionMarks(row.chart.compass, night, width).filter(({ fits }) => fits) as { letters, start, at } (+start)}
+            <span style="left: {(100 * at).toFixed(2)}%">{letters}</span>
+          {/each}
+        </div>
+      {/if}
       <div class="timed">
         {#if detail && row.chart}
           <div class="chart">
@@ -155,6 +164,7 @@
           {clock(block.start)} to {clock(block.end)}
           <span class="muted">{filterName(block.filter)}, ends: {reasons[block.endsBecause]}</span>
         </p>
+        {#if detail}<p class="muted">{turnDirections(row.target, detail.site, block)}</p>{/if}
         {#if block.flipAt}
           {#if flipsMidBlock(block)}
             <p><strong>Flips at {clock(block.flipAt)}, in the middle of a short turn</strong></p>
@@ -190,6 +200,17 @@
   }
   p {
     margin: 4px 0 0;
+  }
+  .compass {
+    position: relative;
+    height: 16px;
+    font-size: 11px;
+    line-height: 16px;
+  }
+  .compass span {
+    position: absolute;
+    transform: translateX(-50%);
+    white-space: nowrap;
   }
   .timed {
     position: relative;

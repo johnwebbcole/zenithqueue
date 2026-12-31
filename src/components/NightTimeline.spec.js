@@ -145,3 +145,50 @@ test('bars alone have lines each and one axis under the list', () => {
   expect(count(after, 'Dark 12:00 AM')).toBe(1)
   expect(count(after, 'Dawn 5:00 AM')).toBe(1)
 })
+
+/** The Tadpoles Nebula from Chicago, planned for part of the night of January 8. */
+const tadpoles = (/** @type {boolean} */ detailed = true) => {
+  const chicago = { name: 'Chicago', lat: 41.8781, lon: -87.6298, elevM: 180, tz: 'America/Chicago' }
+  const dark = { start: new Date('2027-01-08T18:16:00-06:00'), end: new Date('2027-01-09T05:38:00-06:00') }
+  const block = {
+    targetId: 'ic410',
+    filter: 'l-pro',
+    start: new Date('2027-01-08T20:00:00-06:00'),
+    end: new Date('2027-01-09T01:00:00-06:00'),
+    endsBecause: 'trees',
+  }
+  const plan = /** @type {import('../core/tonightPlan.js').RigPlan} */ (
+    /** @type {unknown} */ ({
+      rig: RIGS[0],
+      blocks: [block],
+      candidates: [
+        { target: { id: 'ic410', names: ['Tadpoles Nebula'], ra: 80.675, dec: 33.36667 }, windows: [], mosaic: false },
+      ],
+    })
+  )
+  const moon = { curve: [], stretches: [], lit: 0 }
+  const detail = detailed ? { site: chicago, trees: [], moon } : undefined
+  const { body } = render(NightTimeline, { props: { plan, filters: FILTERS, night: dark, tz: chicago.tz, detail } })
+  return { body, text: body.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ') }
+}
+
+test('each turn says where it starts and ends, not where the night does', () => {
+  // East at dark and northwest at dawn, but the turn runs from 8 PM to 1 AM.
+  const { text } = tadpoles()
+  expect(text).toContain('From east, 65° up, to west, 54° up')
+  expect(text).not.toContain('northwest')
+})
+
+test('each chart has compass letters along the top, outside the stretched drawing', () => {
+  const { body } = tadpoles()
+  const row = body.match(/<div class="compass[\s\S]*?<\/div>/)?.[0] ?? ''
+  expect([...row.matchAll(/<span[^>]*>([^<]*)</g)].map((found) => found[1])).toEqual(['E', 'SE', 'S', 'SW', 'W', 'NW'])
+  const rows = body.slice(body.indexOf('<ol'))
+  expect(rows.indexOf('class="compass')).toBeLessThan(rows.indexOf('<svg'))
+})
+
+test('bars alone give no directions', () => {
+  const { body, text } = tadpoles(false)
+  expect(body).not.toContain('class="compass')
+  expect(text).not.toContain('From east')
+})

@@ -75,7 +75,7 @@ test('target-detail', async ({ page }) => {
     await chart.evaluate((drawing) => drawing.scrollIntoView())
     await caption(page, 'Green is the trees in its direction')
     await caption(page, 'Thick orange is clear, until it meets the trees')
-  })
+  }, 0.9)
 
   await expect(page).toHaveURL(/#targets\/ic443$/)
 })

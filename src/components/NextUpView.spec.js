@@ -183,3 +183,16 @@ describe('Replan from now', () => {
     expect(body).not.toContain('Undo replan')
   })
 })
+
+describe('the direction of the current target', () => {
+  // City-center coordinates, as published.
+  const site = { name: 'Chicago', lat: 41.8781, lon: -87.6298, elevM: 180, tz: 'America/Chicago' }
+  const tadpoles = [{ id: 'a', names: ['Tadpoles Nebula'], ra: 80.675, dec: 33.36667 }]
+  const current = { ...turn('a', '02:30'), manual: false }
+  const seen = (/** @type {string} */ time) => text({ current }, { site, targets: tadpoles, now: new Date(time) })
+
+  test('is given now, and changes as the clock moves on', () => {
+    expect(seen('2027-01-08T20:00:00-06:00')).toContain('In the east, 65° up')
+    expect(seen('2027-01-09T01:00:00-06:00')).toContain('In the west, 54° up')
+  })
+})

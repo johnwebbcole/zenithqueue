@@ -181,6 +181,16 @@ Under the chart, the page says how much clear time the moon takes, if any. The c
 
 A target's page has its own address, so you can reload it or bookmark it. The address holds the date and the scope you are looking at, and nothing about your site. For example, one ending `#targets/m1?date=2027-01-08&scope=f4` opens the Crab Nebula for the evening of January 8, 2027, through the FLT 91. The date is left out for tonight, so opening the app from such a bookmark shows whichever night is tonight then. The scope is left out when it is the one for that night. For [several nights](#choose-a-target-for-several-clear-nights) it also holds the last night and the ones you ticked or unticked, such as `#targets/m1?date=2027-01-05&through=2027-01-09&off=2027-01-07`.
 
+## Which way it is
+
+A target's direction tells you which trees matter, and lets you check where the scope points against the sky.
+
+- **The letters** along the top of the chart are the eight compass directions, **N**, **NE**, **E** and so on. Each is over the middle of the time the target spends that way. A letter with no room is left out, such as when a target passing nearly overhead swings round quickly.
+- **The line under each clear stretch** gives the direction and the height above the horizon at its start and end, such as **From east, 46° up, to west, 30° up**.
+- **True north:** directions are from true north, not magnetic north. If your phone's compass is set to magnetic north, it reads differently by the variation where you are.
+
+For example, for downtown Chicago on January 8, 2027, open the Tadpoles Nebula. With no trees in the way, it starts in the east, passes south around 10 PM and ends in the west. The Owl Nebula stays to the north all night.
+
 ## Get what you need to shoot it
 
 ![On a phone, the Rosette Nebula's page lists when to start and stop, the flip, the filter and the frames. Copy for the ASIAIR and Copy shot list each say Copied when tapped.](media/shoot-this.gif)

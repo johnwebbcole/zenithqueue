@@ -1,5 +1,15 @@
 import { describe, expect, test } from 'vitest'
-import { altitudeCurve, altitudeLayout, clockTicks, hourAxis } from './altitudeChart.js'
+import {
+  altitudeCurve,
+  altitudeLayout,
+  clockTicks,
+  directionMarks,
+  directionNow,
+  directionSpan,
+  directionStretches,
+  hourAxis,
+  turnDirections,
+} from './altitudeChart.js'
 import { altAz, clearWindows, nightOf, trackTarget } from './sky.js'
 
 // City-center coordinates, as published.
@@ -48,6 +58,10 @@ describe('altitudeCurve', () => {
   test('keeps every step of the track, with its time and altitude', () => {
     const curve = altitudeCurve(track, tree, limits)
     expect(curve.map((p) => [p.time, p.alt])).toEqual(track.map((p) => [p.time, p.alt]))
+  })
+
+  test('keeps the direction of each step', () => {
+    expect(altitudeCurve(track, tree, limits).map((p) => p.az)).toEqual(track.map((p) => p.az))
   })
 
   test('with no tree line, the limit is the floor', () => {
@@ -198,5 +212,128 @@ describe('hourAxis', () => {
     const marks = axis(span('2027-01-08T13:00:00Z', '2027-01-08T17:00:00Z'), 868, 'Asia/Kathmandu')
     expect(marks[0]?.label).toBe('Dark 6:45 PM')
     expect(names(marks)).toEqual(['7 PM', '8 PM', '9 PM', '10 PM'])
+  })
+})
+
+/** A track with a step every 5 minutes, facing the directions given. */
+const facing = (/** @type {number[]} */ ...directions) =>
+  directions.map((az, i) => ({ time: new Date(Date.UTC(2027, 0, 9, 0, 5 * i)), alt: 45, az }))
+
+describe('directionStretches', () => {
+  // City-center coordinates, as published.
+  const chicago = { name: 'Chicago', lat: 41.8781, lon: -87.6298, elevM: 180, tz: 'America/Chicago' }
+  const evening = new Date('2027-01-08T18:16:00-06:00')
+  const morning = new Date('2027-01-09T05:38:00-06:00')
+  const through = (/** @type {number} */ ra, /** @type {number} */ dec) =>
+    directionStretches(trackTarget(sky(ra, dec), chicago, evening, morning))
+  /** A clock time on the night of January 8, in Chicago. */
+  const local = (/** @type {string} */ time) => new Date(`2027-01-0${time < '12' ? 9 : 8}T${time}:00-06:00`)
+
+  test.each([
+    [
+      'the Tadpoles Nebula',
+      [80.675, 33.36667],
+      [['E', '18:20'], ['SE', '20:45'], ['S', '21:45'], ['SW', '22:20'], ['W', '23:20'], ['NW', '03:35']],
+    ],
+    [
+      // It passes through 0° without a south stretch or a gap.
+      'the Owl Nebula, north of the site',
+      [168.69879, 55.01903],
+      [['N', '18:20'], ['NE', '18:40'], ['N', '03:15'], ['NW', '04:35']],
+    ],
+  ])('follows %s through the night', (_name, [ra = 0, dec = 0], expected) => {
+    const found = through(ra, dec)
+    expect(found.map((s) => s.letters)).toEqual(expected.map(([letters]) => letters))
+    for (const [i, { start }] of found.entries()) {
+      expect(Math.abs(+start - +local(expected[i]?.[1] ?? ''))).toBeLessThanOrEqual(5 * MINUTE)
+    }
+  })
+
+  test('gives no stretches for an empty track', () => {
+    expect(directionStretches([])).toEqual([])
+  })
+
+  test('gives one step a stretch that starts and ends there', () => {
+    const [step] = facing(180)
+    expect(directionStretches(facing(180))).toEqual([{ letters: 'S', start: step?.time, end: step?.time }])
+  })
+
+  test('ends each stretch where the next starts, and the last on the last step', () => {
+    const steps = facing(90, 91, 135, 136)
+    expect(directionStretches(steps)).toEqual([
+      { letters: 'E', start: steps[0]?.time, end: steps[2]?.time },
+      { letters: 'SE', start: steps[2]?.time, end: steps[3]?.time },
+    ])
+  })
+
+  test('joins the two sides of north', () => {
+    expect(directionStretches(facing(350, 359, 1, 10)).map((s) => s.letters)).toEqual(['N'])
+  })
+
+  test('gives a target that comes back to a direction a second stretch', () => {
+    expect(directionStretches(facing(0, 45, 45, 0)).map((s) => s.letters)).toEqual(['N', 'NE', 'N'])
+  })
+
+  test('turns the other way in the southern hemisphere, through north', () => {
+    const sydney = { name: 'Sydney', lat: -33.8688, lon: 151.2093, elevM: 20, tz: 'Australia/Sydney' }
+    // The Crab Nebula is north of Sydney, so it goes from northeast to northwest.
+    const from = new Date('2027-01-08T21:00:00+11:00')
+    const to = new Date('2027-01-09T02:00:00+11:00')
+    const letters = directionStretches(trackTarget(sky(83.63321, 22.01447), sydney, from, to)).map((s) => s.letters)
+    expect(letters).toEqual(['NE', 'N', 'NW'])
+  })
+})
+
+describe('directionMarks', () => {
+  const time = (/** @type {number} */ minutes) => new Date(Date.UTC(2027, 0, 9, 0, minutes))
+  // 100 minutes drawn 200 pixels wide, so a step is 10 pixels.
+  const night = { start: time(0), end: time(100) }
+  /** East for 8 steps, southeast for 1, south for 11. */
+  const steps = facing(...Array(8).fill(90), 135, ...Array(12).fill(180))
+
+  test('centers each letter over its stretch', () => {
+    const marks = directionMarks(steps, night, 200)
+    expect(marks.map((m) => m.letters)).toEqual(['E', 'SE', 'S'])
+    // East runs from minute 0 to 40, south from 45 to 100.
+    expect(marks[0]?.at).toBeCloseTo(0.2, 6)
+    expect(marks[2]?.at).toBeCloseTo(0.725, 6)
+  })
+
+  test('has no room for a letter wider than its stretch', () => {
+    expect(directionMarks(steps, night, 200).map((m) => m.fits)).toEqual([true, false, true])
+    expect(directionMarks(steps, night, 800).map((m) => m.fits)).toEqual([true, true, true])
+  })
+
+  test('never lets two letters overlap', () => {
+    const california = sky(60.81008, 36.36747)
+    const chicago = { name: 'Chicago', lat: 41.8781, lon: -87.6298, elevM: 180, tz: 'America/Chicago' }
+    const whole = { start: new Date('2027-01-08T18:16:00-06:00'), end: new Date('2027-01-09T05:38:00-06:00') }
+    const across = trackTarget(california, chicago, whole.start, whole.end)
+    for (const width of [312, 358, 770]) {
+      let taken = 0
+      for (const { at, letters, fits } of directionMarks(across, whole, width)) {
+        if (!fits) continue
+        const half = (letters.length * 6.5) / 2
+        expect(at * width - half).toBeGreaterThanOrEqual(taken)
+        taken = at * width + half
+      }
+    }
+  })
+})
+
+describe('directions in words', () => {
+  test('says where something is now', () => {
+    expect(directionNow({ az: 92, alt: 45.6 })).toBe('In the east, 46° up')
+  })
+
+  test('says where a turn starts and ends', () => {
+    expect(directionSpan({ az: 90, alt: 46 }, { az: 315, alt: 30.4 })).toBe('From east, 46° up, to northwest, 30° up')
+  })
+
+  test('looks at the target at the turn’s own start and end', () => {
+    // The Tadpoles Nebula from Chicago. Heights from a separate calculation of altitude and azimuth.
+    const chicago = { name: 'Chicago', lat: 41.8781, lon: -87.6298, elevM: 180, tz: 'America/Chicago' }
+    const turn = { start: new Date('2027-01-08T20:00:00-06:00'), end: new Date('2027-01-09T01:00:00-06:00') }
+    expect(turnDirections(sky(80.675, 33.36667), chicago, turn)).toBe('From east, 65° up, to west, 54° up')
   })
 })

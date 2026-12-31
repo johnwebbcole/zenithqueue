@@ -63,7 +63,7 @@ When the suggested plan shoots a nearly finished target, the line also says how 
 
 ## After choosing
 
-The screen shows that scope only, with the hours of full dark, when the moon is up and how much of it is lit, and a chart for each target. Each chart shows height above the horizon, from 0° to 90°, with the bar below it. A key above the first chart has a sample of each mark:
+The screen shows that scope only, with the hours of full dark, when the moon is up and how much of it is lit, and a chart for each target. Each chart shows height above the horizon, from 0° to 90°, with the bar below it. Above it, [compass letters](targets.md#which-way-it-is) show which way the target is as the night goes on, and under each turn's times a line gives the direction and height at its start and end. A key above the first chart has a sample of each mark:
 
 | In the key | What it is |
 | --- | --- |
@@ -73,6 +73,8 @@ The screen shows that scope only, with the hours of full dark, when the moon is 
 | Moon | Dotted line: the moon's height. It is left out when the moon stays down all night |
 | Lowest altitude | Blue dashed line, at your scope's lowest altitude, such as 30° |
 | Clear to shoot, Planned, Meridian flip | The marks on [the bar](#read-a-plan). Meridian flip is left out when there is none |
+
+For example, for downtown Chicago on January 8, 2027, with the FLT 91 and no trees in the way, the Monkey Head Nebula's turn reads **From east, 30° up, to west, 30° up**: it starts 30° above the eastern horizon and ends 30° above the western one. Directions are from true north, so a phone's compass set to magnetic north reads a little differently.
 
 Where there is room, the dashed line is also labeled **30° lowest** and the moon's curve **Moon**, on the chart itself.
 

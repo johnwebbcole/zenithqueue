@@ -393,10 +393,23 @@ export function raiseTrees(points, az, alt) {
 
 const COMPASS = ['north', 'northeast', 'east', 'southeast', 'south', 'southwest', 'west', 'northwest']
 
+const LETTERS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW']
+
+/** Which of the eight directions is nearest, counting clockwise from north. */
+const nearest = (/** @type {number} */ az) => Math.round(wrap360(az) / 45) % COMPASS.length
+
 /**
  * @param {number} az
  * @returns {string} the nearest of the eight compass directions, such as southwest
  */
 export function compassName(az) {
-  return COMPASS[Math.round(wrap360(az) / 45) % COMPASS.length] ?? 'north'
+  return COMPASS[nearest(az)] ?? 'north'
+}
+
+/**
+ * @param {number} az
+ * @returns {string} the letters of the nearest of the eight compass directions, such as SW
+ */
+export function compassLetters(az) {
+  return LETTERS[nearest(az)] ?? 'N'
 }

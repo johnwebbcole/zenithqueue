@@ -1,5 +1,5 @@
-import { treeAltitude } from './horizon.js'
-import { STEP_MINUTES, limitAlt } from './sky.js'
+import { compassLetters, compassName, treeAltitude } from './horizon.js'
+import { STEP_MINUTES, altAz, limitAlt } from './sky.js'
 import { clockTime } from './tonight.js'
 
 /** Room beside the plot for the degree marks on the left and, on the right, a time written after a window. */
@@ -15,6 +15,7 @@ const GAP = 4
  * @typedef {object} CurvePoint
  * @property {Date} time
  * @property {number} alt  the target's altitude
+ * @property {number} az  its direction, in degrees from true north
  * @property {number} treeAlt  the trees in the target's direction at this time
  * @property {number} limit  the lowest altitude that is clear there
  */
@@ -30,6 +31,7 @@ export function altitudeCurve(track, trees, limits) {
   return track.map(({ time, alt, az }) => ({
     time,
     alt,
+    az,
     treeAlt: treeAltitude(trees, az),
     limit: limitAlt(trees, az, limits),
   }))
@@ -111,4 +113,74 @@ export function hourAxis(night, timeZone, width) {
     ...hours,
     { time: end, at: 1, kind: 'dawn', label: dawn, fits: true },
   ]
+}
+
+/** @typedef {{ letters: string, start: Date, end: Date }} DirectionStretch */
+
+/**
+ * The runs of steps during which a target is in one of the eight compass directions. A direction it
+ * comes back to is a new run.
+ * @param {{ time: Date, az: number }[]} track  in order of time
+ * @returns {DirectionStretch[]} each ends where the next starts, and the last on the last step
+ */
+export function directionStretches(track) {
+  /** @type {DirectionStretch[]} */
+  const stretches = []
+  for (const { time, az } of track) {
+    const letters = compassLetters(az)
+    const open = stretches.at(-1)
+    if (open) open.end = time
+    if (open?.letters !== letters) stretches.push({ letters, start: time, end: time })
+  }
+  return stretches
+}
+
+/**
+ * The compass letters along the top of a chart, each over the middle of its stretch. One wider than
+ * its stretch doesn't fit, so no two that do can overlap.
+ * @param {{ time: Date, az: number }[]} track
+ * @param {import('./sky.js').Night} night  what the width of the plot spans
+ * @param {number} width  of the plot, in CSS pixels
+ * @returns {(DirectionStretch & { at: number, fits: boolean })[]} `at` is the share of the way from dark to dawn
+ */
+export function directionMarks(track, { start: dark, end: dawn }, width) {
+  const length = +dawn - +dark
+  return directionStretches(track).map((stretch) => {
+    const { letters, start, end } = stretch
+    const at = ((+start + +end) / 2 - +dark) / length
+    const fits = ((+end - +start) / length) * width >= letters.length * CHAR + GAP
+    return { ...stretch, at, fits }
+  })
+}
+
+/** @typedef {{ alt: number, az: number }} Pointing  where something is in the sky */
+
+const facing = (/** @type {Pointing} */ { alt, az }) => `${compassName(az)}, ${Math.round(alt)}° up`
+
+/**
+ * @param {Pointing} now
+ * @returns {string} such as In the east, 46° up
+ */
+export function directionNow(now) {
+  return `In the ${facing(now)}`
+}
+
+/**
+ * @param {Pointing} from
+ * @param {Pointing} to
+ * @returns {string} such as From east, 46° up, to northwest, 30° up
+ */
+export function directionSpan(from, to) {
+  return `From ${facing(from)}, to ${facing(to)}`
+}
+
+/**
+ * Where the scope points as a stretch of time starts and ends, in words.
+ * @param {import('./sky.js').SkyPosition} target
+ * @param {import('./sky.js').Site} site
+ * @param {{ start: Date, end: Date }} turn  a planned turn or a clear window
+ * @returns {string}
+ */
+export function turnDirections(target, site, { start, end }) {
+  return directionSpan(altAz(target, site, start), altAz(target, site, end))
 }

@@ -143,6 +143,7 @@
     {view}
     {now}
     targets={targets()}
+    {site}
     {filters}
     tz={site.tz}
     minAltDeg={rig.minAltDeg}
