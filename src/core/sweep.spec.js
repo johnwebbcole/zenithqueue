@@ -321,7 +321,8 @@ test('a sweep round a made-up yard gives its tree line', () => {
   expect(sweepLine(samples)).toHaveLength(360)
   for (const { az, alt } of points) expect(Math.abs(alt - trees(az)), `at ${az}°`).toBeLessThan(1)
   for (let az = 0; az < 360; az++) expect(Math.abs(treeAltitude(points, az) - trees(az)), `at ${az}°`).toBeLessThan(1)
-})
+  // 180 pictures take about 2 s, and several times that while the machine is busy.
+}, 20_000)
 
 test('below draws what it says, so the pictures can be trusted', () => {
   const { data } = drawFrame({ width: 4, height: 8, sky: flat([200, 200, 200]), things: [below(() => 5, flat([0, 0, 0]))] })
