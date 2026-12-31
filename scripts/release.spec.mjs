@@ -23,10 +23,11 @@ describe('releaseNotes', () => {
   const context = { commit: 'a'.repeat(40), url: 'https://example.test', readme: 'https://example.test/readme' }
   const bullets = (/** @type {string} */ notes) => notes.split('\n').filter((line) => line.startsWith('- '))
 
-  test('says where it is live, then a bullet for each subject in the order given', () => {
+  test('says what it was built from and for, without saying it is live, then a bullet for each subject in the order given', () => {
     const notes = releaseNotes(['Newest (#2) (#4)', 'Oldest (#1) (#3)'], context)
     expect(notes.split('\n')[0]).toContain(context.url)
     expect(notes.split('\n')[0]).toContain(context.commit)
+    expect(notes).not.toMatch(/live|published/i)
     expect(bullets(notes)).toEqual(['- Newest (#2) (#4)', '- Oldest (#1) (#3)'])
   })
   test('leaves backticks, quotes and shell syntax as they are', () => {

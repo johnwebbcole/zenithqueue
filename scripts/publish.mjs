@@ -2,7 +2,8 @@
  * `npm run publish:web`: put the app at https://zenithqueue.jwc.dev. It builds origin/main in a
  * temporary checkout, never the working folder, adds this machine's preview pack, searches the
  * result for personal data, and force-pushes it to gh-pages as one commit with no history. Then it
- * makes a GitHub release for that version, which needs `gh` signed in.
+ * makes a GitHub release for that version, which needs `gh` signed in, and waits for the site to
+ * serve the new build, re-running GitHub's deploy once if that fails.
  * `--dry-run` does everything but the push and the release, and shows the release's notes.
  */
 import { execFileSync, spawn } from 'node:child_process'
@@ -20,6 +21,12 @@ const REPOSITORY = 'johnwebbcole/zenithqueue'
 /** The only ref this script ever pushes to. */
 const TARGET = 'refs/heads/gh-pages'
 const PACK = 'tools/previews/pack'
+/** The workflow GitHub runs itself to deploy gh-pages. */
+const DEPLOY = 'pages-build-deployment'
+/** How long the site gets to serve a new build, and again after a re-run of the deploy. */
+const WAIT = 3 * 60_000
+/** How long between looks at the site. */
+const EVERY = 10_000
 
 /** Files whose content is searched. The rest are searched by name only. */
 const TEXT = /(\.(js|mjs|css|html|json|map|webmanifest|svg|txt|md|xml|csv)|(^|\/)[^./]+)$/i
@@ -345,6 +352,121 @@ export function commitAndPush({ dist, remote, author, source, push }) {
   }
 }
 
+/**
+ * @param {string} html  a built index.html
+ * @returns {string | null} the address of the script it loads, which names what was built
+ */
+export function scriptOf(html) {
+  return /<script type="module"[^>]*? src="([^"]+)"/.exec(html)?.[1] ?? null
+}
+
+/**
+ * The site's index.html by an address its cache hasn't seen. The cache in front of GitHub Pages
+ * ignores a query, but keeps a path with letters percent-encoded apart, and serves the same file.
+ * @param {number} pick  which of the 10 letters to encode, as bits: 1 to 1023
+ * @returns {string}
+ */
+export function pageAddress(pick) {
+  const name = Array.from('index.html', (letter, i) => (pick & (1 << i) ? `%${letter.charCodeAt(0).toString(16)}` : letter))
+  return `https://${DOMAIN}/${name.join('')}`
+}
+
+/** @typedef {(url: string, init?: RequestInit) => Promise<{ ok: boolean, text: () => Promise<string> }>} Get */
+
+/**
+ * @param {Get} [get]  `fetch`
+ * @returns {Promise<string | null>} the script the site's page loads now, or null if it can't be seen
+ */
+export async function servedScript(get = fetch) {
+  try {
+    const response = await get(pageAddress(1 + Math.floor(Math.random() * 1023)), {
+      cache: 'no-store',
+      signal: AbortSignal.timeout(EVERY),
+    })
+    return response.ok ? scriptOf(await response.text()) : null
+  } catch {
+    return null
+  }
+}
+
+/** @typedef {{ databaseId: number, headSha: string, workflowName: string, status: string,
+ *   conclusion: string, url: string }} Run  as `gh run list` gives it */
+
+/**
+ * @param {(args: string[]) => string} gh
+ * @param {string} commit  on gh-pages
+ * @returns {Run | null} GitHub's deploy of that commit, or null if it can't be seen
+ */
+function deployRun(gh, commit) {
+  try {
+    const runs = /** @type {Run[]} */ (
+      JSON.parse(gh(['run', 'list', '--commit', commit, '--json', 'databaseId,headSha,workflowName,status,conclusion,url']))
+    )
+    return runs.find((run) => run.headSha === commit && run.workflowName === DEPLOY) ?? null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Wait for the site to serve what was just pushed. If GitHub's deploy of it fails, its failed job
+ * is run again, once.
+ * @param {object} options
+ * @param {string} options.commit  the one pushed to gh-pages
+ * @param {string} options.script  the one the new build's page loads
+ * @param {boolean} options.trustSite  false when the site may have served `script` before the push,
+ *   so the deploy must have succeeded too
+ * @param {string} options.done  what did happen, to start the error with
+ * @param {(args: string[]) => string} options.gh
+ * @param {Get} [options.get]
+ * @param {(ms: number) => Promise<unknown>} [options.wait]
+ * @param {() => number} [options.now]
+ * @param {(line: string) => void} [options.log]
+ * @returns {Promise<void>}
+ * @throws {Error} if the new build isn't seen in time, linking to the deploy
+ */
+export async function waitUntilLive({
+  commit,
+  script,
+  trustSite,
+  done,
+  gh,
+  get,
+  wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+  now = Date.now,
+  log = console.log,
+}) {
+  let deadline = now() + WAIT
+  /** @type {Run | null} */
+  let run = null
+  let tried = false
+  let outcome = ''
+  for (;;) {
+    const served = (await servedScript(get)) === script
+    if (served && trustSite) return
+    run = deployRun(gh, commit) ?? run
+    if (served && run?.conclusion === 'success') return
+    // The list can show the failure for a while after the re-run, which `tried` passes over.
+    if (!tried && run?.status === 'completed' && run.conclusion === 'failure') {
+      tried = true
+      try {
+        gh(['run', 'rerun', String(run.databaseId), '--failed'])
+        log('publish: GitHub’s deploy failed, so its failed job is running again')
+        deadline = now() + WAIT
+        outcome = ' after the deploy was re-run'
+      } catch (error) {
+        outcome = `, and the failed deploy couldn’t be re-run (${/** @type {Error} */ (error).message})`
+      }
+    }
+    if (now() >= deadline) break
+    await wait(EVERY)
+  }
+  throw new Error(
+    `${done}, but the new build wasn’t seen live at https://${DOMAIN} in ${WAIT / 60_000} minutes${outcome}.\n` +
+      `See ${run?.url ?? `https://github.com/${REPOSITORY}/actions`}, then re-run the deploy there or run npm run publish:web again.`,
+  )
+}
+
 /** Process groups of the steps running now, to stop them on a signal. */
 const running = /** @type {Set<number>} */ (new Set())
 
@@ -409,7 +531,8 @@ async function steps(cwd, steps) {
 function gh(cwd, args) {
   const env = { ...process.env, GH_REPO: REPOSITORY, GH_PROMPT_DISABLED: '1' }
   try {
-    return execFileSync('gh', args, { cwd, env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim()
+    // A limit, so that a hung call can't outlast the wait for the site.
+    return execFileSync('gh', args, { cwd, env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 60_000 }).trim()
   } catch (error) {
     const { code, stderr, message } = /** @type {Error & { code?: string, stderr?: string }} */ (error)
     if (code === 'ENOENT') throw new Error('gh, GitHub’s command line tool, isn’t installed')
@@ -470,14 +593,14 @@ function prepareRelease(root, source) {
 }
 
 /**
- * Make the release for a commit that is live. `gh` creates the tag, so none is pushed from here.
+ * Make the release for a commit that is on gh-pages. `gh` creates the tag, so none is pushed from here.
  * @param {string} root  the working folder
  * @param {string} source
  * @param {string} tag
  * @param {string} notes
  * @param {string} temporary  a folder for the notes' file
  * @returns {string} the release's address
- * @throws {Error} saying that the app is published, and how to make the release
+ * @throws {Error} saying that the app was pushed, and how to make the release
  */
 function createRelease(root, source, tag, notes, temporary) {
   const file = join(temporary, 'notes.md')
@@ -486,8 +609,8 @@ function createRelease(root, source, tag, notes, temporary) {
     return gh(root, ['release', 'create', tag, '--target', source, '--title', tag, '--notes-file', file])
   } catch (error) {
     throw new Error(
-      `The app is published, but the release ${tag} isn’t: ${/** @type {Error} */ (error).message}\n` +
-        'Run npm run publish:web again to create it.',
+      `The app was pushed to gh-pages, but the release ${tag} isn’t made: ${/** @type {Error} */ (error).message}\n` +
+        'The site wasn’t checked. Run npm run publish:web again to create it.',
     )
   }
 }
@@ -564,7 +687,11 @@ async function publish(root, dryRun) {
       throw new Error(`The build holds personal data:\n${hits.map(({ file, kind }) => `  ${file}: ${kind}`).join('\n')}`)
     }
     console.log(`publish: searched ${files.length} files, no personal data found`)
+    const script = scriptOf(readFileSync(join(dist, 'index.html'), 'utf8'))
+    if (!script) throw new Error('The build’s index.html loads no script, so the site couldn’t be checked for it')
     addPagesFiles(dist)
+    // The same commit built again has the same name, which the site may be serving already.
+    const before = dryRun ? null : await servedScript()
     // Waits a turn, so that a signal that came during the search stops it here.
     await new Promise((done) => setTimeout(done, 50))
     const commit = commitAndPush({ dist, remote, author, source, push: !dryRun })
@@ -576,13 +703,21 @@ async function publish(root, dryRun) {
           : `publish: the release ${tag} would say:\n\n${release.notes}`,
       )
     } else {
-      console.log(`publish: published ${source} to https://${DOMAIN}, as ${commit} on gh-pages`)
-      console.log('publish: GitHub takes a minute or so to serve it')
+      console.log(`publish: pushed ${source} to gh-pages, as ${commit}`)
       console.log(
         release.released
           ? `publish: ${tag} already has a release for this commit, so no new one: ${address}`
           : `publish: released ${tag}: ${createRelease(root, source, tag, release.notes, temporary)}`,
       )
+      console.log(`publish: waiting for https://${DOMAIN} to serve it, which can take a few minutes`)
+      await waitUntilLive({
+        commit,
+        script,
+        trustSite: before !== null && before !== script,
+        done: `The push to gh-pages and the release ${tag} did happen`,
+        gh: (args) => gh(root, args),
+      })
+      console.log(`publish: https://${DOMAIN} is live with ${source}`)
     }
   } finally {
     clean()

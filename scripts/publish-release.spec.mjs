@@ -6,7 +6,7 @@ import { execFileSync, spawnSync } from 'node:child_process'
 import { chmodSync, copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { delimiter, dirname, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
 
 const SCRIPTS = ['publish.mjs', 'release.mjs', 'offline-plugin.mjs', 'signals.mjs']
@@ -30,6 +30,10 @@ appendFileSync(process.env.FAKE_CALLS, JSON.stringify({ args, notes }) + '\\n')
 if (process.env.GH_REPO !== 'johnwebbcole/zenithqueue') fail('wrong repository')
 if (state.signedOut) fail('To get started with GitHub CLI, please run:  gh auth login\\naccount details')
 if (args[0] === 'api') console.log(String(state.push))
+else if (args[0] === 'run' && args[1] === 'list') console.log(JSON.stringify([{
+  databaseId: 7, headSha: option('--commit'), workflowName: 'pages-build-deployment',
+  status: 'completed', conclusion: 'success', url: 'https://github.com/johnwebbcole/zenithqueue/actions/runs/7',
+}]))
 else if (args[1] === 'list') console.log(JSON.stringify(state.releases.map((tagName) => ({ tagName }))))
 else if (args[1] === 'create') {
   if (state.createFails) fail('HTTP 502: Bad Gateway')
@@ -40,10 +44,36 @@ else if (args[1] === 'create') {
 } else fail('unexpected call')
 `
 
+/**
+ * Stands for the site, loaded ahead of the script: it serves what is on gh-pages. With FAKE_STALE
+ * it never changes, and time passes at once.
+ */
+const SITE = `import { execFileSync } from 'node:child_process'
+const page = () => execFileSync('git', ['--git-dir', process.env.FAKE_REMOTE, 'show', 'gh-pages:index.html'], { encoding: 'utf8', stdio: 'pipe' })
+globalThis.fetch = async () => {
+  if (process.env.FAKE_STALE) return new Response('<script type="module" src="/assets/index-old.js"></script>')
+  try {
+    return new Response(page())
+  } catch {
+    return new Response('', { status: 404 })
+  }
+}
+if (process.env.FAKE_STALE) {
+  let now = Date.now()
+  const timeout = globalThis.setTimeout
+  Date.now = () => now
+  globalThis.setTimeout = (run, ms) => {
+    now += ms
+    return timeout(run, 0)
+  }
+}
+`
+
 /** Stands for the app's build: it writes down the version it was given. */
 const BUILD = `const { mkdirSync, writeFileSync } = require('node:fs')
 mkdirSync('dist/previews', { recursive: true })
-writeFileSync('dist/index.html', 'version=' + (process.env.ZENITHQUEUE_VERSION ?? 'unset'))
+const version = process.env.ZENITHQUEUE_VERSION ?? 'unset'
+writeFileSync('dist/index.html', 'version=' + version + ' <script type="module" src="/assets/index-' + version + '.js"></script>')
 writeFileSync('dist/sw.js', '')
 writeFileSync('dist/previews/pack.json', '{}')
 `
@@ -92,12 +122,13 @@ function creations() {
 
 /** @param {string[]} args */
 function publish(...args) {
-  const run = spawnSync(process.execPath, ['scripts/publish.mjs', ...args], { cwd: work, env, encoding: 'utf8' })
+  const site = pathToFileURL(join(dir, 'site.mjs')).href
+  const run = spawnSync(process.execPath, ['--import', site, 'scripts/publish.mjs', ...args], { cwd: work, env, encoding: 'utf8' })
   return { status: run.status, output: run.stdout + run.stderr }
 }
 
 const refs = () => git(remote, 'for-each-ref', '--format=%(refname)').split('\n')
-const live = () => git(remote, 'show', 'gh-pages:index.html')
+const live = () => git(remote, 'show', 'gh-pages:index.html').split(' ')[0]
 
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), 'publish-release-spec-'))
@@ -116,6 +147,7 @@ beforeEach(() => {
   write('config', '[user]\n\tname = Some One\n\temail = 1+one@users.noreply.github.com\n')
   write('calls', '')
   write('state.json', JSON.stringify({ push: true, releases: [] }))
+  write('site.mjs', SITE)
   write('bin/gh', GH)
   chmodSync(join(dir, 'bin/gh'), 0o755)
 
@@ -155,6 +187,7 @@ describe('publish:web and releases', { timeout: 60_000 }, () => {
     const first = publish()
     expect(first.status).toBe(0)
     expect(first.output).toContain('/releases/tag/v0.1.0')
+    expect(first.output).toContain(`https://zenithqueue.jwc.dev is live with ${source}`)
     expect(live()).toBe('version=0.1.0')
     expect(creations()[0]?.args).toEqual([
       'release', 'create', 'v0.1.0', '--target', source, '--title', 'v0.1.0', '--notes-file', expect.any(String),
@@ -205,11 +238,23 @@ describe('publish:web and releases', { timeout: 60_000 }, () => {
     expect(refs()).toEqual(['refs/heads/main'])
   })
 
-  test('says the app is live when only the release fails, and makes it the next time', () => {
+  test('ends with an error when the site doesn’t change, saying what did happen', () => {
+    env.FAKE_STALE = '1'
+    const { status, output } = publish()
+    expect(status).toBe(1)
+    expect(output).toMatch(/push to gh-pages and the release v0\.1\.0 did happen.*wasn’t seen/s)
+    expect(output).toContain('/actions/runs/7')
+    expect(output).not.toMatch(/published|is live/)
+    expect(creations()).toHaveLength(1)
+    expect(live()).toBe('version=0.1.0')
+  })
+
+  test('says only that it pushed when the release fails, and makes it the next time', () => {
     gh({ createFails: true })
     const failed = publish()
     expect(failed.status).toBe(1)
-    expect(failed.output).toMatch(/app is published.*release v0\.1\.0 isn’t.*again/s)
+    expect(failed.output).toMatch(/pushed to gh-pages.*release v0\.1\.0 isn’t.*again/s)
+    expect(failed.output).not.toMatch(/published|is live/)
     expect(failed.output).toContain('HTTP 502')
     expect(live()).toBe('version=0.1.0')
 
