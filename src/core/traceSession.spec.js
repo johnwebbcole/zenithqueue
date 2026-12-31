@@ -6,7 +6,9 @@ import { treeAltitude } from './horizon.js'
 import { findSkyline } from './skyline.js'
 import { pixelAim } from './sweep.js'
 import { rotationMatrix, turnBetween, turnMatrix, wrap360 } from './trace.js'
+import { beginTripod } from './tripod.js'
 import {
+  EARLY_FRAMES,
   MEASURE_MS,
   beginCheck,
   beginTrace,
@@ -488,6 +490,72 @@ describe('sweeping', () => {
       camera.look = () => ({ rows: new Array(WIDTH).fill(60), sure: 1, why: null })
       camera.move(0, 30, 3000)
       expect(camera.now).toMatchObject({ step: 'measure', trouble: 'unsteady' })
+    })
+    // On the first real trace, a minute's turn was made before the picture was measured, and lost (#203).
+    describe('what a turn sees before that is kept', () => {
+      /** Half a turn with the phone held level, so that nothing is measured, and then a tilt. */
+      const early = (rate = 8, deg = 0) => {
+        const camera = new Camera(chicago, deg).move(0, 22, 500)
+        camera.yard = () => 22
+        camera.turn(100, rate)
+        expect(camera.now).toMatchObject({ step: 'measure', focal: null })
+        expect(degrees(camera.now)).toEqual([])
+        return camera.move(100, 22, 500)
+      }
+      test.each([0, 14.8])('and is on the line once it is measured, with a declination of %d°', (deg) => {
+        const camera = early(8, deg).move(100, 33, 3000)
+        expect(camera.now.step).toBe('sweep')
+        expect(degrees(camera.now)).toEqual(expect.arrayContaining(Array.from({ length: 96 }, (_, i) => i + 2)))
+        for (const { az, alt } of tracedPoints(camera.now)) expect(Math.abs(alt - 22), `at ${az}°`).toBeLessThan(0.5)
+        expect(camera.now.early).toEqual([])
+      })
+      test('through giving up and trying again, and through marking by hand', () => {
+        const again = early().send({ type: 'measure-again' }).move(100, 33, 3000)
+        expect(degrees(again.now)).toContain(50)
+        const back = early().send({ type: 'by-hand' }).move(100, 22, 200).send({ type: 'by-sweep' }).move(100, 33, 3000)
+        expect(degrees(back.now)).toContain(50)
+      })
+      test('but not from a turn that was too fast', () => {
+        const camera = early(25).move(100, 33, 3000)
+        expect(camera.now.step).toBe('sweep')
+        expect(degrees(camera.now).filter((az) => az > 20 && az < 80)).toEqual([])
+      })
+      test('nor where the skyline was far from the middle, where the field of view counts', () => {
+        const camera = new Camera().move(0, 0, 500)
+        camera.yard = () => 22
+        camera.turn(60).move(60, 11, 3000)
+        expect(camera.now.step).toBe('sweep')
+        expect(degrees(camera.now).filter((az) => az > 5 && az < 50)).toEqual([])
+      })
+      test('with a limit, and the oldest go first', () => {
+        const camera = new Camera().move(0, 22, 500)
+        camera.yard = () => 22
+        for (let i = 0; i < 8; i++) camera.turn(i % 2 ? 0 : 160).send({ type: 'measure-again' })
+        expect(camera.now.early).toHaveLength(EARLY_FRAMES)
+        expect(camera.now.early.at(-1)?.t).toBeGreaterThan(camera.t - 1000)
+      })
+      test('and not on a tripod, whose turn starts later', () => {
+        const camera = early()
+        camera.now = { ...camera.now, early: [], step: 'tilt', tripod: beginTripod() }
+        expect(camera.move(100, 23, 1000).now.early).toEqual([])
+      })
+    })
+    test('says to stay put until it is done', () => {
+      expect(describeSweep(new Camera().move(0, 15, 500).now)).toMatch(/Don’t turn yet/)
+    })
+    test('a message stays for a second before another takes its place', () => {
+      const camera = new Camera().move(0, 15, 1500)
+      const clear = camera.look
+      /** @type {{ t: number, words: string }[]} */
+      const said = []
+      for (let i = 0; i < 40; i++) {
+        camera.look = i % 2 ? clear : () => ({ rows: new Array(WIDTH).fill(null), sure: 0, why: null })
+        camera.move(0, 15, 200)
+        const words = describeSweep(camera.now)
+        if (words !== said.at(-1)?.words) said.push({ t: camera.t, words })
+      }
+      expect(said.length).toBeGreaterThan(2)
+      said.slice(1).forEach(({ t }, i) => expect(t - (said[i]?.t ?? 0)).toBeGreaterThanOrEqual(1000))
     })
     test('frames count for nothing while the phone lies flat, where the lens is covered', () => {
       const camera = new Camera()
