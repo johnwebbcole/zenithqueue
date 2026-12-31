@@ -832,18 +832,19 @@ function sharpen(picture, ground, x, row) {
   const near = WINDOW_ROWS / 2 + 2
   // Among twigs there is no one edge to find.
   if (mean(picture, ground, x - WINDOW_SIDE, row - 3 * near, x + WINDOW_SIDE + 1, row - near) > 0.1) return row
+  // Light, not stops: half sky and half tree is halfway between them in light, but nearer sky in stops.
+  const light = (/** @type {number} */ y) => 2 ** (score[Math.min(height - 1, Math.max(0, y)) * width + x] ?? 0)
   const level = (/** @type {number} */ from) => {
     let sum = 0
-    for (let y = from; y < from + 3; y++) sum += score[Math.min(height - 1, Math.max(0, y)) * width + x] ?? 0
+    for (let y = from; y < from + 3; y++) sum += light(y)
     return sum / 3
   }
   const [sky, under] = [level(row - near - 3), level(row + near)]
-  if (sky - under < LEAST_DROP) return row
+  if (Math.log2(sky / under) < LEAST_DROP) return row
   // Adding up how much of each row is sky puts the edge where it belongs without looking for it.
   let sum = row - near
   for (let y = row - near; y < row + near; y++) {
-    const s = score[Math.min(height - 1, Math.max(0, y)) * width + x] ?? 0
-    sum += Math.min(1, Math.max(0, (s - under) / (sky - under)))
+    sum += Math.min(1, Math.max(0, (light(y) - under) / (sky - under)))
   }
   return Math.min(height, Math.max(0, sum))
 }

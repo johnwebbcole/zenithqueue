@@ -103,6 +103,26 @@ describe.each(SEEDS)('trees against the sky (picture %i)', (seed) => {
   })
 })
 
+describe('an edge partway down a row is found there, with no lean up or down', () => {
+  test.each(/** @type {[string, Paint, Partial<Scene>, number][]} */ ([
+    ['plain trees', flat([35, 58, 26]), {}, 0.1],
+    ['leaves', dark, {}, 0.1],
+    ['sunlit leaves', sunlit, {}, 0.1],
+    ['leaves, with noise', dark, { noise: 4 }, 0.1],
+    // Noise is a bigger share of what light there is.
+    ['leaves in a third of the light', dark, { noise: 3, exposure: 1 / 3 }, 0.15],
+  ]))('%s', (_name, paint, scene, within) => {
+    for (const sky of [blue, gray]) {
+      for (const drawn of [80, 80.25, 80.5, 80.75]) {
+        const { rows, sure } = findSkyline(drawFrame({ ...scene, sky, things: [below(() => drawn, paint)], looks: 4 }))
+        expect(sure).toBe(1)
+        const lean = rows.reduce((/** @type {number} */ sum, row) => sum + (row ?? 0) - drawn, 0) / WIDTH
+        expect(Math.abs(lean), `row ${drawn}: ${lean}`).toBeLessThanOrEqual(within)
+      }
+    }
+  })
+})
+
 test('the sun over half the picture spoils it', () => {
   const sun = { x: 60, y: 70, radius: 64, reach: 30 }
   expect(findSkyline(drawFrame({ sky: blue, things: [below(treeline(1), dark)], noise: 4, sun }))).toEqual({
