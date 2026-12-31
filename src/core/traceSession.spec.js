@@ -473,6 +473,14 @@ describe('sweeping', () => {
       expect(camera.now.step).toBe('sweep')
       expect(Math.abs((camera.now.focal ?? 0) / FOCAL - 1)).toBeLessThan(0.01)
     })
+    // The first two real traces measured the same phone as 107 and 127 (#209).
+    test('it is right when the phone turns under a sloping roof as it tilts', () => {
+      const camera = new Camera().move(0, 10, 500)
+      camera.yard = (az) => 15 + 0.3 * turnBetween(az, 0)
+      camera.move(8, 21, 4000)
+      expect(camera.now.step).toBe('sweep')
+      expect(Math.abs((camera.now.focal ?? 0) / FOCAL - 1)).toBeLessThan(0.02)
+    })
     test('a tilt of 3° doesn’t end it, and after 20 seconds it offers a way on', () => {
       const camera = new Camera()
       for (let i = 0; i < 6; i++) camera.move(0, 16.5, 1500).move(0, 13.5, 1500)
