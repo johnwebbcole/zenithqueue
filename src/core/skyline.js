@@ -6,8 +6,9 @@
  * 1. The obvious line. Sky is bright and bluer than what grows or is built, so one dividing value,
  *    chosen per picture, splits most frames. It is then set again from the sky's own brightness at
  *    each place, because a sky pales toward the horizon and a lens darkens the corners.
- * 2. What is under that line. Leaves are rough or green, and trees against the sky are far darker. A
- *    smooth, slightly darker patch may only be cloud.
+ * 2. What is under that line. Leaves are rough or green, trees against the sky are far darker, and a
+ *    sunlit roof is a warm color, which cloud in a blue sky isn't. A smooth, slightly darker patch may
+ *    only be cloud.
  * 3. Fainter edges above that line. A long straight one is a wall or a roof. A soft one is cloud.
  *    What is neither can't be told.
  *
@@ -15,7 +16,7 @@
  * balance adds nearly the same to every pixel, so it hardly moves anything.
  *
  * What it can't do: a wall or roof that matches the sky behind it leaves no edge in the picture, so
- * the line falls to whatever is below it. No real photograph has been tried (#150).
+ * the line falls to whatever is below it. Bare trees come out too low (#204).
  */
 
 /** @typedef {{ data: ArrayLike<number>, width: number, height: number }} Frame  RGBA, from the top left, upright */
@@ -91,6 +92,10 @@ const EDGE_NOISE = 5
 const UNDONE = 0.4
 /** Bluer than red by this many stops is clear sky, unless it is much darker than what is above it. */
 const CLEAR_BLUE = 0.5
+/** Redder than blue by this many stops is a warm color. Under a clear blue sky, cloud is white, gray or bluish. */
+const WARM = 0.1
+/** Unless it is lit by a low sun. Then it is redder than the sky by more than this many stops, as few roofs are. */
+const SUNSET = 0.2
 /** Fewer columns than this are noise, or nothing worth a mention. */
 const SHORT_EDGE = 6
 /** Brighter than what is above it by this many stops, it is sky under a dark cloud. Snow is not. */
@@ -792,6 +797,23 @@ function sunColumns({ data, width, height }, rows) {
 }
 
 /**
+ * Whether a clear blue sky stops at something of a warm color.
+ * @param {Picture} picture
+ * @param {number} x
+ * @param {number} row
+ */
+function isWarmUnderBlue(picture, x, row) {
+  // Clear of the edge itself, where the two are blended.
+  const above = /** @type {const} */ ([x - WINDOW_SIDE, row - 2 * EDGE_ROWS, x + WINDOW_SIDE + 1, row - 2])
+  const under = /** @type {const} */ ([x - WINDOW_SIDE, row + 2, x + WINDOW_SIDE + 1, row + 2 * EDGE_ROWS])
+  const [red, , blue] = picture.stopSums
+  if (!red || !blue || row <= 2) return false
+  const [skyRed, skyBlue] = [mean(picture, red, ...above), mean(picture, blue, ...above)]
+  const [itsRed, itsBlue] = [mean(picture, red, ...under), mean(picture, blue, ...under)]
+  return skyBlue - skyRed > CLEAR_BLUE && itsRed - itsBlue > WARM && itsRed - skyRed < SUNSET
+}
+
+/**
  * Whether what is under the obvious line is surely not cloud.
  * @param {Picture} picture
  * @param {number} x
@@ -800,6 +822,7 @@ function sunColumns({ data, width, height }, rows) {
 function isGroundBelow(picture, x, row) {
   const drop = dropAt(picture, x, row)
   if (drop < LEAST_DROP) return false
+  if (isWarmUnderBlue(picture, x, row)) return true
   const rough = groundness(picture, x, row + 1, row + 1 + 2 * WINDOW_ROWS) >= 1
   const wide = dropAt(picture, x, row, 2 * WINDOW_ROWS)
   // Glare veils treetops: they fade into it over many rows, and smoothly.
