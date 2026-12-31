@@ -57,7 +57,7 @@ test('settings survive a save and load', () => {
   saveSettings(store, settings)
   expect(loadSettings(store)).toEqual(settings)
 })
-test('agent access is off until a plain yes is saved, and then survives (D-48)', () => {
+test('agent access is off until a plain yes is saved, and then survives (D-49)', () => {
   for (const said of [undefined, 'true', 'off', '']) {
     expect(loadAgentAccess(memoryStore(said === undefined ? {} : { 'zenithqueue.agent': said }))).toBe(false)
   }

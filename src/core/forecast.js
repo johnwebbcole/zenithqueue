@@ -1,5 +1,5 @@
 /**
- * The cloud, haze and temperature forecast, for someone who has turned it on (D-48): what is asked of
+ * The cloud, haze and temperature forecast, for someone who has turned it on (D-49): what is asked of
  * the weather service, and what its answers say of each night.
  */
 import { MAX_DROP_C } from './settings.js'
@@ -64,7 +64,7 @@ const tenth = (/** @type {number} */ degrees) => Math.round(degrees * 10) / 10 +
 
 /**
  * @param {Place} site
- * @returns {Place} its position rounded to 0.1°, which is all of it that a weather service may be sent (D-48)
+ * @returns {Place} its position rounded to 0.1°, which is all of it that a weather service may be sent (D-49)
  */
 export const placeOf = ({ lat, lon }) => ({ lat: tenth(lat), lon: tenth(lon) })
 

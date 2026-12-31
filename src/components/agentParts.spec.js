@@ -14,7 +14,7 @@ const access = (/** @type {{ on: boolean, refused?: boolean }} */ { on, refused 
 const notice = (/** @type {string[]} */ ...texts) =>
   render(AgentNotice, { props: { changes: texts.map((text) => ({ text })), onundo: noop, ondismiss: noop } }).body
 
-test('the switch says what an agent can do and work out, on or off (D-48)', () => {
+test('the switch says what an agent can do and work out, on or off (D-49)', () => {
   expect(access({ on: false })).not.toMatch(/ checked/)
   expect(access({ on: true })).toMatch(/ checked/)
   for (const on of [true, false]) {

@@ -1,6 +1,6 @@
 <script>
   /**
-   * The choice to let an AI agent in this browser use the app, and what it could learn if so (D-48).
+   * The choice to let an AI agent in this browser use the app, and what it could learn if so (D-49).
    * `refused` is whether the browser wouldn't take some of the tools.
    * @type {{ on: boolean, refused: boolean, onchange: (on: boolean) => void }}
    */

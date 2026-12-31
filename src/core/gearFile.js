@@ -22,7 +22,7 @@ const DAMAGED = 'This gear file is damaged.'
 const NOTHING = 'This gear file holds no scopes or filters.'
 
 /**
- * @param {Gear} gear  the settings can be given whole. Only their gear is written (D-48).
+ * @param {Gear} gear  the settings can be given whole. Only their gear is written (D-49).
  * @returns {string} the text of the gear file, laid out to be read by a person too
  */
 export function toGearFile({ rigs, filters }) {

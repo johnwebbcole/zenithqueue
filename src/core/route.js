@@ -1,6 +1,6 @@
 /**
  * The addresses of the app, such as `#targets/m1?date=2027-01-08&scope=f4`. The part after the `?`
- * says which night is being looked at and through which scope. Never anything about the site (D-48).
+ * says which night is being looked at and through which scope. Never anything about the site (D-49).
  *
  * A run of nights adds its last one, and those set by hand, such as
  * `#targets?date=2027-01-05&through=2027-01-09&off=2027-01-07`. Several are joined by a dot, and `on`

@@ -22,7 +22,7 @@ import { DEFAULT_SEEING, SEEING } from './suggest.js'
  * @property {Record<string, number>} [angles]  the camera angle chosen, in degrees, under "rig:target"
  * @property {Record<string, number>} [goals]  the hours wanted on a target, by its id
  * @property {string[]} [guesses]  the timings to leave at their guess, though measured (D-31)
- * @property {boolean} [cloudForecast]  there only once the cloud forecast is turned on (D-48)
+ * @property {boolean} [cloudForecast]  there only once the cloud forecast is turned on (D-49)
  */
 /** @typedef {Pick<Settings, 'rigs' | 'filters'>} Gear */
 /** @typedef {import('./gear.js').Filter} Filter */
@@ -40,7 +40,7 @@ const UNNAMED = 'Tree line'
 // A night's choice expires with the night, so it is kept apart from the settings: it goes in no
 // backup, and making it doesn't ask for one.
 const NIGHTS_KEY = 'zenithqueue.nights'
-// Whether an agent may use the app is agreed to on each device (D-48). Kept beside the settings, it
+// Whether an agent may use the app is agreed to on each device (D-49). Kept beside the settings, it
 // goes in no backup, and restoring one can neither turn it on nor off.
 const AGENT_KEY = 'zenithqueue.agent'
 /** Enough for the drop of every night in a run of 14, without losing tonight's choice. */
@@ -497,7 +497,7 @@ export function saveSettings(store, settings) {
 
 /**
  * @param {Store} store
- * @returns {boolean} whether an AI agent may use the app. Nothing but a saved yes turns it on (D-48).
+ * @returns {boolean} whether an AI agent may use the app. Nothing but a saved yes turns it on (D-49).
  */
 export function loadAgentAccess(store) {
   try {

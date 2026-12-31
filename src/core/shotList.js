@@ -2,7 +2,7 @@
  * What to set at the scope to shoot one target the person chose: when to start and stop, the frames
  * that fill each stretch, and how to point and frame it, on one night or several. The rows here are
  * both shown and copied, so the two can't differ, and none of them states the site's position
- * (D-48).
+ * (D-49).
  */
 import { positionOf } from './asiair.js'
 import { shotsFor, waitMinutes } from './frames.js'

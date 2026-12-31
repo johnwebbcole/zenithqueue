@@ -19,7 +19,7 @@
 
   /** A file that has been read and waits for a yes. @type {{ name: string, settings: Settings, exported: string } | null} */
   let waiting = $state(null)
-  /** Whether to turn on the file's forecast. Agreeing on one device doesn't agree on another (D-48). */
+  /** Whether to turn on the file's forecast. Agreeing on one device doesn't agree on another (D-49). */
   let agreed = $state(false)
   let status = $state('')
   let error = $state('')

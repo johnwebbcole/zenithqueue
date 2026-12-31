@@ -24,7 +24,7 @@ describe('the committed gear file', () => {
     expect(committed).toBe(toGearFile(exampleGear()))
   })
 
-  test('says nothing about a place (D-48)', () => {
+  test('says nothing about a place (D-49)', () => {
     /** @type {string[]} */
     const keys = []
     JSON.parse(committed, (key, value) => {

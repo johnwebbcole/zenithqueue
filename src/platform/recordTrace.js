@@ -1,6 +1,6 @@
 /**
  * Records a trace on this device: the camera's video, and a log of everything the trace was given.
- * Nothing here saves or sends it (D-48).
+ * Nothing here saves or sends it (D-49).
  */
 import { isFull, logEvent, recordingNames, startLog, writeRecording } from '../core/traceRecording.js'
 

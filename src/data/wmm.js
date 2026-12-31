@@ -1,6 +1,6 @@
 /**
  * The World Magnetic Model, WMM2025: how the earth's magnetic field lies, to correct a compass to true
- * north without sending the site anywhere (D-46, D-48).
+ * north without sending the site anywhere (D-46, D-49).
  *
  * Copied unchanged from WMM2025COF/WMM.COF, dated 2024-11-13, in NOAA's archive
  * https://www.ncei.noaa.gov/sites/default/files/2024-12/WMM2025COF.zip, linked from
