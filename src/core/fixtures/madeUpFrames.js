@@ -20,6 +20,8 @@
  *   added over everything: a disc, and a glow that fades to nothing `reach` pixels past its edge
  * @property {number} [noise]  standard deviation, in the same units as a color
  * @property {number} [seed]
+ * @property {number} [looks]  how many each way are blended into a pixel. An edge falls on a whole
+ *   number of them, so 2 can draw one at row 80.5 and not at 80.25
  */
 
 /**
@@ -125,22 +127,22 @@ export const block = ({ left, right, top, bottom = Infinity }, paint) => ({
  * @returns {{ data: Uint8ClampedArray, width: number, height: number }} an upright frame, as RGBA
  */
 export function drawFrame({
-  width = 120, height = 160, sky, things = [], exposure = 1, balance = [1, 1, 1], falloff = 0, sun, noise = 0, seed = 1,
+  width = 120, height = 160, sky, things = [], exposure = 1, balance = [1, 1, 1], falloff = 0, sun, noise = 0, seed = 1, looks = 2,
 }) {
   const random = randomFrom(seed)
   const front = things.toReversed()
   const data = new Uint8ClampedArray(width * height * 4)
-  // Four looks at each pixel, so edges are blended as a lens and a shrunken frame blend them.
-  const looks = [0.25, 0.75]
+  // Several looks at each pixel, so edges are blended as a lens and a shrunken frame blend them.
+  const steps = Array.from({ length: looks }, (_, i) => (i + 0.5) / looks)
   for (let row = 0; row < height; row++) {
     for (let x = 0; x < width; x++) {
       /** @type {Color} */
       const sum = [0, 0, 0]
-      for (const dy of looks) {
-        for (const dx of looks) {
+      for (const dy of steps) {
+        for (const dx of steps) {
           const paint = front.find((thing) => thing.inside(x + dx, row + dy))?.paint ?? sky
           const color = paint(x + dx, row + dy)
-          for (let c = 0; c < 3; c++) sum[c] = (sum[c] ?? 0) + (color[c] ?? 0) / 4
+          for (let c = 0; c < 3; c++) sum[c] = (sum[c] ?? 0) + (color[c] ?? 0) / looks ** 2
         }
       }
       let glow = 0
