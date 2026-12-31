@@ -45,6 +45,8 @@ function pretendPhone() {
   }
   /** How far the phone leans to its right, in degrees. */
   let lean = 0
+  /** Ends the wait for the turn under way. */
+  let arrived = () => {}
   Object.assign(window, {
     lean(/** @type {number} */ deg) {
       lean = deg
@@ -53,7 +55,8 @@ function pretendPhone() {
       speed = faster
       const at = now()
       Object.assign(path, { h0: at.h, e0: at.e, h1: h, e1: e, from: performance.now(), ms })
-      return new Promise((done) => setTimeout(() => done(undefined), ms))
+      // Not after a fixed time: the readings can lag the clock, which leaves the phone short of where it was turned.
+      return new Promise((done) => (arrived = () => done(undefined)))
     },
   })
 
@@ -84,6 +87,7 @@ function pretendPhone() {
       const alpha = (((compassOff - h) % 360) + 360) % 360
       const event = new Event('deviceorientationabsolute')
       window.dispatchEvent(Object.assign(event, leaning(alpha, 90 + e), { absolute: true }))
+      if (time >= path.from + path.ms) arrived()
     }
   }
 
