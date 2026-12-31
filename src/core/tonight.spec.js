@@ -183,24 +183,46 @@ describe('the moon', () => {
 })
 
 describe('tonightAt', () => {
-  const tonight = (/** @type {string} */ utc) => tonightAt(new Date(utc), huntsville)
+  const sydney = { name: 'Sydney', lat: -33.8688, lon: 151.2093, elevM: 20, tz: 'Australia/Sydney' }
+  const tonight = (/** @type {string} */ utc, site = huntsville) => tonightAt(new Date(utc), site)
 
-  test('is still last evening until noon at the site', () => {
+  // Sunrise by NOAA's published equations, which leave out the height of the site. The app's own is
+  // given 2 minutes either way.
+  test.each([
+    ['2027-01-09T12:54:10Z', '2027-01-08', '2027-01-09', huntsville],
+    ['2027-01-01T12:53:38Z', '2026-12-31', '2027-01-01', huntsville],
+    // The clocks change early on both of these mornings.
+    ['2027-03-14T11:58:28Z', '2027-03-13', '2027-03-14', huntsville],
+    ['2027-11-07T12:12:24Z', '2027-11-06', '2027-11-07', huntsville],
+    // Never fully dark, and the sun still sets.
+    ['2027-06-21T08:22:06Z', '2027-06-20', '2027-06-21', { ...huntsville, lat: 60 }],
+    // The date at the site, not in UTC.
+    ['2027-01-07T18:52:55Z', '2027-01-07', '2027-01-08', sydney],
+  ])('moves on at sunrise at the site, %s', (sunrise, before, after, site) => {
+    const at = (/** @type {number} */ minutes) => tonightAt(new Date(Date.parse(sunrise) + minutes * MINUTE), site)
+    expect([at(-2), at(2)]).toEqual([before, after])
+  })
+
+  test('is last evening after midnight, and today’s for the rest of the morning and day', () => {
+    expect(tonight('2027-01-09T05:59:00Z')).toBe('2027-01-08') // 11:59 PM
     expect(tonight('2027-01-09T06:00:00Z')).toBe('2027-01-08') // midnight
-    expect(tonight('2027-01-09T17:59:00Z')).toBe('2027-01-08') // 11:59 AM
+    expect(tonight('2027-01-09T08:00:00Z')).toBe('2027-01-08') // 2 AM
+    expect(tonight('2026-12-31T17:54:00Z')).toBe('2026-12-31') // 11:54 AM
     expect(tonight('2027-01-09T18:00:00Z')).toBe('2027-01-09') // noon
+    expect(tonight('2027-01-10T01:00:00Z')).toBe('2027-01-09') // 7 PM
   })
-  test('goes back across a month and a year', () => {
-    expect(tonight('2027-01-01T12:00:00Z')).toBe('2026-12-31')
+
+  test.each(['2026-12-21', '2027-06-21'])('moves on at noon where the sun doesn’t rise that day, %s', (date) => {
+    const tromso = { name: 'Tromsø', lat: 69.6492, lon: 18.9553, elevM: 10, tz: 'Europe/Oslo' }
+    const at = (/** @type {string} */ time) => tonight(`${date}T${time}:00${date < '2027' ? '+01:00' : '+02:00'}`, tromso)
+    expect([at('11:59'), at('12:00')]).toEqual([addDays(date, -1), date])
   })
-  test('follows daylight saving time', () => {
-    expect(tonight('2027-03-14T16:59:00Z')).toBe('2027-03-13') // 11:59 AM CDT
-    expect(tonight('2027-03-14T17:00:00Z')).toBe('2027-03-14')
-    expect(tonight('2027-11-07T17:59:00Z')).toBe('2027-11-06') // 11:59 AM CST
-    expect(tonight('2027-11-07T18:00:00Z')).toBe('2027-11-07')
-  })
-  test("uses the date at the site, not the device's or UTC's", () => {
-    expect(tonightAt(new Date('2027-01-08T05:00:00Z'), { ...huntsville, tz: 'Australia/Sydney' })).toBe('2027-01-08')
+
+  test('never waits past noon for a late sunrise, nor takes yesterday’s for today’s', () => {
+    // The sun is up for about an hour in late January, and is highest at about 2:40 PM.
+    const utqiagvik = { name: 'Utqiaġvik', lat: 71.2906, lon: -156.7886, elevM: 5, tz: 'America/Anchorage' }
+    const at = (/** @type {string} */ time) => tonight(`2027-01-25T${time}:00-09:00`, utqiagvik)
+    expect([at('02:00'), at('11:59'), at('12:00')]).toEqual(['2027-01-24', '2027-01-24', '2027-01-25'])
   })
 })
 

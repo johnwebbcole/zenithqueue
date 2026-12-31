@@ -179,9 +179,10 @@ test('two cameras shooting at once are two frames', () => {
 test('keeps a night across midnight together, under its evening, in time order', () => {
   const { progress } = totalHours(
     [
-      // 1:30 AM and 11:50 PM in Chicago, then the next evening.
+      // 1:30 AM and 11:50 PM in Chicago, 11:59 AM, long after sunrise, then the next evening.
       frame({ start: '2027-01-09T07:30:00.000Z' }),
       frame({ start: '2027-01-09T05:50:00.000Z' }),
+      frame({ start: '2027-01-09T17:59:00.000Z' }),
       frame({ start: '2027-01-10T01:00:00.000Z' }),
     ],
     options,
@@ -192,6 +193,7 @@ test('keeps a night across midnight together, under its evening, in time order',
       frames: [
         { start: '2027-01-09T05:50:00.000Z', seconds: 300, target: 'm76', filter: 'l-extreme' },
         { start: '2027-01-09T07:30:00.000Z', seconds: 300, target: 'm76', filter: 'l-extreme' },
+        { start: '2027-01-09T17:59:00.000Z', seconds: 300, target: 'm76', filter: 'l-extreme' },
       ],
     },
     { date: '2027-01-09', frames: [{ start: '2027-01-10T01:00:00.000Z', seconds: 300, target: 'm76', filter: 'l-extreme' }] },

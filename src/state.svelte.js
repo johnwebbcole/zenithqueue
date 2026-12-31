@@ -39,7 +39,7 @@ export const settings = $state(loadSettings(localStorage))
  */
 export const plan = $state({ rigId: null, date: null })
 
-/** The time, moved on by the app so that "tonight" turns over at noon while it is open. */
+/** The time, moved on by the app so that "tonight" turns over at sunrise while it is open. */
 export const clock = $state({ now: new Date() })
 
 /**
@@ -219,7 +219,7 @@ export function setDate(date) {
   const from = shownDate() || firstBefore
   if (!date) firstBefore = from
   else if (plan.nights && from) setRun(movedRun(plan.nights, { from, to: date }))
-  // Picking tonight means tonight, which moves on at noon.
+  // Picking tonight means tonight, which moves on at sunrise.
   plan.date = date === tonightNow ? null : date
 }
 
