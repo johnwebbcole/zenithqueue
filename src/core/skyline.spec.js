@@ -213,6 +213,44 @@ describe.each(SEEDS)('buildings (picture %i)', (seed) => {
   })
 })
 
+// The first real recording had a sunlit roof under a cloudless sky, and it was taken for cloud (#202).
+describe.each(SEEDS)('a warm color under a clear blue sky (picture %i)', (seed) => {
+  const eaves = (/** @type {number} */ x) => 70 + 4 * seed + 0.08 * x
+  test.each(/** @type {[string, Color][]} */ ([
+    ['a sunlit pale roof', [128, 119, 102]],
+    ['a brown roof', [112, 99, 82]],
+    ['a tan wall in shade', [104, 94, 78]],
+  ]))('%s is found', (_name, color) => {
+    expectLine({ sky: blue, things: [below(eaves, flat(color))], noise: 2, seed }, eaves, { sure: 0.95, within: 1 })
+  })
+
+  test('a wall as red and bright as a sunset cloud is found or left out, never put lower', () => {
+    expectLine({ sky: blue, things: [below(eaves, flat([215, 172, 140]))], noise: 2, seed }, eaves, { sure: 0 })
+  })
+
+  // Soft at its edge, as cloud is.
+  const bank = (/** @type {Color} */ color, bottom = Infinity) => /** @type {Paint} */ ((x, y) => {
+    const top = ragged(70, 14, seed)(x)
+    return mix(blue(x, y), color, Math.min((y - top) / 8, (bottom - y) / 8))
+  })
+  /** @type {[string, Color][]} */
+  const clouds = [
+    ['white', [240, 242, 246]],
+    ['gray', [150, 155, 163]],
+    ['dark', [112, 116, 124]],
+    ['sunset', [250, 176, 128]],
+    ['dull pink', [205, 160, 150]],
+  ]
+  test.each(clouds)('%s cloud down to the bottom of the picture is not', (_name, color) => {
+    const { rows } = findSkyline(drawFrame({ sky: bank(color), noise: 2, seed }))
+    expect(rows.filter((row) => row !== null && row < HEIGHT)).toEqual([])
+  })
+  test.each(clouds)('%s cloud over trees leaves the line at the trees', (_name, color) => {
+    const line = (/** @type {number} */ x) => treeline(seed)(x) + 20
+    expectLine({ sky: bank(color), things: [below(line, dark)], noise: 2, seed }, line, { sure: 0 })
+  })
+})
+
 describe('nothing to find', () => {
   test.each(/** @type {[string, Paint][]} */ ([
     ['dark leaves', dark],
