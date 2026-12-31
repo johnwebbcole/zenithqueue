@@ -207,7 +207,7 @@ Whether the camera shows treetops after dark isn't known yet. Dusk suits best if
 In tests with a drawn yard, the saved line was within 1° of the true one all the way round, and about a quarter of a degree out on average. A real phone adds its own errors:
 
 - **The compass** can be several degrees off, which turns the whole line.
-- **The picture may lag** behind the motion sensors. A tenth of a second, at 8° a second, moved the line about 1° in the direction you turn. Turning more slowly makes this smaller.
+- **The picture lags** behind the motion sensors. The app allows for 35 thousandths of a second, which was measured on one iPhone. If yours lags a tenth of a second more than that, a turn at 8° a second moves the line about 1° in the direction you turn. Turning more slowly makes this smaller.
 - **The far edges of the picture** are measured less exactly, so keep the skyline near the middle line.
 
 On a tripod the tilt is locked, so the skyline is often far from the middle, and the line leans harder on how well the picture was measured. That is why the head tilts further than your hand does. In the drawn yard, with trees from 5° to 45° high and one tilt, the line was still within 1°. The app assumes the compass drifts evenly over the turn. If it jumps instead, some of the line stays out by up to that jump.
