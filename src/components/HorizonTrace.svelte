@@ -265,7 +265,7 @@
           onaim={(aim) => send({ type: 'aim', aim })}
           onmark={mark}
           onstream={(stream) => recorder?.camera(stream)}
-          hideMark={session.step === 'measure' || !!guide?.next || settingUp}
+          hideMark={!!guide?.next || settingUp}
           hideDirection={!!guide?.title || settingUp}
           {picture}
           beside={checking || session.step === 'find-north' ? undefined : beside}
@@ -273,14 +273,14 @@
           {#if guide?.title}
             <TraceTripod {session} {guide} {missing} {covered} />
           {/if}
-          {#if session.step === 'measure' || (session.step === 'tilt' && session.focal === null)}
+          {#if session.step === 'tilt' && session.focal === null}
             <progress aria-label="Tilt seen so far" value={measureProgress(session)}></progress>
           {:else if !guide?.title && !settingUp}
             <!-- On a tripod the ring stands in for it. -->
             <TraceStrip {points} {marks} {missing} heading={direction?.heading ?? null} />
           {/if}
           <!-- A saved line has nothing to choose another of until one is chosen. -->
-          {#if (session.step !== 'measure' || points.length) && (!later || session.target) && (session.step === 'close' || !(guide?.next || settingUp))}
+          {#if (!later || session.target) && (session.step === 'close' || !(guide?.next || settingUp))}
             <div class="row">
               {#if checking}
                 <button type="button" class="button" onclick={() => send({ type: 'back' })}>Choose another</button>
@@ -392,9 +392,7 @@
 {/snippet}
 
 {#snippet besideMark()}
-  {#if session.step === 'measure'}
-    <button type="button" class="button wide" onclick={() => send({ type: 'by-hand' })}>Mark by hand</button>
-  {:else if session.step === 'sweep'}
+  {#if session.step === 'sweep'}
     <button type="button" class="button beside" onclick={() => send({ type: session.paused ? 'resume' : 'pause' })}>
       {session.paused ? 'Resume' : 'Pause'}
     </button>

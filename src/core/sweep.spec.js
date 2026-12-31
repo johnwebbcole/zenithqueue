@@ -4,7 +4,7 @@ import { treeAltitude } from './horizon.js'
 import { findSkyline } from './skyline.js'
 import {
   FOCAL_MAX_SPREAD,
-  FOCAL_MIN_RANGE,
+  FOCAL_TRIPOD_RANGE,
   MAX_SAMPLES,
   addSamples,
   fitFocal,
@@ -150,7 +150,7 @@ describe('fitFocal', () => {
   test('says so when the phone was hardly tilted', () => {
     const range = fitFocal(tilt(3), HEIGHT)?.range
     expect(range).toBeCloseTo(3, 6)
-    expect(range).toBeLessThan(FOCAL_MIN_RANGE)
+    expect(range).toBeLessThan(FOCAL_TRIPOD_RANGE)
   })
 
   test('leaves out rows that are only the edge of the frame', () => {
@@ -199,8 +199,7 @@ describe('fitFocalAcross', () => {
     for (const focal of [FOCAL, 115]) {
       const fit = fitFocalAcross(pictures(roof, ways(turn), focal), frame)
       expect(off(fit, focal)).toBeLessThan(0.02)
-      expect(fit?.spread).toBeLessThan(FOCAL_MAX_SPREAD)
-      expect(fit?.range).toBeGreaterThan(FOCAL_MIN_RANGE)
+      expect(fit?.rise).toBeGreaterThan(1)
     }
   })
 
@@ -222,8 +221,29 @@ describe('fitFocalAcross', () => {
     expect(off(fitFocalAcross(wrong, frame))).toBeLessThan(0.02)
   })
 
-  test('a turn with no tilt is not enough', () => {
-    expect(fitFocalAcross(pictures(roof, ways(20, 0)), frame)?.range ?? 0).toBeLessThan(FOCAL_MIN_RANGE)
+  test('a turn with no tilt is enough, under trees that are not level', () => {
+    const trees = (/** @type {number} */ az) => 15 + 5 * Math.sin(az * 6 * RAD)
+    const fit = fitFocalAcross(pictures(trees, ways(50, 0)), frame)
+    expect(off(fit)).toBeLessThan(0.02)
+    expect(fit?.rise).toBeGreaterThan(1)
+  })
+
+  test.each([1, 2, 3])('ragged treetops, never twice the same, don’t make a long lens fit better (seed %i)', (seed) => {
+    const random = randomFrom(seed)
+    const trees = (/** @type {number} */ az) => 18 + 5 * Math.sin(az * 6 * RAD)
+    // Nobody turns quite level.
+    const wander = Array.from({ length: 30 }, (_, i) => /** @type {[number, number]} */ ([i * 1.6, 18 + 5 * Math.sin(i / 8)]))
+    const seen = pictures(trees, wander).map(({ matrix, rows }) => ({ matrix, rows: rows.map((row) => row + 8 * (random() - 0.5)) }))
+    expect(off(fitFocalAcross(seen, frame))).toBeLessThan(0.1)
+  })
+
+  test('says that any would do for a phone held still', () => {
+    expect(fitFocalAcross(pictures(roof, ways(0, 0)), frame)?.rise ?? 0).toBeLessThan(0.1)
+  })
+
+  test('says so too for a turn along a level skyline held in the middle', () => {
+    const middle = Array.from({ length: 40 }, (_, i) => /** @type {[number, number]} */ ([90 + i, 15]))
+    expect(fitFocalAcross(pictures(level, middle), frame)?.rise ?? 0).toBeLessThan(0.2)
   })
 
   test('has nothing to say about too little', () => {

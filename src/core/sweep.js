@@ -28,12 +28,10 @@ import { MERGE_DEG, clampAlt, closeSweep, directionOf, turnBetween, wrap360 } fr
  * @typedef {{ matrix: Matrix, rows: (number | null)[] }} HeldFrame  the frame's matrix, from `frameMatrix`
  */
 
-/** The least tilt, in degrees, that measures the field of view. */
-export const FOCAL_MIN_RANGE = 8
 /**
- * The same for a phone on a tripod. With the head locked the skyline can be 20° from the middle of the
- * picture, where an error in the field of view counts, and a head tilts this far easily. Over 8° the
- * field of view came out within 3.5%, 19 times in 20, and over 16° within 1.7%.
+ * The least tilt, in degrees, that measures the field of view with a phone on a tripod. With the head
+ * locked the skyline can be 20° from the middle of the picture, where an error in it counts, and a head
+ * tilts this far easily. Over 8° it came out within 3.5%, 19 times in 20, and over 16° within 1.7%.
  */
 export const FOCAL_TRIPOD_RANGE = 15
 /** The most that the skyline's height may still vary over it, in degrees. */
@@ -48,13 +46,18 @@ export const JOIN_DEG = 30
 const LINE_TOLERANCE = 0.25
 /** About how many columns `fitFocalAcross` uses, over all the frames, so that a long wait costs no more. */
 const FIT_COLUMNS = 2400
-/** The fewest frames that must have seen a direction, and the fewest directions tilted past, to count. */
+/** The fewest frames that must have seen a direction for it to count. */
 const FIT_SEEN = 4
-const FIT_DIRECTIONS = 5
+/** How far off, as a share, a field of view is tried to see how much worse it fits. */
+const FIT_OFF = 0.08
 /** The most that one column counts as wrong, in degrees, or a limb seen in one picture alone would decide it. */
 const FIT_CAP = 1.5
+/** Some error is always there, in degrees, or a level skyline would seem to fit one field of view infinitely well. */
+const FIT_LEAST = 0.1
 /** Fields of view looked for down the frame, in degrees: from a long lens to the widest. */
 const VIEWS = { least: 10, most: 130 }
+/** The same for a phone in the hand, either way up. A long lens can seem to fit ragged trees, by seeing few of them twice. */
+const HAND_VIEWS = { least: 34, most: 106 }
 
 const RAD = Math.PI / 180
 
@@ -127,7 +130,7 @@ export function pixelOf(matrix, focal, { az, alt }, width, height) {
  * @param {number} frameHeight  in pixels
  * @returns {{ focal: number, spread: number, range: number } | null} `spread` is the standard
  *   deviation left over and `range` how far the phone was tilted, both in degrees. Accept it from
- *   `FOCAL_MIN_RANGE` up and to `FOCAL_MAX_SPREAD`. Null for fewer than 3 samples.
+ *   `FOCAL_TRIPOD_RANGE` up and to `FOCAL_MAX_SPREAD`. Null for fewer than 3 samples.
  */
 export function fitFocal(samples, frameHeight) {
   const used = samples.filter(({ row }) => row > 0 && row < frameHeight)
@@ -148,21 +151,20 @@ export function fitFocal(samples, frameHeight) {
 }
 
 /**
- * Measure the field of view from any pictures of the same skyline, while the phone tilts and turns.
+ * Measure the field of view from any pictures of the same skyline, while the phone turns or tilts.
  * A skyline slopes, so its height is compared only with its height in the same direction, to a degree.
  * The right `focal` is the one that makes each direction agree with itself best. Unlike `fitFocal` it
  * needs headings, but only over the few seconds in which these were seen.
  * @param {HeldFrame[]} frames
  * @param {{ width: number, height: number }} frame
- * @returns {{ focal: number, spread: number, range: number } | null} as for `fitFocal`, with `range`
- *   the tilt that at least `FIT_DIRECTIONS` directions were each seen over. Null for too few seen
- *   often enough.
+ * @returns {{ focal: number, spread: number, rise: number } | null} `rise` is how much worse one 8% off
+ *   would fit, as a share of what is left over. Near 0, as for a phone held still, any would do as
+ *   well. `spread` is as for `fitFocal`, but says little: the tops of bare trees vary whatever the
+ *   lens. Null when no direction was seen often enough, or no phone's lens fits.
  */
 export function fitFocalAcross(frames, { width, height }) {
-  const tilts = frames.map(({ matrix }) => pixelAim(matrix, height, width / 2, height / 2, width, height).height)
   const step = Math.max(1, Math.round((frames.length * width) / FIT_COLUMNS))
-  const tryView = (/** @type {number} */ view) => {
-    const focal = height / 2 / Math.tan((view / 2) * RAD)
+  const spreadAt = (/** @type {number} */ focal) => {
     /** @type {Map<number, { alt: number, frame: number }[]>} */
     const seen = new Map()
     frames.forEach(({ matrix, rows }, i) => {
@@ -179,28 +181,30 @@ export function fitFocalAcross(frames, { width, height }) {
       }
     })
     const often = [...seen.values()].filter((all) => new Set(all.map(({ frame }) => frame)).size >= FIT_SEEN)
+    // What is wrong by a row is fewer degrees through a longer lens, which would then seem to fit better.
+    // So degrees are counted as if through one that sees 70° along the longer side.
+    const scale = focal / (0.7 * Math.max(width, height))
     let [sum, count] = [0, 0]
     for (const all of often) {
       const middle = median(all.map(({ alt }) => alt))
-      for (const { alt } of all) sum += Math.min(FIT_CAP, Math.abs(alt - middle)) ** 2
+      for (const { alt } of all) sum += Math.min(FIT_CAP, Math.abs(alt - middle) * scale) ** 2
       count += all.length
     }
-    return { focal, often, spread: count ? Math.sqrt(sum / count) : Infinity }
+    return count ? Math.sqrt(sum / count) : Infinity
   }
-  let view = VIEWS.least
-  let best = tryView(view)
+  let view = HAND_VIEWS.least
+  let best = { focal: 0, spread: Infinity }
   const consider = (/** @type {number} */ v) => {
-    const tried = tryView(v)
-    if (tried.spread < best.spread) [view, best] = [v, tried]
+    const focal = height / 2 / Math.tan((v / 2) * RAD)
+    const spread = spreadAt(focal)
+    if (spread < best.spread) [view, best] = [v, { focal, spread }]
   }
-  for (let v = VIEWS.least; v <= VIEWS.most; v += 4) consider(v)
+  for (let v = HAND_VIEWS.least; v <= HAND_VIEWS.most; v += 4) consider(v)
   for (let by = 2; by > 0.1; by /= 2) for (const v of [view - by, view + by]) consider(v)
-  const ranges = best.often.map((all) => {
-    const each = all.map(({ frame }) => tilts[frame] ?? 0)
-    return Math.max(...each) - Math.min(...each)
-  })
-  const range = ranges.sort((a, b) => b - a)[FIT_DIRECTIONS - 1]
-  return range === undefined ? null : { focal: best.focal, spread: best.spread, range }
+  // At either end, the best is somewhere past it.
+  if (best.spread === Infinity || view <= HAND_VIEWS.least || view >= HAND_VIEWS.most) return null
+  const off = Math.min(spreadAt(best.focal * (1 + FIT_OFF)), spreadAt(best.focal / (1 + FIT_OFF)))
+  return { ...best, rise: (off ** 2 + FIT_LEAST ** 2) / (best.spread ** 2 + FIT_LEAST ** 2) - 1 }
 }
 
 /**

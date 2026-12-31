@@ -79,7 +79,7 @@ class Recorded {
   }
 }
 
-const swept = (date = DAY) => new Recorded(date).send({ type: 'start' }).move(0, 15, 500).move(0, 26, 3000).move(0, 15, 1500)
+const swept = (date = DAY) => new Recorded(date).send({ type: 'start' }).move(0, 15, 500).move(0, 26, 3000).move(0, 15, 3000).move(0, 26, 3000).move(0, 15, 1500)
 
 describe('a recording run again gives the same line', () => {
   test('for a whole sweep', () => {
@@ -145,7 +145,7 @@ describe('what is kept out (D-48)', () => {
 describe('the log', () => {
   test('notes each change of step, and why frames were turned down, once', () => {
     const { states } = swept().log
-    expect(states.map(({ step }) => step)).toEqual(expect.arrayContaining(['find-north', 'measure', 'sweep']))
+    expect(states.map(({ step }) => step)).toEqual(expect.arrayContaining(['find-north', 'sweep']))
     expect(states.at(-1)?.focal).toBeGreaterThan(0)
     states.forEach((state, i) => i && expect({ ...state, at: 0 }).not.toEqual({ ...states[i - 1], at: 0 }))
   })
