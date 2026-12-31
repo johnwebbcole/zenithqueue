@@ -53,3 +53,12 @@ test('a failure says so beside the last forecast, or what to do without one', ()
 test('says when the nights are too far off to ask about', () => {
   expect(text({ on: true, reachable: false })).toContain('No forecast reaches these nights. It covers the next 16 days.')
 })
+
+test('says that it brings haze and where the rows appear, off and on, and credits both sources', () => {
+  for (const several of [true, false]) {
+    expect(text({ several })).toContain('Also fetches haze, and shows cloud and transparency by the hour under each target’s chart.')
+    const on = text({ on: true, several, fetched: now })
+    expect(on).toContain('Cloud and transparency, which is worked out from haze, show by the hour under each target’s chart.')
+    expect(on).toContain('Weather data by Open-Meteo.com , with haze from Copernicus (CAMS)')
+  }
+})

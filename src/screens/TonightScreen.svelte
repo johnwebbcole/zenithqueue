@@ -20,6 +20,7 @@
     settings,
     shownDate,
     shownForecast,
+    skyFor,
     tonight,
   } from '../state.svelte.js'
 
@@ -58,6 +59,7 @@
     allowances={allowances()}
     onchoose={(changes) => choose(date, changes)}
     drop={dropOn(date)}
+    {skyFor}
     subSec={subSecOf(settings)}
     onsubsec={(subSec) => (settings.subSec = subSec)}
     angleFor={(rigId, targetId) => angleOf(settings, rigId, targetId)}

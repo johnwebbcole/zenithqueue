@@ -73,3 +73,24 @@ test('has compass letters along the top, one for each stretch there is room for'
   const letters = [...body.matchAll(/<text[^>]*class="compass[^>]*>([^<]*)</g)].map((found) => found[1])
   expect(letters).toEqual(['E', 'S'])
 })
+
+/** @type {import('../core/forecast.js').SkyRows} */
+const sky = {
+  rows: [
+    { label: 'Cloud', cells: [{ from: 0, to: 1, text: '20', band: 'good' }], summary: '20%' },
+    { label: 'Transparency', cells: [], summary: 'No forecast: made up' },
+  ],
+  note: 'Forecast fetched 2 hours ago.',
+}
+
+test('the sky’s rows go under the plot and share its sides, above the key', () => {
+  const night = { start: at('00:00'), end: at('05:00') }
+  const props = { curve: [], windows: [], night, tz: 'America/Chicago', limits: { minAltDeg: 40, marginDeg: 2 }, name: 'x' }
+  const { body } = render(AltitudeChart, { props: { ...props, sky } })
+  // The plot's own margins.
+  expect(body).toMatch(/style="padding: 0 14px 0 32px;?"/)
+  expect(body.indexOf('Dawn 5:00 AM')).toBeLessThan(body.indexOf('data-sky="Cloud"'))
+  expect(body.indexOf('data-sky="Transparency"')).toBeLessThan(body.indexOf('<ul'))
+  expect(body).toContain('Forecast fetched 2 hours ago.')
+  expect(render(AltitudeChart, { props }).body).not.toContain('data-sky')
+})

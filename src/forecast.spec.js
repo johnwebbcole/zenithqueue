@@ -12,18 +12,27 @@ const made = (cloud = 10) => ({ hourly: { time: [start / 1000], cloud_cover: [cl
 /** @type {Record<string, string>} */
 let items
 let now = start
+const madeHaze = (depth = 0.1) => ({ hourly: { time: [start / 1000], aerosol_optical_depth: [depth] } })
 const get = vi.fn(async (/** @type {string} */ _address, /** @type {AbortSignal} */ _signal) => /** @type {unknown} */ (made()))
+/** The haze's own requests, answered apart so that each spec counts one kind. */
+const getHaze = vi.fn(async (/** @type {string} */ _address, /** @type {AbortSignal} */ _signal) => /** @type {unknown} */ (madeHaze()))
 const store = {
   getItem: (/** @type {string} */ key) => items[key] ?? null,
   setItem: (/** @type {string} */ key, /** @type {string} */ value) => void (items[key] = value),
   removeItem: (/** @type {string} */ key) => void delete items[key],
 }
-const open = () => new CloudForecast({ store, get, now: () => now })
+const open = () =>
+  new CloudForecast({
+    store,
+    get: (address, signal) => (address.includes('air-quality') ? getHaze : get)(address, signal),
+    now: () => now,
+  })
 
 beforeEach(() => {
   items = {}
   now = start
   get.mockReset().mockImplementation(async () => made())
+  getHaze.mockReset().mockImplementation(async () => madeHaze())
 })
 
 it('with the choice off it asks for nothing, and deletes what was saved', async () => {
@@ -36,6 +45,7 @@ it('with the choice off it asks for nothing, and deletes what was saved', async 
   await forecast.ask(null)
   await forecast.ask(null, true)
   expect(get).not.toHaveBeenCalled()
+  expect(getHaze).toHaveBeenCalledTimes(1)
   expect(forecast.saved).toBeNull()
   expect(items).toEqual({})
 })
@@ -157,4 +167,80 @@ it.each([
   expect(forecast.saved).toBeNull()
   expect(forecast.failure).toBeNull()
   expect(items).toEqual({})
+})
+
+it('asks for haze with the rest, for the same rounded position, and keeps it', async () => {
+  const forecast = open()
+  await forecast.ask({ lat: 41.8781, lon: -87.6298 })
+  expect(getHaze).toHaveBeenCalledTimes(1)
+  expect(getHaze.mock.calls[0]?.[0]).toContain('latitude=41.9&longitude=-87.6&hourly=aerosol_optical_depth&')
+  expect(forecast.saved?.haze).toEqual([0.1])
+  expect(open().saved?.haze).toEqual([0.1])
+})
+
+it.each([
+  ['no connection', () => Promise.reject(new TypeError('Failed to fetch'))],
+  ['a bad answer', () => Promise.reject(new BadAnswer('429'))],
+  ['the wrong shape', async () => ({ hourly: {} })],
+])('haze failing (%s) leaves the cloud and temperature, and nothing is asked again within the hour', async (_, fail) => {
+  getHaze.mockImplementation(fail)
+  const forecast = open()
+  await forecast.ask(chicago)
+  expect(forecast.saved).toMatchObject({ cloud: [10], temperature: [5], haze: [null] })
+  expect(forecast.failure).toBeNull()
+  expect(forecast.asking).toBe(false)
+  now += HOUR - 1
+  await forecast.ask(chicago)
+  await open().ask(chicago)
+  expect(get).toHaveBeenCalledTimes(1)
+  expect(getHaze).toHaveBeenCalledTimes(1)
+  now += 1
+  await forecast.ask(chicago)
+  expect(getHaze).toHaveBeenCalledTimes(2)
+})
+
+it('haze failing keeps the haze fetched before, with its own age', async () => {
+  const forecast = open()
+  await forecast.ask(chicago)
+  now += HOUR
+  getHaze.mockRejectedValue(new TypeError('Failed to fetch'))
+  await forecast.ask(chicago)
+  expect(forecast.saved).toMatchObject({ fetched: now, haze: [...Array(24).fill(null), 0.1], hazeFetched: start })
+})
+
+it('asks at once when the one saved has no haze, and keeps its cloud until the answer comes', async () => {
+  const old = { ...chicago, fetched: start, first: start, cloud: [40], temperature: [5] }
+  items['zenithqueue.forecast'] = JSON.stringify(old)
+  const forecast = open()
+  const asked = forecast.ask(chicago)
+  expect(forecast.saved).toEqual(old)
+  await asked
+  expect(forecast.saved?.haze?.at(-1)).toBe(0.1)
+})
+
+it('shows the cloud without waiting for slow haze, and throws late haze away once turned off', async () => {
+  /** @type {(answer: unknown) => void} */
+  let arrive = () => {}
+  getHaze.mockImplementation(() => new Promise((resolve) => (arrive = resolve)))
+  const forecast = open()
+  const asked = forecast.ask(chicago)
+  await vi.waitFor(() => expect(forecast.saved?.cloud).toEqual([10]))
+  expect(forecast.asking).toBe(true)
+  // Closed now, the app would ask for the haze when next opened.
+  expect(open().saved?.haze).toBeUndefined()
+  forecast.keepFor(null)
+  expect(getHaze.mock.calls[0]?.[1].aborted).toBe(true)
+  arrive(madeHaze())
+  await asked
+  expect(forecast.saved).toBeNull()
+  expect(items).toEqual({})
+})
+
+it('without the cloud there is no use for the haze, so its request stops', async () => {
+  get.mockRejectedValue(new TypeError('Failed to fetch'))
+  getHaze.mockImplementation(() => new Promise(() => {}))
+  const forecast = open()
+  await forecast.ask(chicago)
+  expect(forecast.failure).toBe('connection')
+  expect(getHaze.mock.calls[0]?.[1].aborted).toBe(true)
 })

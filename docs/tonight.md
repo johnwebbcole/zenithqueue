@@ -78,6 +78,8 @@ For example, for downtown Chicago on January 8, 2027, with the FLT 91 and no tre
 
 Where there is room, the dashed line is also labeled **30° lowest** and the moon's curve **Moon**, on the chart itself.
 
+With the [forecast](targets.md#cloud-and-transparency-by-the-hour) on, each chart has the night's cloud and transparency under it, hour by hour.
+
 Tap a target's name for its [larger chart](targets.md#see-why-a-window-starts-and-ends). **Targets** also starts on the scope you chose.
 
 ## Copy the plan to the ASIAIR

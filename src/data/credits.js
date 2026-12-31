@@ -231,7 +231,7 @@ export const CREDITS = [
     id: 'open-meteo',
     group: 'forecast',
     name: 'Open-Meteo',
-    gives: 'The cloud and temperature forecast, for those who turn it on. Changed: cloud is averaged over the dark hours of each night, and temperature is made into the largest drop in them.',
+    gives: 'The cloud, haze and temperature forecast, for those who turn it on. Changed: cloud is averaged over the dark hours of each night, temperature is made into the largest drop in them, and haze is made into transparency.',
     credit: ['Weather data by Open-Meteo.com'],
     links: [link('Open-Meteo', 'https://open-meteo.com/')],
     licenses: [
@@ -240,6 +240,24 @@ export const CREDITS = [
     ],
     note: 'Free for non-commercial use, up to 10,000 requests a day.',
     checked: '2026-12-28',
+  },
+  {
+    id: 'cams',
+    group: 'forecast',
+    name: 'Copernicus Atmosphere Monitoring Service (CAMS)',
+    gives: 'The haze in the forecast, through Open-Meteo. Changed: aerosol optical depth is made into transparency.',
+    credit: [
+      'Contains modified Copernicus Atmosphere Monitoring Service information 2026.',
+      'METEO FRANCE, Institut national de l’environnement industriel et des risques (Ineris), Aarhus University, Norwegian Meteorological Institute (MET Norway), Jülich Institut für Energie- und Klimaforschung (IEK), Institute of Environmental Protection – National Research Institute (IEP-NRI), Koninklijk Nederlands Meteorologisch Instituut (KNMI), Nederlandse Organisatie voor toegepast-natuurwetenschappelijk onderzoek (TNO), Swedish Meteorological and Hydrological Institute (SMHI), Finnish Meteorological Institute (FMI), Italian National Agency for New Technologies, Energy and Sustainable Economic Development (ENEA) and Barcelona Supercomputing Center (BSC) (2022): CAMS European air quality forecasts, ENSEMBLE data. Copernicus Atmosphere Monitoring Service (CAMS) Atmosphere Data Store (ADS).',
+    ],
+    links: [
+      link('Global forecasts', 'https://ads.atmosphere.copernicus.eu/datasets/cams-global-atmospheric-composition-forecasts'),
+      link('European forecasts', 'https://ads.atmosphere.copernicus.eu/datasets/cams-europe-air-quality-forecasts'),
+      link('Open-Meteo’s page on them', 'https://open-meteo.com/en/docs/air-quality-api'),
+    ],
+    licenses: [link('CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/')],
+    note: 'The second line is the one Open-Meteo’s page asks for. Neither the European Commission nor ECMWF, which runs the service, is responsible for any use made of this information.',
+    checked: '2026-12-31',
   },
   {
     id: 'astronomy-engine',

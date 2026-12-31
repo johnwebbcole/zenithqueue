@@ -2,7 +2,7 @@
 
 Plans a night of astrophotography around your trees: which scope to set up, and what to shoot, in what order, before each target drops out of view.
 
-Free, with no purchases or ads. Use it at <https://zenithqueue.jwc.dev>. Early development. The [design and build plan](zenithqueue-design.md) describes where it is going. So far it has the app shell, setting your site, your own scopes, camera and filters, typed in or loaded from a file, horizon import from Observer Pro, Stellarium, N.I.N.A. and Telescopius, saving a tree line as a .hzn file, a gallery of the targets that are clear of the trees and the moon on a given night or over a run of several, with a cloud forecast if you turn it on, pictured in each scope's frame, scored, filtered and searchable by name, a page for each target with a chart of its altitude against those trees, the camera frame turned over its picture, its best months and your own images of it, a plan of the night for each scope with one suggested, copying the chosen plan to the ASIAIR with a checklist of frame counts, a red-on-black Next up screen for use at the scope, with a Hit the trees button that corrects the tree line and a Replan from now button that rebuilds the rest of the night, frame counts that use times measured from your own images, several tree lines kept by name, editing a tree line or drawing one by hand, tracing one by turning round with a phone in your hand or on a tripod, whose camera finds where the sky stops, a backup file for your settings, tools that let an AI agent in your browser set the app up and plan a night if you turn them on, a page crediting every source and its license, and offline use once installed from the browser.
+Free, with no purchases or ads. Use it at <https://zenithqueue.jwc.dev>. Early development. The [design and build plan](zenithqueue-design.md) describes where it is going. So far it has the app shell, setting your site, your own scopes, camera and filters, typed in or loaded from a file, horizon import from Observer Pro, Stellarium, N.I.N.A. and Telescopius, saving a tree line as a .hzn file, a gallery of the targets that are clear of the trees and the moon on a given night or over a run of several, with a cloud and transparency forecast if you turn it on, pictured in each scope's frame, scored, filtered and searchable by name, a page for each target with a chart of its altitude against those trees, the camera frame turned over its picture, its best months and your own images of it, a plan of the night for each scope with one suggested, copying the chosen plan to the ASIAIR with a checklist of frame counts, a red-on-black Next up screen for use at the scope, with a Hit the trees button that corrects the tree line and a Replan from now button that rebuilds the rest of the night, frame counts that use times measured from your own images, several tree lines kept by name, editing a tree line or drawing one by hand, tracing one by turning round with a phone in your hand or on a tripod, whose camera finds where the sky stops, a backup file for your settings, tools that let an AI agent in your browser set the app up and plan a night if you turn them on, a page crediting every source and its license, and offline use once installed from the browser.
 
 ZenithQueue works with the ASIAIR app and reads Observer Pro horizon files. Neither ZWO nor the maker of Observer Pro made or endorses it.
 
@@ -51,7 +51,7 @@ Each publish of a new commit gets a [GitHub release](https://github.com/johnwebb
 
 The app keeps your site and tree lines on your device. There are two exceptions, each off until you turn it on.
 
-**The [cloud and temperature forecast](docs/targets.md#use-a-cloud-and-temperature-forecast).** With it on, your browser sends [Open-Meteo](https://open-meteo.com/), a public weather service, your latitude and longitude rounded to 0.1°, about 10 km, and nothing else about your site. The rest of the request is the same for everyone: hourly cloud and temperature, for 16 days, in universal time. It carries no referrer or cookies. As with any website, the service sees your internet address, the app's address and your browser's usual headers, and it can keep its logs for up to 90 days. Restoring a backup never turns the forecast on without asking.
+**The [cloud and temperature forecast](docs/targets.md#use-a-cloud-and-temperature-forecast).** With it on, your browser sends [Open-Meteo](https://open-meteo.com/), a public weather service, your latitude and longitude rounded to 0.1°, about 10 km, and nothing else about your site. It makes two requests, one to the service's forecast address and one to its air quality address. The rest of each is the same for everyone: hourly cloud and temperature for 16 days, and hourly haze for 7, in universal time. They carry no referrer or cookies. As with any website, the service sees your internet address, the app's address and your browser's usual headers, and it can keep its logs for up to 90 days. Restoring a backup never turns the forecast on without asking.
 
 **[AI agent access](docs/horizon-and-gear.md#let-an-ai-agent-use-the-app).** With it on, an AI agent in your browser can change your site and gear and read your plans, and what it reads may go to the company that runs it. No tool gives it your position, elevation, site name or tree line. But from the times in a plan it can work out roughly where you are, to about 10 km from one night and about 1 km from many, and get a hint of your trees. An agent that can read the page itself may also see what is on screen. The switch isn't in backups, so restoring one never turns it on.
 
@@ -84,7 +84,19 @@ The preview pictures aren't part of the source code or covered by its license. T
 
 ## Cloud and temperature forecast
 
-[Weather data by Open-Meteo.com](https://open-meteo.com/), under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), with cloud averaged over each night's dark hours and temperature made into the largest drop in them. The service is free for non-commercial use without a key.
+[Weather data by Open-Meteo.com](https://open-meteo.com/), under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), with cloud averaged over each night's dark hours, temperature made into the largest drop in them, and haze made into [transparency](docs/targets.md#cloud-and-transparency-by-the-hour). The haze is from the [Copernicus Atmosphere Monitoring Service](https://atmosphere.copernicus.eu/) (CAMS), also CC BY 4.0, and reaches the app through Open-Meteo. The service is free for non-commercial use without a key.
+
+### Why Open-Meteo and not the National Weather Service
+
+Checked on December 31, 2026:
+
+- **Where:** the National Weather Service (NWS) covers the United States only. The app is for any site.
+- **How far ahead:** the NWS goes about 7 days, and Open-Meteo 16, which planning several nights uses.
+- **Haze:** Open-Meteo has it, for transparency. The NWS doesn't. Neither gives seeing.
+- **What it takes:** Open-Meteo needs only a rounded position, with one request for cloud and temperature and one for haze. The NWS takes two requests to get to a forecast, and asks each program to identify itself.
+- **Where it comes from:** Open-Meteo builds on several weather models, including the GFS of NOAA, the NWS's parent agency.
+
+The NWS has its own strengths. Its data is free for any use, commercial too, and its forecast is on a 2.5 km grid that local forecasters adjust. In the United States, [weather.gov](https://www.weather.gov/) is a good second opinion on cloud.
 
 ## Target list
 
