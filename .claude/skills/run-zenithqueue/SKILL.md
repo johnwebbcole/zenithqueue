@@ -9,7 +9,7 @@ description: Use when asked to run, start, open, screenshot or try the ZenithQue
 npm run dev      # run in the background; open the Local URL it prints
 ```
 
-Use the dev server by default. It loads the owner's site and tree line from `private/setup.json`, which production builds never do.
+Use the dev server by default. It loads the example gear, and the owner's site and tree line from `private/setup.json`, which production builds never do.
 
 To check the production build, or what a new user sees with nothing set up:
 

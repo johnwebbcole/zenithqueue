@@ -4,7 +4,7 @@ The **Targets** screen shows what is worth shooting on one night from your site,
 
 ![On a phone, the Targets tab opens a list of targets, each with a picture, here a made-up one. Tapping Save pictures for use without a connection keeps them on the phone. Tapping the first score shows its five parts, and typing m31 in the Name box leaves the Andromeda Galaxy.](media/targets.gif)
 
-Set your site and import your tree line first, on [Horizon and gear](horizon-and-gear.md). Until you do, the screen says which is missing and links there.
+Set your site, import your tree line and set up a scope and a filter first, on [Horizon and gear](horizon-and-gear.md). Until you do, the screen says which is missing and links there.
 
 ## See a night's targets
 

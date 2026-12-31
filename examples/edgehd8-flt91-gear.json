@@ -1,0 +1,78 @@
+{
+  "app": "zenithqueue-gear",
+  "format": 1,
+  "rigs": [
+    {
+      "id": "f10",
+      "name": "EdgeHD 8",
+      "focalMm": 2032,
+      "apertureMm": 203,
+      "sensor": {
+        "name": "ASI2600MC Pro",
+        "wPx": 6248,
+        "hPx": 4176,
+        "pixelUm": 3.76
+      },
+      "minAltDeg": 30,
+      "refocusEveryC": 2,
+      "refocusMin": 3
+    },
+    {
+      "id": "f4",
+      "name": "FLT 91 + 0.8x",
+      "focalMm": 432,
+      "apertureMm": 91,
+      "sensor": {
+        "name": "ASI2600MC Pro",
+        "wPx": 6248,
+        "hPx": 4176,
+        "pixelUm": 3.76
+      },
+      "minAltDeg": 30,
+      "refocusEveryC": 2,
+      "refocusMin": 3
+    }
+  ],
+  "filters": [
+    {
+      "id": "dark",
+      "name": "Dark filter",
+      "passes": []
+    },
+    {
+      "id": "l-pro",
+      "name": "Optolong L-Pro",
+      "passes": [
+        "broadband"
+      ],
+      "search": "L-Pro"
+    },
+    {
+      "id": "l-extreme",
+      "name": "Optolong L-eXtreme",
+      "passes": [
+        "ha",
+        "oiii"
+      ],
+      "search": "L-eXtreme"
+    },
+    {
+      "id": "antlia-hb-sii",
+      "name": "Antlia ALP-T 5 nm SII & Hb",
+      "passes": [
+        "hb",
+        "sii"
+      ],
+      "search": "Antlia ALP-T"
+    },
+    {
+      "id": "askar-d2",
+      "name": "Askar ColourMagic D2",
+      "passes": [
+        "sii",
+        "oiii"
+      ],
+      "search": "ColourMagic D2"
+    }
+  ]
+}

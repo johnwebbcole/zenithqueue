@@ -13,6 +13,8 @@ import { DEFAULT_SEEING, SEEING } from './suggest.js'
  */
 /**
  * @typedef {object} Settings
+ * @property {import('./gear.js').StoredRig[]} rigs  your scopes, none until some are set up (D-4)
+ * @property {Filter[]} filters  your filter wheel, in slot order
  * @property {import('./sky.js').Site | null} site
  * @property {Mask[]} horizons
  * @property {string | null} horizonId
@@ -20,10 +22,9 @@ import { DEFAULT_SEEING, SEEING } from './suggest.js'
  * @property {Record<string, number>} [angles]  the camera angle chosen, in degrees, under "rig:target"
  * @property {Record<string, number>} [goals]  the hours wanted on a target, by its id
  * @property {string[]} [guesses]  the timings to leave at their guess, though measured (D-31)
- * @property {import('./gear.js').StoredRig[]} [rigs]  your own scopes. Left out, the example ones (D-4).
- * @property {Filter[]} [filters]  your own filter wheel, in slot order. Left out, the example one.
  * @property {boolean} [cloudForecast]  there only once the cloud forecast is turned on (D-40)
  */
+/** @typedef {Pick<Settings, 'rigs' | 'filters'>} Gear */
 /** @typedef {import('./gear.js').Filter} Filter */
 /** @typedef {import('./gear.js').Rig} Rig */
 /** @typedef {Pick<Storage, 'getItem' | 'setItem'>} Store */
@@ -282,19 +283,23 @@ export function removeMask(settings, id) {
 }
 
 /**
- * @param {Pick<Settings, 'rigs' | 'filters'>} settings
+ * @param {Gear} settings
  * @returns {{ rigs: Rig[], filters: Filter[] }} the scopes and filters to plan with. There is one
  *   wheel, so every scope holds every filter.
  */
-export function gearOf({ rigs = RIGS, filters = FILTERS }) {
+export function gearOf({ rigs, filters }) {
   const wheel = filters.map(({ id }) => id)
   return { rigs: rigs.map((rig) => ({ ...rig, filters: wheel })), filters }
 }
 
-/** @returns {import('./gear.js').StoredRig[]} the scopes as they are saved */
-function storedRigs(/** @type {Settings} */ settings) {
-  return settings.rigs ?? RIGS.map(({ filters: _, ...rig }) => rig)
-}
+/**
+ * @param {Gear} settings
+ * @returns {boolean} whether any scope or filter is set up
+ */
+export const hasGear = ({ rigs, filters }) => rigs.length > 0 || filters.length > 0
+
+/** @returns {Gear} the example gear as it is saved. The previews were made for it, and know it by its ids. */
+export const exampleGear = () => ({ rigs: RIGS.map(({ filters: _, ...rig }) => rig), filters: [...FILTERS] })
 
 /** Random, so an id is never one that saved angles or hours still name from something removed. */
 function newId(/** @type {string} */ kind, /** @type {{ id: string }[]} */ taken) {
@@ -312,7 +317,7 @@ function newId(/** @type {string} */ kind, /** @type {{ id: string }[]} */ taken
  * @returns {Settings} a changed scope keeps its id, which previews and saved angles are keyed by
  */
 export function withRig(settings, spec, id) {
-  const before = storedRigs(settings)
+  const before = settings.rigs
   const rigs =
     id === null
       ? [...before, { ...spec, id: newId('rig', before) }]
@@ -327,7 +332,7 @@ export function withRig(settings, spec, id) {
  * @throws {Error} when it is the only scope
  */
 export function withoutRig(settings, id) {
-  const rigs = storedRigs(settings).filter((rig) => rig.id !== id)
+  const rigs = settings.rigs.filter((rig) => rig.id !== id)
   if (!rigs.length) throw new Error('The last scope can’t be removed.')
   return { ...settings, rigs }
 }
@@ -339,7 +344,7 @@ export function withoutRig(settings, id) {
  * @returns {Settings}
  */
 export function withFilter(settings, spec, id) {
-  const before = gearOf(settings).filters
+  const before = settings.filters
   if (id === null) return { ...settings, filters: [...before, { ...spec, id: newId('filter', before) }] }
   const filters = before.map((filter) => {
     if (filter.id !== id) return filter
@@ -356,7 +361,7 @@ export function withFilter(settings, spec, id) {
  * @returns {Settings}
  */
 export function withoutFilter(settings, id) {
-  return { ...settings, filters: gearOf(settings).filters.filter((filter) => filter.id !== id) }
+  return { ...settings, filters: settings.filters.filter((filter) => filter.id !== id) }
 }
 
 /**
@@ -366,7 +371,7 @@ export function withoutFilter(settings, id) {
  * @returns {Settings}
  */
 export function movedFilter(settings, id, by) {
-  const filters = [...gearOf(settings).filters]
+  const filters = [...settings.filters]
   const from = filters.findIndex((filter) => filter.id === id)
   const to = from + by
   const [one, other] = [filters[from], filters[to]]
@@ -378,12 +383,16 @@ export function movedFilter(settings, id, by) {
 
 /**
  * @param {Settings} settings
- * @returns {Settings} back to the example scopes and filters
+ * @param {Gear} gear
+ * @returns {Settings} with those scopes and filters in place of all before, and nothing else changed
  */
-export function withExampleGear(settings) {
-  const { rigs: _, filters: __, ...rest } = settings
-  return rest
-}
+export const withGear = (settings, { rigs, filters }) => ({ ...settings, rigs, filters })
+
+/**
+ * @param {Settings} settings
+ * @returns {Settings} with the example scopes and filters in place of all before
+ */
+export const withExampleGear = (settings) => withGear(settings, exampleGear())
 
 /**
  * @template {{ id: string }} T
@@ -432,9 +441,12 @@ export function toSettings(value) {
   const saved = /** @type {Record<string, unknown>} */ (isObject(value) ? value : {})
   // Fields this version doesn't know are kept, so restoring a backup loses nothing.
   const { site, horizon, horizons, horizonId, rigs: savedRigs, filters: savedFilters, cloudForecast, ...rest } = saved
-  // A wheel can be emptied, but there is always a scope.
-  const rigs = toGear(savedRigs, isStoredRig)
-  const filters = toGear(savedFilters, isStoredFilter)
+  // Before format 3 of the backup, gear was saved only once it was edited, and everyone else planned
+  // with the example gear. So a list that something saved lacks, or that can't be read, is the
+  // example's, and nobody's gear goes when the app updates. An empty list means none.
+  const unsaved = isObject(value) ? exampleGear() : { rigs: [], filters: [] }
+  const rigs = toGear(savedRigs, isStoredRig) ?? unsaved.rigs
+  const filters = toGear(savedFilters, isStoredFilter) ?? unsaved.filters
   const masks = toMasks(horizons)
   const chosen = masks.find((mask) => mask.id === horizonId) ?? masks[0]
   /** @type {Settings} */
@@ -443,8 +455,8 @@ export function toSettings(value) {
     site: /** @type {Settings['site']} */ (site ?? null),
     horizons: masks,
     horizonId: chosen?.id ?? null,
-    ...(rigs?.length && { rigs }),
-    ...(filters && { filters }),
+    rigs,
+    filters,
     // Nothing but a plain yes turns it on.
     ...(cloudForecast === true && { cloudForecast }),
   }

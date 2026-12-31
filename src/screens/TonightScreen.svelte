@@ -24,6 +24,8 @@
   } from '../state.svelte.js'
 
   const mask = $derived(maskInUse(settings))
+  const hasScope = $derived(settings.rigs.length > 0)
+  const hasFilter = $derived(settings.filters.length > 0)
   const date = $derived(shownDate())
   const hours = $derived(progress())
   const choice = $derived(choiceFor(nights.choices, date))
@@ -39,7 +41,7 @@
 {#if mask}
   <p>Tree line: <a href="#setup">{mask.name}</a></p>
 {/if}
-{#if settings.site && mask}
+{#if settings.site && mask && hasScope && hasFilter}
   <div class="choices">
     <EveningDate {date} tonight={tonight()} onchange={setDate} />
   </div>
@@ -68,6 +70,8 @@
   <NeedsSetup
     hasSite={!!settings.site}
     hasTrees={!!mask}
+    {hasScope}
+    {hasFilter}
     to="plan tonight"
     link={mask ? undefined : 'Import your horizon mask'}
   />

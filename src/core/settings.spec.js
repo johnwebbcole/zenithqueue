@@ -25,7 +25,10 @@ import {
   withGuess,
   gearOf,
   movedFilter,
+  exampleGear,
+  hasGear,
   withExampleGear,
+  withGear,
   withFilter,
   withoutFilter,
   withoutRig,
@@ -42,8 +45,10 @@ const settings = {
   site: { name: 'Test', lat: 1, lon: 2, elevM: 3, tz: 'UTC' },
   horizons: [{ id: 'mask-1', name: 'Trees', points: [{ az: 0, alt: 10 }] }],
   horizonId: 'mask-1',
+  rigs: [],
+  filters: [],
 }
-const empty = { site: null, horizons: [], horizonId: null }
+const empty = { site: null, horizons: [], horizonId: null, rigs: [], filters: [] }
 
 test('settings survive a save and load', () => {
   const store = memoryStore()
@@ -77,6 +82,7 @@ test('an older saved tree line becomes a list of one, in use', () => {
     site: settings.site,
     horizons: [{ id: 'mask-1', name: 'Trees', points: summer }],
     horizonId: 'mask-1',
+    ...exampleGear(),
   })
   expect(upgraded).not.toHaveProperty('horizon')
   expect(toSettings(upgraded)).toEqual(upgraded)
@@ -87,7 +93,7 @@ test('an older tree line with no name is still kept', () => {
 })
 
 test('older settings with no tree line have no masks', () => {
-  expect(toSettings({ site: settings.site, horizon: null })).toEqual({ ...empty, site: settings.site })
+  expect(toSettings({ site: settings.site, horizon: null })).toEqual({ ...empty, ...exampleGear(), site: settings.site })
 })
 
 test('a tree line an older app saved beside the list is added and used, without losing the list', () => {
@@ -107,7 +113,7 @@ test.each([
   ['entries with no points', { horizons: [null, 4, { id: 'a', name: 'x' }, { id: 'b', points: [] }] }],
   ['a tree line with no points', { horizon: { name: 'x' } }],
 ])('corrupt data is left out: %s', (_, saved) => {
-  expect(toSettings(saved)).toEqual(empty)
+  expect(toSettings({ rigs: [], filters: [], ...saved })).toEqual(empty)
 })
 
 test('corrupt parts do not take the good masks with them', () => {
@@ -340,10 +346,58 @@ describe('scopes and filters', () => {
     return { ...rest, name: 'Made-up refractor', focalMm: 500 }
   }
 
-  test('settings saved before this change load, with the example gear', () => {
-    const settings = toSettings(older)
-    expect(settings).toEqual(older)
+  /** What a version that never saved unedited gear kept for someone with a site. */
+  const beforeGear = {
+    site: { name: 'Chicago', lat: 41.88, lon: -87.63, elevM: 182, tz: 'America/Chicago' },
+    horizons: [{ id: 'mask-1', name: 'Made-up trees', points: [{ az: 0, alt: 10 }] }],
+    horizonId: 'mask-1',
+    angles: { 'f4:m76': 40 },
+    goals: { m76: 12 },
+    guesses: ['setupMin'],
+  }
+
+  test('there is no gear when nothing is saved', () => {
+    expect(gearOf(loadSettings(memoryStore()))).toEqual({ rigs: [], filters: [] })
+    expect(hasGear(loadSettings(memoryStore()))).toBe(false)
+  })
+
+  test('settings saved before gear always was keep everything, with the example gear they planned with', () => {
+    const store = memoryStore({ 'zenithqueue.settings': JSON.stringify(beforeGear) })
+    const settings = loadSettings(store)
+    expect(settings).toEqual({ ...beforeGear, ...exampleGear() })
     expect(gearOf(settings)).toEqual({ rigs: RIGS, filters: FILTERS })
+    // Still so once the new version has saved them.
+    saveSettings(store, settings)
+    expect(loadSettings(store)).toEqual(settings)
+  })
+
+  test('only the list that an older version left out is filled in', () => {
+    const [rig] = exampleGear().rigs
+    const rigs = [{ .../** @type {import('./gear.js').StoredRig} */ (rig), id: 'rig-1', name: 'Mine' }]
+    expect(toSettings({ ...beforeGear, rigs })).toMatchObject({ rigs, filters: FILTERS })
+    const filters = [{ id: 'filter-1', name: 'Mine', passes: ['ha'] }]
+    expect(toSettings({ ...beforeGear, filters })).toMatchObject({ rigs: exampleGear().rigs, filters })
+    // An emptied wheel was saved as an empty list.
+    expect(toSettings({ ...beforeGear, filters: [] })).toMatchObject({ rigs: exampleGear().rigs, filters: [] })
+  })
+
+  test('empty lists stay empty after a save and load', () => {
+    const store = memoryStore()
+    saveSettings(store, { ...toSettings(null), site: beforeGear.site })
+    expect(loadSettings(store)).toMatchObject({ site: beforeGear.site, rigs: [], filters: [] })
+  })
+
+  test('the first scope and filter of your own join nothing', () => {
+    const settings = withFilter(withRig(toSettings(null), spec(), null), { name: 'Mine', passes: ['ha'] }, null)
+    expect(settings.rigs.map(({ name }) => name)).toEqual(['Made-up refractor'])
+    expect(settings.filters.map(({ name }) => name)).toEqual(['Mine'])
+    expect(hasGear(settings)).toBe(true)
+  })
+
+  test('loading gear changes nothing but the two lists', () => {
+    const mine = withFilter(withRig(toSettings(beforeGear), spec(), null), { name: 'x', passes: [] }, null)
+    const gear = { rigs: exampleGear().rigs.slice(1), filters: FILTERS.slice(0, 2) }
+    expect(withGear(mine, gear)).toEqual({ ...beforeGear, ...gear })
   })
 
   test('adds a scope with an id of its own and the whole wheel', () => {
@@ -394,9 +448,10 @@ describe('scopes and filters', () => {
     expect(ids(movedFilter(settings, 'askar-d2', 1))).toEqual(ids(settings))
   })
 
-  test('restoring the example gear removes both lists and nothing else', () => {
+  test('loading the example gear writes both lists out and changes nothing else', () => {
     const settings = withFilter(withRig(toSettings(older), spec(), null), { name: 'x', passes: [] }, null)
-    expect(withExampleGear(settings)).toEqual(older)
+    expect(withExampleGear(settings)).toEqual({ ...older, ...exampleGear() })
+    expect(gearOf(withExampleGear(toSettings(null)))).toEqual({ rigs: RIGS, filters: FILTERS })
   })
 
   test('saved gear survives a reload, with an emptied wheel left empty', () => {
@@ -411,9 +466,9 @@ describe('scopes and filters', () => {
   test('drops damaged gear, and falls back to the examples when none is usable', () => {
     const [f10] = gearOf(toSettings(older)).rigs
     const settings = toSettings({ ...older, rigs: [f10, f10, { id: 'bad' }], filters: [{ id: 'bad' }] })
-    expect(settings.rigs?.map((rig) => rig.id)).toEqual(['f10'])
-    expect(settings).not.toHaveProperty('filters')
-    expect(toSettings({ ...older, rigs: [], filters: 'all' })).toEqual(older)
+    expect(settings.rigs.map((rig) => rig.id)).toEqual(['f10'])
+    expect(settings.filters).toEqual(FILTERS)
+    expect(toSettings({ ...older, rigs: [{ id: 'bad' }], filters: 'all' })).toEqual({ ...older, ...exampleGear() })
   })
 })
 

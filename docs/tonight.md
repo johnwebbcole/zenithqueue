@@ -4,7 +4,7 @@ The **Tonight** screen plans the whole night once for each scope, suggests which
 
 ![On a phone, Tonight suggests a scope and shows each one's plan as bars. Marking the seeing steady changes the suggestion. Choosing "Set up FLT 91 + 0.8x" leaves only that scope's plan, with charts against the trees.](media/tonight.gif)
 
-Set your site and import your tree line first, on [Horizon and gear](horizon-and-gear.md). Until you do, the screen says which is missing and links there.
+Set your site, import your tree line and set up a scope and a filter first, on [Horizon and gear](horizon-and-gear.md). Until you do, the screen says which is missing and links there.
 
 ## Choose a scope
 

@@ -205,6 +205,15 @@ export function isStoredFilter(value) {
   return !validateFilter({ name, passes }).errors
 }
 
+/**
+ * @param {unknown} list
+ * @param {(value: unknown) => value is { id: string }} usable
+ * @returns {boolean} whether every item can be used, each with an id of its own
+ */
+export function isGearList(list, usable) {
+  return Array.isArray(list) && list.every(usable) && new Set(list.map(({ id }) => id)).size === list.length
+}
+
 const ARCSEC_PER_RADIAN = 206_265
 
 /**

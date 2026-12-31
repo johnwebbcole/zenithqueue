@@ -91,6 +91,7 @@
     </li>
   {/each}
 </ul>
+{#if !rigs.length}<p>No scope is set up. Add yours, or load gear from a file or the example, under Filter wheel.</p>{/if}
 {#if rigs.length === 1}<p class="muted">The last scope can’t be removed.</p>{/if}
 
 {#if open?.action === 'add'}

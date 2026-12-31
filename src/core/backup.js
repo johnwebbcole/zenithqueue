@@ -2,7 +2,8 @@
  * The one file that backs up the settings or moves them to another device (D-36). It carries the
  * whole settings object, so fields added later travel with it.
  */
-import { isStoredFilter, isStoredRig } from './gear.js'
+import { isGearList, isStoredFilter, isStoredRig } from './gear.js'
+import { BACKUP_APP, GEAR_APP } from './gearFile.js'
 import { isAngle, isGoal, isGuesses, isSubSec, toSettings } from './settings.js'
 import { parseSite, siteFields } from './site.js'
 
@@ -11,13 +12,14 @@ import { parseSite, siteFields } from './site.js'
 /** @typedef {{ exported: string, settings: string }} BackupRecord when the last backup was made, and what it held */
 /** @typedef {{ settings: Settings, exported: string, error: null } | { settings: null, exported: null, error: string }} ReadBackup */
 
-const APP = 'zenithqueue'
 // 2 keeps a list of tree lines. An app that reads only 1 would restore such a file without them,
-// so it is told to update instead. Format 1 files are upgraded by `toSettings`.
-const FORMAT = 2
+// so it is told to update instead. 3 can hold no scopes, which an app that reads only 2 would call
+// damaged. Older files are upgraded by `toSettings`.
+const FORMAT = 3
 const RECORD_KEY = 'zenithqueue.backup'
 
 const NOT_A_BACKUP = 'This isn’t a ZenithQueue backup.'
+const IS_GEAR = 'This file holds only scopes and filters. Use Load gear from a file, under Filter wheel.'
 const NEWER = 'This backup was made by a newer version of ZenithQueue. Update the app, then restore it.'
 const DAMAGED = 'This backup is damaged, so it can’t be restored.'
 
@@ -73,21 +75,12 @@ function isMaskList(horizons, chosen) {
 }
 
 /**
- * @param {unknown} list
- * @param {(value: unknown) => value is { id: string }} usable
- * @returns {boolean} whether every item can be used, each with an id of its own
- */
-function isGearList(list, usable) {
-  return Array.isArray(list) && list.every(usable) && new Set(list.map(({ id }) => id)).size === list.length
-}
-
-/**
  * @param {Settings} settings
  * @param {Date} now
  * @returns {string} the text of the backup file
  */
 export function toBackup(settings, now) {
-  return JSON.stringify({ app: APP, format: FORMAT, exported: now.toISOString(), settings })
+  return JSON.stringify({ app: BACKUP_APP, format: FORMAT, exported: now.toISOString(), settings })
 }
 
 /**
@@ -103,7 +96,8 @@ export function fromBackup(text) {
   } catch {
     return reject(NOT_A_BACKUP)
   }
-  if (!isObject(file) || file.app !== APP) return reject(NOT_A_BACKUP)
+  if (isObject(file) && file.app === GEAR_APP) return reject(IS_GEAR)
+  if (!isObject(file) || file.app !== BACKUP_APP) return reject(NOT_A_BACKUP)
   const { format, exported, settings } = file
   if (typeof format !== 'number') return reject(DAMAGED)
   if (format > FORMAT) return reject(NEWER)
@@ -117,10 +111,8 @@ export function fromBackup(text) {
   if (!isObject(goals) || !Object.values(goals).every(isGoal)) return reject(DAMAGED)
   if (!isGuesses(guesses)) return reject(DAMAGED)
   if ('cloudForecast' in settings && typeof settings.cloudForecast !== 'boolean') return reject(DAMAGED)
-  // There is always a scope, but the wheel can be empty. An older app keeps both lists as it found
-  // them, so the format stays.
   const { rigs, filters } = settings
-  if ('rigs' in settings && !(isGearList(rigs, isStoredRig) && /** @type {unknown[]} */ (rigs).length)) return reject(DAMAGED)
+  if ('rigs' in settings && !isGearList(rigs, isStoredRig)) return reject(DAMAGED)
   if ('filters' in settings && !isGearList(filters, isStoredFilter)) return reject(DAMAGED)
   return { settings: toSettings(settings), exported, error: null }
 }

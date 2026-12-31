@@ -3,6 +3,7 @@
   import { exportSettings } from '../backup.svelte.js'
   import BackupSection from '../components/BackupSection.svelte'
   import FilterList from '../components/FilterList.svelte'
+  import GearFiles from '../components/GearFiles.svelte'
   import HorizonChart from '../components/HorizonChart.svelte'
   import HorizonEditor from '../components/HorizonEditor.svelte'
   import HorizonTrace from '../components/HorizonTrace.svelte'
@@ -24,8 +25,8 @@
     guessesOf,
     maskInUse,
     movedFilter,
-    withExampleGear,
     withFilter,
+    withGear,
     withRig,
     withoutFilter,
     withoutRig,
@@ -193,8 +194,6 @@
   }
 
   const { rigs, filters } = $derived(gear())
-  const ownGear = $derived(!!settings.rigs || !!settings.filters)
-  let restoring = $state(false)
 
   /** @param {(current: import('../core/settings.js').Settings) => import('../core/settings.js').Settings} change */
   const changeGear = (change) => setGear(change($state.snapshot(settings)))
@@ -422,25 +421,10 @@
     Preview pictures were made for the example gear. A scope or filter of your own borrows one that fits, or shows an
     empty frame.
   </p>
-  {#if restoring}
-    <div class="ask" role="group" aria-labelledby="example-question">
-      <p id="example-question"><strong>Restore the example gear?</strong></p>
-      <p>Your scopes and filters are replaced by the two example scopes and five example filters.</p>
-      <div class="actions">
-        <button
-          type="button"
-          class="button"
-          onclick={() => {
-            changeGear(withExampleGear)
-            restoring = false
-          }}>Restore</button
-        >
-        <button type="button" class="button" onclick={() => (restoring = false)}>Cancel</button>
-      </div>
-    </div>
-  {:else if ownGear}
-    <button type="button" class="button" onclick={() => (restoring = true)}>Restore example gear</button>
-  {/if}
+  <GearFiles
+    gear={{ rigs: settings.rigs, filters: settings.filters }}
+    onload={(loaded) => changeGear((current) => withGear(current, loaded))}
+  />
 </section>
 
 <ImportHours imported={collected.imported} onimport={importProgress} />

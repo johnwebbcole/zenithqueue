@@ -6,6 +6,7 @@ import {
   choiceFor,
   gearOf,
   guessesOf,
+  hasGear,
   loadChoices,
   loadSettings,
   saveChoices,
@@ -13,6 +14,7 @@ import {
   withAngle,
   withChoice,
   withCloudForecast,
+  withExampleGear,
   withGoal,
   withGuess,
 } from './core/settings.js'
@@ -27,7 +29,7 @@ import { allowancesFrom, measureOverhead } from './core/overhead.js'
 import { loadProgress, progressByTarget, saveProgress } from './core/progress.js'
 import { CloudForecast } from './forecast.svelte.js'
 
-/** The site and tree lines, saved on this device whenever they change. */
+/** The site, tree lines and gear, saved on this device whenever they change. */
 export const settings = $state(loadSettings(localStorage))
 
 /**
@@ -81,10 +83,8 @@ export const gear = () => gearNow
  * @returns {void}
  */
 export function setGear({ rigs, filters }) {
-  if (rigs) settings.rigs = rigs
-  else delete settings.rigs
-  if (filters) settings.filters = filters
-  else delete settings.filters
+  settings.rigs = rigs
+  settings.filters = filters
 }
 
 /**
@@ -383,11 +383,12 @@ export function restoreSettings(restored, exported) {
 }
 
 /**
- * On a development machine, start from the git-ignored files in private/.
+ * On a development machine, start from the example gear and the git-ignored files in private/.
  * Production builds never call this, so personal data can't ship.
  * @returns {Promise<void>}
  */
 export async function loadDevDefaults() {
+  if (!hasGear(settings)) setGear(withExampleGear($state.snapshot(settings)))
   if (settings.site && settings.horizons.length) return
   try {
     /** @type {{ site: import('./core/sky.js').Site, horizonFile: string }} */
