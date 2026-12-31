@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { brightObjectAt, brightObjects, sunAim } from './brightObjects.js'
 import { declination } from './declination.js'
-import { drawFrame, flat, leaves } from './fixtures/madeUpFrames.js'
+import { below, drawFrame, flat, leaves } from './fixtures/madeUpFrames.js'
 import { treeAltitude } from './horizon.js'
 import { findSkyline } from './skyline.js'
 import { pixelAim } from './sweep.js'
@@ -395,7 +395,26 @@ describe('sweeping', () => {
       }
       if (this.why) return { rows: new Array(WIDTH).fill(null), sure: 0, why: this.why }
       if (this.drawn) {
-        const ground = { inside: isGround, paint: leaves([18, 32, 14], [52, 84, 38]) }
+        // Drawing asks about 30,720 points a frame, too many to aim each one. It only looks at
+        // heights 0.25, 0.75, 1.25 and so on, at two places across each column, and ground goes all
+        // the way down, so find the first of those heights that is ground once for each place.
+        /** @type {Map<number, number>} */
+        const tops = new Map()
+        const firstGround = (/** @type {number} */ x) => {
+          let [low, high] = [0, 2 * HEIGHT]
+          while (low < high) {
+            const i = (low + high) >> 1
+            if (isGround(x, i / 2 + 0.25)) high = i
+            else low = i + 1
+          }
+          return low / 2 + 0.25
+        }
+        const top = (/** @type {number} */ x) => {
+          const found = tops.get(x) ?? firstGround(x)
+          tops.set(x, found)
+          return found
+        }
+        const ground = below(top, leaves([18, 32, 14], [52, 84, 38]))
         return findSkyline(drawFrame({ width: WIDTH, height: HEIGHT, sky: flat([120, 165, 220]), things: [ground], noise: 3, seed: this.t }))
       }
       const rows = Array.from({ length: WIDTH }, (_, x) => {
@@ -480,11 +499,9 @@ describe('sweeping', () => {
     })
   })
 
-  test.each([
-    { deg: 0, drawn: false },
-    { deg: -4, drawn: false },
-    { deg: 14.8, drawn: true },
-  ])('a turn all the way round gives the yard’s line, with a declination of $deg° (drawn: $drawn)', ({ deg, drawn }) => {
+  const WHOLE_TURN = 'a turn all the way round gives the yard’s line, with a declination of $deg° (drawn: $drawn)'
+  /** @param {{ deg: number, drawn: boolean }} how */
+  const wholeTurn = ({ deg, drawn }) => {
     const camera = sweeping(0, deg)
     camera.drawn = drawn
     camera.turn(362)
@@ -501,7 +518,14 @@ describe('sweeping', () => {
     expect(describeTraced(/** @type {import('./traceSession.js').Traced} */ (result))).toMatch(
       /^Traced 360° of the skyline automatically, and ready to use\./,
     )
-  })
+  }
+  test.each([
+    { deg: 0, drawn: false },
+    { deg: -4, drawn: false },
+  ])(WHOLE_TURN, wholeTurn)
+  // This one draws 226 pictures and finds the skyline in each, about 2 s of work. That has taken
+  // nearly 5 s, the usual limit, while the pre-push hook's type check and build run beside it.
+  test.each([{ deg: 14.8, drawn: true }])(WHOLE_TURN, wholeTurn, 20_000)
 
   test('the matrix is turned to true north by the same amount as the heading', () => {
     const camera = new Camera(seattle).move(70, 20, 500)
