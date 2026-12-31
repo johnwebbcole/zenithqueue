@@ -1,5 +1,5 @@
 /**
- * What an AI agent in the browser can do with the app, and what it is told (D-48). Each tool works
+ * What an AI agent in the browser can do with the app, and what it is told (D-49). Each tool works
  * from a plain copy of the state to an answer, and perhaps a change for the caller to make. No answer,
  * a refusal included, may hold the site's position, elevation or name, or a point of a tree line.
  */

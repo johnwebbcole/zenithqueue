@@ -1,6 +1,6 @@
 /**
  * Pictures of made-up yards, drawn in code, for specs that need a camera frame. No photograph of a
- * real yard belongs in the repository (D-48). They show that the code does what was meant, and say
+ * real yard belongs in the repository (D-49). They show that the code does what was meant, and say
  * nothing about how well it does on a real sky.
  */
 

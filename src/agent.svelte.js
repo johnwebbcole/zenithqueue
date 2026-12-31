@@ -1,4 +1,4 @@
-/** Lets an AI agent in the browser use the app, once the person turns it on (D-48). */
+/** Lets an AI agent in the browser use the app, once the person turns it on (D-49). */
 import { AGENT_TOOLS, applied, standing, taken } from './core/agentTools.js'
 import { loadChanges } from './core/nextUp.js'
 import { loadAgentAccess, saveAgentAccess } from './core/settings.js'

@@ -1,6 +1,6 @@
 /**
  * The phone's rear camera. Its picture is shown, and read a small frame at a time to look for the
- * skyline. Nothing here saves or sends one (D-48).
+ * skyline. Nothing here saves or sends one (D-49).
  */
 
 /** @typedef {Pick<HTMLVideoElement, 'srcObject' | 'muted' | 'playsInline' | 'play'>} Screen */

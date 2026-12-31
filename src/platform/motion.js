@@ -1,6 +1,6 @@
 /**
  * The phone's motion sensors and compass, as a web page sees them. Nothing here saves or sends a
- * reading (D-48).
+ * reading (D-49).
  */
 import {
   ABSOLUTE_WAIT_MS,

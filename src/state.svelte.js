@@ -116,7 +116,7 @@ export const shownDate = () => plan.date ?? tonightNow
 
 const forecast = new CloudForecast({ store: localStorage })
 
-/** Where to ask about, already rounded, or null while the forecast is off (D-48). */
+/** Where to ask about, already rounded, or null while the forecast is off (D-49). */
 const forecastPlace = $derived(settings.cloudForecast && settings.site ? placeOf(settings.site) : null)
 /** The nights of the run being looked at, or none for a single night, such as a run that is over. */
 const runDates = $derived.by(() => {

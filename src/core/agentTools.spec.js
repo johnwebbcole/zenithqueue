@@ -87,7 +87,7 @@ describe('what every tool says of itself', () => {
   })
 })
 
-describe('what no tool says (D-48)', () => {
+describe('what no tool says (D-49)', () => {
   const secrets = [
     site.name,
     ...[site.lat, site.lon, site.elevM].flatMap((n) => [String(n), n.toFixed(1), n.toFixed(2), n.toFixed(3)]),

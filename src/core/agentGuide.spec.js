@@ -31,7 +31,7 @@ describe('the guide', () => {
     const tools = AGENT_TOOLS.map(({ name }) => name)
     for (const name of named) expect(tools).toContain(name)
   })
-  test('asks for a town, and never for an exact position to be sent (D-48)', () => {
+  test('asks for a town, and never for an exact position to be sent (D-49)', () => {
     expect(GUIDE).toContain('Ask the person for the nearest town')
     expect(GUIDE).toContain('Never send a weather service an exact position')
   })
