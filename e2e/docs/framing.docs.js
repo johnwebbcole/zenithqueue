@@ -20,7 +20,8 @@ const settings = JSON.stringify({
   horizonId: 'mask-1',
 })
 
-test.use({ viewport: { width: 390, height: 720 } })
+// Tall enough for the whole frame and Forget it at once, so the frame is seen turning back.
+test.use({ viewport: { width: 390, height: 900 } })
 
 test('framing', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2027-01-08T16:00:00-06:00'))
@@ -57,4 +58,6 @@ test('framing', async ({ page }) => {
   })
 
   await expect(slider).toHaveValue('125')
+  // Nothing scrolls after the click, so this is what was on screen when the frame turned back.
+  await expect(page.locator('.frame')).toBeInViewport({ ratio: 1 })
 })
