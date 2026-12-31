@@ -27,8 +27,8 @@ test('names the date when it isn’t tonight', () => {
 })
 
 test('shows every scope with a button, one suggested and why', () => {
-  // Before noon it is still the night that began the evening before.
-  const body = text({ more: { now: new Date('2027-01-09T08:00:00-06:00') } })
+  // Until sunrise it is still the night that began the evening before.
+  const body = text({ more: { now: new Date('2027-01-09T02:00:00-06:00') } })
   expect(body).toMatch(/tonight: \w+ targets?, /)
   expect(body.match(/Set up /g)).toHaveLength(2)
   expect(body.match(/Suggested/g)).toHaveLength(1)

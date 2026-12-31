@@ -8,6 +8,7 @@ import {
   Rotation_EQJ_EQD,
   Rotation_EQJ_HOR,
   SearchAltitude,
+  SearchRiseSet,
   SiderealTime,
   Spherical,
   VectorFromSphere,
@@ -61,13 +62,14 @@ function zoneOffset(instant, timeZone) {
 }
 
 /**
- * The instant the clock at the site reads noon on a date.
+ * The instant the clock at the site reads a time on a date.
  * @param {string} isoDate YYYY-MM-DD
+ * @param {'00:00' | '12:00'} time
  * @param {string} timeZone
  */
-function localNoon(isoDate, timeZone) {
-  const wallClock = Date.parse(`${isoDate}T12:00:00Z`)
-  // The first guess can fall across a clock change from noon, so take the offset again there.
+function localTime(isoDate, time, timeZone) {
+  const wallClock = Date.parse(`${isoDate}T${time}:00Z`)
+  // The first guess can fall across a clock change from that time, so take the offset again there.
   const guess = wallClock - zoneOffset(wallClock, timeZone)
   return new Date(wallClock - zoneOffset(guess, timeZone))
 }
@@ -115,12 +117,22 @@ export function meridianCrossing(target, site, night) {
  */
 export function nightOf(isoDate, site) {
   // The site's clock decides the date. Longitude alone can be a day out near the date line.
-  const noon = localNoon(isoDate, site.tz)
+  const noon = localTime(isoDate, '12:00', site.tz)
   const observer = observerAt(site)
   const dusk = SearchAltitude(Body.Sun, observer, -1, noon, 1, DARK_SUN_ALTITUDE)
   if (!dusk) return null
   const dawn = SearchAltitude(Body.Sun, observer, +1, dusk, 1, DARK_SUN_ALTITUDE)
   return dawn ? { start: dusk.date, end: dawn.date } : null
+}
+
+/**
+ * @param {string} isoDate YYYY-MM-DD, at the site
+ * @param {Site} site
+ * @returns {Date | null} the first sunrise in the day from midnight, or null when there is none
+ */
+export function sunriseOn(isoDate, site) {
+  const midnight = localTime(isoDate, '00:00', site.tz)
+  return SearchRiseSet(Body.Sun, observerAt(site), +1, midnight, 1)?.date ?? null
 }
 
 /**

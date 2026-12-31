@@ -10,7 +10,7 @@ Set your site, import your tree line and set up a scope and a filter first, on [
 
 1. Open **Targets**.
 2. Choose the **Scope**. It starts on the one you [set up for that night](tonight.md), or else the first. Looking through another here doesn't change your choice on Tonight.
-3. **Evening of** starts at tonight. To plan another night, pick the date the evening falls on, at your site. For the night of January 8 into January 9, pick January 8. Before noon, "tonight" still means the night that began the evening before. **Previous night** and **Next night** step a night at a time, and **Tonight** brings you back.
+3. **Evening of** starts at tonight. To plan another night, pick the date the evening falls on, at your site. For the night of January 8 into January 9, pick January 8. Until the sun rises at your site, "tonight" still means the night that began the evening before. **Previous night** and **Next night** step a night at a time, and **Tonight** brings you back.
 
 For example, for downtown Chicago, pick January 8, 2027: the line above the list says when it gets fully dark and when dawn begins, and the targets follow, the one with the highest score first.
 

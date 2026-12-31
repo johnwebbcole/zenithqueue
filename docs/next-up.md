@@ -20,7 +20,7 @@ Set your site, tree line, scopes and filters on [Horizon and gear](horizon-and-g
 
 The screen updates every 30 seconds, and as soon as the phone wakes. Where the browser allows it, the screen also stays on while Next up is open.
 
-Before full dark it shows the first target and how long until it starts. In a gap it says **Nothing planned until** with a time. After dawn, or when no target has time left, it says so.
+Before full dark it shows the first target and how long until it starts. In a gap it says **Nothing planned until** with a time. After dawn, or when no target has time left, it says so. At sunrise it moves on to the coming night.
 
 ## Change target
 

@@ -3,7 +3,7 @@
  * reads the folder, and the app imports the one small file it writes (D-37). Only the header cards
  * named here are ever read, so the site's coordinates can't reach that file (D-48).
  */
-import { tonightAt } from './tonight.js'
+import { eveningOf } from './tonight.js'
 
 /** @typedef {import('./gear.js').Filter} Filter */
 /** @typedef {import('./score.js').Progress} Progress */
@@ -213,7 +213,7 @@ export function totalHours(frames, { targets, filters, made, timeZone }) {
 
     // Every light frame shows how a night went, whether or not its name is known.
     if (frame.start) {
-      const date = tonightAt(new Date(frame.start), { tz: timeZone })
+      const date = eveningOf(new Date(frame.start), timeZone)
       const night = nights.get(date) ?? []
       nights.set(date, night)
       night.push({ start: frame.start, seconds: frame.seconds, target: target?.id ?? null, filter })

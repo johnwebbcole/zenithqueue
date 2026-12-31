@@ -1,7 +1,7 @@
 import { frameArcmin, wheelOf } from './gear.js'
 import { moonAllows, moonFrom, moonThrough } from './moon.js'
 import { bestFilter, isTooSmall, scoreTarget } from './score.js'
-import { clearWindows, meridianCrossing, trackTarget } from './sky.js'
+import { clearWindows, meridianCrossing, sunriseOn, trackTarget } from './sky.js'
 
 /** @typedef {import('./sky.js').Site} Site */
 /** @typedef {import('./sky.js').Night} Night */
@@ -162,22 +162,36 @@ export function clearTargetThrough(options, moon, tracks) {
 }
 
 /**
- * The evening's date of the night to plan. Before noon at the site, that is still the night
- * that began yesterday.
+ * The evening's date of the night to plan: last evening's until the sun rises at the site, or until
+ * noon when it hasn't risen by then.
  * @param {Date} now
- * @param {Pick<Site, 'tz'>} site
+ * @param {Site} site
  * @returns {string} YYYY-MM-DD
  */
 export function tonightAt(now, site) {
+  const evening = eveningOf(now, site.tz)
+  const next = addDays(evening, 1)
+  // After noon the sunrise to come is tomorrow's, so it can't have passed.
+  const sunrise = sunriseOn(next, site)
+  return sunrise && now >= sunrise ? next : evening
+}
+
+/**
+ * The evening's date of the night a moment belongs to, counting each night from noon to noon.
+ * @param {Date} time
+ * @param {string} timeZone
+ * @returns {string} YYYY-MM-DD
+ */
+export function eveningOf(time, timeZone) {
   const format = new Intl.DateTimeFormat('en-US', {
-    timeZone: site.tz,
+    timeZone,
     year: 'numeric',
     month: 'numeric',
     day: 'numeric',
     hour: 'numeric',
     hourCycle: 'h23',
   })
-  const part = Object.fromEntries(format.formatToParts(now).map(({ type, value }) => [type, Number(value)]))
+  const part = Object.fromEntries(format.formatToParts(time).map(({ type, value }) => [type, Number(value)]))
   const { year = 0, month = 1, day = 1, hour = 0 } = part
   // Step back on the calendar, not by hours, so daylight saving changes don't matter.
   return new Date(Date.UTC(year, month - 1, hour < 12 ? day - 1 : day)).toISOString().slice(0, 10)
