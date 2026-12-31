@@ -1,4 +1,10 @@
 {
+  "ai-agent.gif": {
+    "spec": "e2e/docs/ai-agent.docs.js",
+    "specHash": "8b26935189a1ce6d9366b66fa1cfb4ff7d3a3434df2311fcd34f3d7ce5ec0c90",
+    "bytes": 1216697,
+    "seconds": 12.33
+  },
   "backup.gif": {
     "spec": "e2e/docs/horizon.docs.js",
     "specHash": "4aeee10b9e46e85692a719dbf2a28ea142ae1aacafc76f502b911fec22f66bec",
@@ -62,13 +68,13 @@
   "import-error.gif": {
     "spec": "e2e/docs/horizon.docs.js",
     "specHash": "4aeee10b9e46e85692a719dbf2a28ea142ae1aacafc76f502b911fec22f66bec",
-    "bytes": 1366780,
-    "seconds": 13.33
+    "bytes": 1323129,
+    "seconds": 13.25
   },
   "import-mask.gif": {
     "spec": "e2e/docs/horizon.docs.js",
     "specHash": "4aeee10b9e46e85692a719dbf2a28ea142ae1aacafc76f502b911fec22f66bec",
-    "bytes": 1284633,
+    "bytes": 1286011,
     "seconds": 11.41
   },
   "load-gear.gif": {
@@ -98,8 +104,8 @@
   "set-site.gif": {
     "spec": "e2e/docs/horizon.docs.js",
     "specHash": "4aeee10b9e46e85692a719dbf2a28ea142ae1aacafc76f502b911fec22f66bec",
-    "bytes": 1486754,
-    "seconds": 16.58
+    "bytes": 1429535,
+    "seconds": 16.66
   },
   "shoot-this.gif": {
     "spec": "e2e/docs/shoot-this.docs.js",

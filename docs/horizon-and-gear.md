@@ -1,6 +1,6 @@
 # Horizon and gear
 
-The **Horizon** screen holds your site, which is where you observe from, and your tree lines, also called masks: how high the trees reach in every direction from your imaging spot. You can import one, [trace it with your phone](#trace-a-tree-line-with-your-phone) or [draw it yourself](#edit-or-draw-a-tree-line), and [save it as a file](#save-a-tree-line-as-a-file). It is also where you describe your [scopes, cameras and filters](#scopes-and-filters), imports the hours you have collected, and backs up your settings.
+The **Horizon** screen holds your site, which is where you observe from, and your tree lines, also called masks: how high the trees reach in every direction from your imaging spot. You can import one, [trace it with your phone](#trace-a-tree-line-with-your-phone) or [draw it yourself](#edit-or-draw-a-tree-line), and [save it as a file](#save-a-tree-line-as-a-file). It is also where you describe your [scopes, cameras and filters](#scopes-and-filters), imports the hours you have collected, lets an AI agent use the app if you want one, and backs up your settings.
 
 ## Set your site
 
@@ -21,7 +21,7 @@ The **±** button adds or removes the minus sign, for phone keypads that don't h
 
 **Use this device's location** fills in latitude, longitude and time zone, and elevation if the device reports it. Check them, give the site a name, and choose **Save**. Nothing is kept until you do. The device's elevation can be tens of meters off.
 
-The site is saved in this browser on this device and is never uploaded. To keep a copy, [back it up](#back-up-and-restore). Saving it also asks the browser to [keep your data](offline.md#keep-what-you-saved), and a line under the form says whether it agreed.
+The site is saved in this browser on this device. The app sends it nowhere unless you turn on the [forecast](targets.md#use-a-cloud-and-temperature-forecast), which sends it rounded to about 10 km. An [AI agent](#let-an-ai-agent-use-the-app), if you let one in, can work out roughly where it is. To keep a copy, [back it up](#back-up-and-restore). Saving it also asks the browser to [keep your data](offline.md#keep-what-you-saved), and a line under the form says whether it agreed.
 
 If a field is wrong, a message under it says why, and nothing is saved. If you refuse location permission, or the device can't find where it is, a message says so and the fields stay as they were.
 
@@ -43,7 +43,7 @@ ZenithQueue reads horizons from Observer Pro, and the horizon files that Stellar
 2. In ZenithQueue, open **Horizon** and choose **Import mask**.
 3. Choose the file. Your tree line appears, named after the file, and a line under the button says what the file was read as.
 
-The mask is saved in this browser on this device and is never uploaded. For another browser or device, import it again or [restore a backup](#back-up-and-restore).
+The mask is saved in this browser on this device, and the app never sends it. An [AI agent](#let-an-ai-agent-use-the-app), if you let one in, can get a hint of it from your plans. For another browser or device, import it again or [restore a backup](#back-up-and-restore).
 
 ### Horizon text files
 
@@ -349,11 +349,38 @@ These change only the frame counts. The planner still allows 10 minutes for each
 
 For example, if your last frame of one target ends at 9:00 PM and the next target's first begins at 9:14 PM on most nights, setup is measured as 14 minutes, and each count makes room for it.
 
+## Let an AI agent use the app
+
+![On a phone, "Let an AI agent use this app" is ticked under "AI agents". An agent then adds a scope, a notice says so, and Undo takes it back.](media/ai-agent.gif)
+
+An AI agent that works in your browser can set the app up and plan a night for you, using tools the app offers it. For example: "Set me up with an 80 mm f/6 and an ASI533, then plan Saturday from Chicago."
+
+This needs a browser with [WebMCP](https://developer.chrome.com/docs/ai/webmcp), which is still a trial, and an agent that uses it. In Chrome, turn on `chrome://flags/#enable-webmcp-testing` and restart. The app was tried in Chrome 159. In any other browser the **AI agents** section doesn't show, and everything else works the same.
+
+1. Open **Horizon** and find **AI agents**, above **Backup**.
+2. Tick **Let an AI agent use this app**. It is off until you do, and is saved on this device only. It isn't in a [backup](#back-up-and-restore).
+3. Ask the agent for what you want. Keep the app open: the tools are part of the page.
+
+| It can | It can't |
+| --- | --- |
+| See your scopes and filters, and whether a site and a tree line are saved | Read your position, elevation, site name or tree line with a tool |
+| Save your site, and add or change a scope or filter, with the same checks as the forms | Add a tree line, or delete anything |
+| Read a night's plan for each scope, and the scope the app suggests | Turn on the [forecast](targets.md#use-a-cloud-and-temperature-forecast) |
+| Mark a night's seeing, and choose its scope | Copy the plan to the ASIAIR, or change **Next up** |
+
+The app also tells the agent where to look up cloud, seeing and transparency, and how to use them. It is told to ask you for the nearest town, since the app won't say where the site is. The agent asks those services itself, so what it sends them is up to the agent.
+
+**What it can learn:** what an agent reads may go to the company that runs it. No tool gives it your position or tree line, but it can read when each night gets dark and when each target starts and ends. From those it can work out roughly where you are, to about 10 km from one night and about 1 km from many, and get a hint of your trees. An agent that can read the page itself may also see what is on screen, such as the position under **Site**.
+
+**Every change shows a notice** on whatever screen is open, such as **An agent added the scope 80 mm f/6**. **Undo** takes back that change and nothing else, then offers the one before it. **Dismiss** keeps them all. Undo goes away once you change the same thing yourself, or reload.
+
+To stop, clear the box. The tools go at once, in every window of the app. If it says **This browser wouldn’t take some of the tools**, turn it off and on again.
+
 ## Back up and restore
 
 ![On a phone, "Export settings" under Backup saves a file and shows the date of the backup. Choosing it with "Restore from a file" lists the site Chicago and the example tree line, and "Replace my settings" brings them back.](media/backup.gif)
 
-Your settings are saved only in this browser, which can clear them. One file holds them all, including your scopes and filters, and the [camera angles](targets.md#frame-it) and [hour goals](targets.md#hours-and-goals) you set, and whether you use the [forecast](targets.md#use-a-cloud-and-temperature-forecast), but not [your own images](targets.md#keep-your-own-images-beside-it). With it you can get them back or move them to another device. **Backup** is at the bottom of the **Horizon** screen.
+Your settings are saved only in this browser, which can clear them. One file holds them all, including your scopes and filters, and the [camera angles](targets.md#frame-it) and [hour goals](targets.md#hours-and-goals) you set, and whether you use the [forecast](targets.md#use-a-cloud-and-temperature-forecast), but not [your own images](targets.md#keep-your-own-images-beside-it) or whether an [AI agent](#let-an-ai-agent-use-the-app) may use the app. With it you can get them back or move them to another device. **Backup** is at the bottom of the **Horizon** screen.
 
 **The file holds your site's location and your tree lines.** Keep it somewhere private.
 

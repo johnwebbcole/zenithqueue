@@ -1,11 +1,9 @@
 <script>
   import { timelineMarks } from '../core/chartKey.js'
   import { nextUp } from '../core/nextUp.js'
-  import { planAfter } from '../core/replan.js'
-  import { nightOf } from '../core/sky.js'
-  import { SEEING, suggestRig, suggestionLine } from '../core/suggest.js'
-  import { MIN_WINDOW_MINUTES, clockTime, eveningName, tonightAt } from '../core/tonight.js'
-  import { moonUp, planForRigs } from '../core/tonightPlan.js'
+  import { SEEING, suggestionLine } from '../core/suggest.js'
+  import { clockTime, eveningName, tonightAt } from '../core/tonight.js'
+  import { NOTHING_FITS, choiceOn, leavesOut, moonUp, plansOn } from '../core/tonightPlan.js'
   import { targets } from '../previews.svelte.js'
   import ChartKey from './ChartKey.svelte'
   import CopyPlan from './CopyPlan.svelte'
@@ -55,27 +53,22 @@
 
   const uid = $props.id()
 
-  const night = $derived(date ? nightOf(date, site) : null)
   /** The date to name, or null for tonight. */
   const otherDate = $derived(date === tonightAt(now, site) ? null : date)
-  const plans = $derived(night ? planForRigs(targets(), rigs, { site, trees, filters, night, progress }) : [])
-  const chosen = $derived(plans.find(({ rig }) => rig.id === choice.rigId))
+  // Apart from the choice, so that marking the seeing doesn't work out every plan again.
+  const worked = $derived(plansOn(targets(), rigs, { site, trees, filters, date, progress }))
+  const { night, plans } = $derived(worked)
   // What Next up shows is what is copied, so both start from the same replan.
-  const planned = $derived(chosen && night ? planAfter(changes, { ...chosen, night }) : null)
+  const { suggestion, chosen, planned } = $derived(choiceOn(worked, choice, changes))
   const current = $derived(
     chosen && night && planned ? nextUp(now, { night, blocks: planned.blocks }, chosen.candidates, changes).current : null,
   )
   const byHand = $derived(current?.manual ? targets().find(({ id }) => id === current.targetId) : null)
-  const suggestion = $derived(suggestRig(plans, choice.seeing))
   /** The suggested scope goes first, so it is on top on a phone. */
   const ordered = $derived(plans.toSorted((a, b) => +(b.rig.id === suggestion?.rigId) - +(a.rig.id === suggestion?.rigId)))
   const moon = $derived(chosen && night ? moonUp(night, site) : null)
 
   const seeingNames = { steady: 'Steady', average: 'Average', poor: 'Poor' }
-  const nothing = `no target can be shot for ${MIN_WINDOW_MINUTES} minutes in one stretch, away from the trees and the moon`
-  /** Whether a target was clear for long enough and still left out of a plan (D-47). */
-  const leavesOut = (/** @type {import('../core/tonightPlan.js').RigPlan} */ { candidates }) =>
-    candidates.some(({ tooSmall }) => tooSmall)
 </script>
 
 {#if !date}
@@ -118,7 +111,7 @@
     <p>Nothing fits in the rest of the night.</p>
   {:else}
     <p>
-      Nothing to plan with this scope: {nothing}.
+      Nothing to plan with this scope: {NOTHING_FITS}.
       {#if leavesOut(chosen)}Targets too small for this scope are left out.{/if}
     </p>
   {/if}
@@ -157,7 +150,7 @@
             <NightTimeline {plan} {filters} {night} tz={site.tz} keyed={false} />
           {:else}
             <p>
-              Nothing to plan: {nothing}.
+              Nothing to plan: {NOTHING_FITS}.
               {#if leavesOut(plan)}Targets too small for this scope are left out.{/if}
             </p>
           {/if}
@@ -169,7 +162,7 @@
     </div>
   {:else}
     <p>
-      There is nothing to plan for any scope on that date: {nothing}.
+      There is nothing to plan for any scope on that date: {NOTHING_FITS}.
       {#if plans.some(leavesOut)}Targets too small for a scope are left out.{/if}
     </p>
   {/if}

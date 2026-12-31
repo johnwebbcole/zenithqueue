@@ -35,7 +35,7 @@ const tenth = (/** @type {number} */ degrees) => Math.round(degrees * 10) / 10 +
 
 /**
  * @param {Place} site
- * @returns {Place} its position rounded to 0.1°, which is all that may leave the device (D-40)
+ * @returns {Place} its position rounded to 0.1°, which is all of it that a weather service may be sent (D-48)
  */
 export const placeOf = ({ lat, lon }) => ({ lat: tenth(lat), lon: tenth(lon) })
 
