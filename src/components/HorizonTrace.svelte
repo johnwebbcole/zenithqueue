@@ -9,6 +9,7 @@
     describeDrift,
     describeGap,
     describeSweep,
+    describeUrgent,
     goesRound,
     howMade,
     isLooking,
@@ -122,7 +123,7 @@
   const guide = $derived(tripod ? tripodGuide(session) : null)
   const warning = $derived.by(() => {
     if (nearSun(sun, direction)) return 'Keep the sun out of the picture.'
-    return looking && !tripod && (session.told === 'fast' || session.told === 'glare') ? describeSweep(session) : ''
+    return describeUrgent(session)
   })
   const checking = $derived(session.step === 'check-north' || (session.step === 'find-north' && session.resume === 'check-north'))
   const objects = $derived(checking ? brightObjects(site, now, points) : [])

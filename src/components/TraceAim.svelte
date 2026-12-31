@@ -25,7 +25,7 @@
    * }}
    * `direction` is what to show, from true north. `onaim` gets the phone's own readings, and null
    * when they stop. `onstream` gets the camera's picture, and null just before it stops. `advice` says
-   * what else to do if the camera or the sensors fail. `cover` hides the picture. `picture` is drawn over it while the camera runs, and gets a way to reach the video.
+   * what else to do if the camera or the sensors fail. `warning` is what must change now, in a few words. `cover` hides the picture. `picture` is drawn over it while the camera runs, and gets a way to reach the video.
    * `children` go between the direction and Mark, and `beside` goes next to Mark.
    */
   const { direction, canMark, message = '', warning = '', advice = '', onaim, onmark, onstream, cover, picture, beside, children, hideMark = false, hideDirection = false } = $props()
@@ -126,8 +126,9 @@
     {:else if cover}
       <div class="cover">{@render cover()}</div>
     {/if}
+    <!-- Under the crosshair, where someone turning with care is looking. -->
+    <p role="alert" class={{ warning }}>{warning}</p>
     <div class="notes">
-      <p role="alert" class={{ note: warning, warning }}>{warning}</p>
       <p role="status" class={{ note: message && !problem && !cover }}>{problem || cover ? '' : message}</p>
     </div>
   </div>
@@ -161,6 +162,7 @@
     flex: 1;
     min-height: 0;
     overflow: hidden;
+    container-type: size;
     background: #000;
     /* Two quick marks don't zoom the page. */
     touch-action: manipulation;
@@ -225,9 +227,29 @@
     background: rgb(11 13 18 / 85%);
   }
   .warning {
+    position: absolute;
+    top: calc(50% + 56px);
+    left: 50%;
+    width: max-content;
+    max-width: calc(100% - 16px);
+    margin: 0;
+    translate: -50%;
+    padding: 8px 16px;
+    border-radius: 8px;
     background: var(--accent);
     color: var(--bg);
-    font-weight: 650;
+    font-size: 1.375rem;
+    font-weight: 700;
+    text-align: center;
+    pointer-events: none;
+  }
+  /* No room under the crosshair, so over it, in place of the rest. */
+  @container (max-height: 240px) {
+    .warning {
+      top: 8px;
+      padding: 4px 12px;
+      font-size: 1.125rem;
+    }
   }
   .side {
     display: flex;
