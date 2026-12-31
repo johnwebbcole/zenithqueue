@@ -139,14 +139,14 @@
   },
   "trace-tripod.gif": {
     "spec": "e2e/docs/trace.docs.js",
-    "specHash": "1ba3a148a16ca0e48784879d67b50c2ed8ec4366ecd40993f63e917d043255fe",
-    "bytes": 1297867,
-    "seconds": 19.75
+    "specHash": "f2e8a133a4fd6c71964abde3dee1a41bb98ebe6ddcefb756b2648766c5b500d4",
+    "bytes": 1340085,
+    "seconds": 20
   },
   "trace.gif": {
     "spec": "e2e/docs/trace.docs.js",
-    "specHash": "1ba3a148a16ca0e48784879d67b50c2ed8ec4366ecd40993f63e917d043255fe",
-    "bytes": 1485874,
-    "seconds": 12.83
+    "specHash": "f2e8a133a4fd6c71964abde3dee1a41bb98ebe6ddcefb756b2648766c5b500d4",
+    "bytes": 1328088,
+    "seconds": 12.08
   }
 }

@@ -126,23 +126,22 @@ The file is a `.hzn` horizon file: one `direction,altitude` pair per line, both 
 
 ## Trace a tree line with your phone
 
-![On a phone, "Trace with this phone" opens a camera view of a drawn yard, not a real one. The phone tilts up and down, then turns all the way round while an orange line follows the treetops and a small chart fills in. "Finish" saves the tree line and shows its chart. Sped up.](media/trace.gif)
+![On a phone, "Trace with this phone" opens a camera view of a drawn yard, not a real one. The phone turns all the way round while an orange line follows the treetops and a small chart fills in. "Finish" saves the tree line and shows its chart. Sped up.](media/trace.gif)
 
 With no horizon file, stand at your telescope, hold your phone up and turn slowly on the spot. The app looks for where the sky stops in the camera's picture and draws the tree line as you go.
 
 **It works in daylight**, clear or cloudy. You don't need the moon or a star. Heights come from the phone's tilt and directions from its compass, which the app corrects from magnetic to true north for your site.
 
-You need a phone or tablet with a camera and motion sensors, the app open at its `https` address, and a [saved site](#set-your-site). A laptop doesn't show the button. **The first try on a real phone didn't find the skyline well.** It took a sunlit roof for cloud, which is now put right, but the fix hasn't been tried on a phone yet. Bare winter trees still come out wrong, mostly too low, so [mark those by hand](#if-the-line-is-wrong). Check the line it draws, and compare the result with what you see. If it goes wrong, you can [record a trace](#record-a-trace-that-goes-wrong).
+You need a phone or tablet with a camera and motion sensors, the app open at its `https` address, and a [saved site](#set-your-site). A laptop doesn't show the button. It has been tried on one iPhone, by day, among roofs and bare winter trees. Check the line it draws, and compare the result with what you see. If it goes wrong, you can [record a trace](#record-a-trace-that-goes-wrong).
 
 This is with the phone in your hand. With a tripod and a phone clamp, see [Trace from a tripod](#trace-from-a-tripod).
 
 1. Open **Horizon** and choose **Trace with this phone**, then **In my hand**. Allow the motion sensors and the camera if the browser asks. The picture is measured on the phone and dropped. It is never sent, and never saved unless you choose to record.
 2. If it says **Hold the phone flat and still, screen up, for 2 seconds**, do that, away from metal. When it says **North found. Raise the phone**, hold the phone up.
-3. Before you turn, point at a clear edge between sky and trees, and tilt the phone slowly up and down until the bar is full. This measures how wide your camera sees. If you turn first, what it saw near the middle of the picture is added once the bar is full. If it takes more than 20 seconds, the app offers **Try again** and **Mark by hand**.
-4. Turn slowly, all the way round, keeping the skyline near the middle line. A full turn takes at least 40 seconds. "Slow down" means it has stopped adding to the line until you do.
-5. Watch the line on the picture. **Solid** is what will be saved. **White dashes** are what it sees but hasn't kept yet. In the chart below, hatching marks the directions still missing. To fill or redo a stretch, turn back over it.
-6. Choose **Finish**. If more than 10° is missing, it says where, such as "Nothing between 80° and 190°". **Keep going** goes back, and **Finish anyway** runs the line straight across.
-7. If the moon or a bright star is well placed, you can [check north](#check-north-if-you-like) on it. **Skip** saves the trace as it is, and by day there is often nothing to answer here.
+3. Turn slowly, all the way round, keeping the skyline near the middle line. A full turn takes at least 40 seconds. In the first 10 to 20 of them the app also works out how wide your camera sees, from the turning itself, and then puts right what it had already drawn. "Slow down" means it has stopped adding to the line until you do.
+4. Watch the line on the picture. **Solid** is what will be saved. **White dashes** are what it sees but hasn't kept yet. In the chart below, hatching marks the directions still missing. To fill or redo a stretch, turn back over it.
+5. Choose **Finish**. If more than 10° is missing, it says where, such as "Nothing between 80° and 190°". **Keep going** goes back, and **Finish anyway** runs the line straight across.
+6. If the moon or a bright star is well placed, you can [check north](#check-north-if-you-like) on it. **Skip** saves the trace as it is, and by day there is often nothing to answer here.
 
 For example, a full turn in a made-up yard in Chicago is saved as "Traced tree line", or "Traced tree line 2" if you have one, and put in use. A line under the buttons says "Traced 360° of the skyline automatically, and ready to use. North is from the compass." You can [rename](#keep-several-masks) it, or choose [Edit](#edit-or-draw-a-tree-line) to correct its points.
 
@@ -193,7 +192,7 @@ It does best with an even sky, the sun behind you, and the skyline near the midd
 
 ### Mark by hand
 
-Mark the treetops yourself where the app can't see them, such as after dark. When the picture is too dark, it says so and changes to this by itself. You can also choose **Mark by hand** while it measures the picture.
+Mark the treetops yourself where the app can't see them, such as after dark. When the picture is too dark, it says so and changes to this by itself. You can also choose **Pause** and [mark along the line](#if-the-line-is-wrong) at any time.
 
 1. Put the crosshair on a treetop and choose **Mark**, or tap the picture. The line under the picture reads out where you are pointing, such as "Direction 143° (southeast), 32° high". Direction is in degrees clockwise from true north, and height in degrees above the horizon.
 2. Turn all the way round, marking wherever the skyline changes, low places too. Mark the true tops: plans already keep targets 2° above them. Marking a direction again replaces the mark within 1° of it.

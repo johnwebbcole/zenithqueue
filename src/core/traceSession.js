@@ -9,7 +9,6 @@ import { declination, toTrue } from './declination.js'
 import { compassName } from './horizon.js'
 import {
   FOCAL_MAX_SPREAD,
-  FOCAL_MIN_RANGE,
   FOCAL_TRIPOD_RANGE,
   addSamples,
   closeFound,
@@ -61,7 +60,7 @@ import { SPOT_MS, addLevel, beginTripod, followTurn, roomIn } from './tripod.js'
  */
 /** A skyline whose directions aren't known yet. @typedef {FrameShape & { t: number, matrix: Matrix, rows: (number | null)[] }} EarlyFrame  `matrix` is the phone's, from true north */
 /** What keeps a frame from being used. @typedef {'' | 'fast' | 'glare' | 'unclear' | 'all-sky' | 'no-sky' | 'unsteady'} Trouble */
-/** The steps that point the phone at the skyline. @typedef {'measure' | 'sweep' | 'mark'} Tracing */
+/** The steps that point the phone at the skyline. @typedef {'sweep' | 'mark'} Tracing */
 /** The steps that aim a phone on a tripod, before it sweeps. @typedef {'clamp' | 'level' | 'tilt' | 'point-north'} Setting */
 /** Every step that points the phone and needs north. @typedef {Tracing | Setting | 'close' | 'check-north'} Aiming */
 /** Trees the locked head left out of the picture. @typedef {{ side: 'above' | 'below', az: number }} CutOff  az is the middle of the widest stretch */
@@ -99,9 +98,10 @@ import { SPOT_MS, addLevel, beginTripod, followTurn, roomIn } from './tripod.js'
  * @property {number} noticeAt  when that was, by the readings' clock
  * @property {(import('./sweep.js').TiltSample & { t: number, heading: number | null })[]} tilts  while measuring
  * @property {number | null} measuringSince  the time of the first frame
- * @property {boolean} stuck  whether measuring has gone on too long
+ * @property {boolean} stuck  whether measuring on a tripod has gone on too long
  * @property {number | null} focal  in pixels of a frame, once measured
- * @property {EarlyFrame[]} early  what was seen while measuring, oldest first, until it can be placed
+ * @property {EarlyFrame[]} early  what a sweep by hand saw before the field of view was measured, oldest first
+ * @property {{ focal: number, t: number } | null} guess  the last try at measuring it, and when
  * @property {Found} found  what the sweep saw, from true north
  * @property {boolean} paused
  * @property {number} darks  dark frames in a row
@@ -137,16 +137,12 @@ const RATE_MS = 300
 const RATE_LEAST_MS = 100
 /** A frame with no reading this close to it, in milliseconds, isn't used. */
 const PAIR_MS = 100
-/** Measuring the picture gives up after this long, in milliseconds. */
-export const MEASURE_MS = 20_000
-/** Later on a tripod, where the head must first be turned to the tallest trees. */
+/** Measuring on a tripod gives up after this long, in milliseconds. The head must first be turned to the tallest trees. */
 export const TRIPOD_MEASURE_MS = 60_000
 /** And uses only what it saw in this long, so that a bad start doesn't spoil it. */
-const TILTS_MS = 10_000
-/** Longer on a tripod, which must be tilted further. */
 const TRIPOD_TILTS_MS = 20_000
 /**
- * On a tripod, tilts seen this far from where it points now don't count, in degrees, nor any seen while
+ * Tilts seen this far from where it points now don't count, in degrees, nor any seen while
  * it turned faster than the rate below, in degrees a second. Turning over trees that slope mixes one
  * treetop with another. With 4° and no rate, that put the field of view 3% out.
  */
@@ -155,14 +151,29 @@ const TURNING_RATE = 1.5
 /** The fewest frames that measure it. */
 const MIN_TILTS = 8
 /**
- * The most frames kept from before the picture is measured: two minutes of them, which is a turn or more
- * at the fastest that counts. One is used only where its skyline was within this share of the picture's
- * height from the middle, since the field of view it is placed by may be some way off.
+ * What a picture is taken to see until it is measured, as a share of its longer side: 70°, as an iPhone
+ * does. Phones differ by some 15%, so only what is within `EARLY_MIDDLE` of the middle, as a share of
+ * the picture's height, is used until then.
  */
-export const EARLY_FRAMES = 600
+const TYPICAL_FOCAL = 0.72
 const EARLY_MIDDLE = 0.25
-/** The latest of them that measure it: half a minute's. */
+/** The most frames kept until then: two minutes of them. */
+export const EARLY_FRAMES = 600
+/**
+ * It is measured from the latest of them that are each this far from the next, in degrees, since those
+ * from a phone held still say nothing. The most and the fewest used, and how often it is tried, in
+ * milliseconds.
+ */
+const FIT_APART = 1
 const FIT_FRAMES = 150
+const FIT_LEAST = 15
+const FIT_MS = 2000
+/**
+ * It is measured once one 8% off would fit this much worse, and two tries in a row are this close, as
+ * a share. In three real traces, all that passed the first were within 5% of the truth.
+ */
+const FIT_RISE = 0.2
+const FIT_AGREE = 0.03
 /** How long what is wrong stays on show, in milliseconds, or it changes faster than it can be read. */
 const TOLD_MS = 1000
 /** This many dark frames in a row are the dark, not a finger over the lens. */
@@ -213,7 +224,7 @@ export const beginTrace = (site, date) => ({
   declination: declination(site, date).deg,
   recent: [],
   north: null,
-  resume: 'measure',
+  resume: 'sweep',
   marks: [],
   run: 0,
   notice: '',
@@ -223,6 +234,7 @@ export const beginTrace = (site, date) => ({
   stuck: false,
   focal: null,
   early: [],
+  guess: null,
   found: nothingFound(),
   paused: false,
   darks: 0,
@@ -351,16 +363,13 @@ export function goesRound(parts) {
  */
 export const canFinish = (parts) => wholeLine(parts).length >= MIN_TAPS
 
-/** @param {TraceSession['tripod']} tripod */
-const tiltNeeded = (tripod) => (tripod ? FOCAL_TRIPOD_RANGE : FOCAL_MIN_RANGE)
-
 /**
  * @param {TraceSession} session
- * @returns {number} how much of the tilt it needs has been seen, 0 to 1
+ * @returns {number} how much of the tilt a tripod needs has been seen, 0 to 1
  */
-export function measureProgress({ tilts, tripod }) {
+export function measureProgress({ tilts }) {
   const heights = tilts.map(({ height }) => height)
-  return tilts.length ? Math.min(1, (Math.max(...heights) - Math.min(...heights)) / tiltNeeded(tripod)) : 0
+  return tilts.length ? Math.min(1, (Math.max(...heights) - Math.min(...heights)) / FOCAL_TRIPOD_RANGE) : 0
 }
 
 /** @param {number} deg */
@@ -466,7 +475,7 @@ export function nearSun(sun, aim) {
  * @param {TraceSession['step']} step
  * @returns {step is Tracing}
  */
-const isTracing = (step) => step === 'measure' || step === 'sweep' || step === 'mark'
+const isTracing = (step) => step === 'sweep' || step === 'mark'
 
 /**
  * @param {TraceSession['step']} step
@@ -480,7 +489,7 @@ const isAiming = (step) =>
  * @returns {boolean} whether the skyline is being looked for
  */
 export const isLooking = ({ step, tripod }) =>
-  step === 'measure' || step === 'sweep' || step === 'tilt' || (step === 'close' && tripod?.way === 'sweep')
+  step === 'sweep' || step === 'tilt' || (step === 'close' && tripod?.way === 'sweep')
 
 /**
  * @param {TraceSession} session
@@ -513,11 +522,7 @@ const TROUBLE = {
  * @returns {string} what to do now, while the app looks for the skyline
  */
 export function describeSweep(session, round = '') {
-  const { step, told, notice, paused } = session
-  if (step === 'measure') {
-    if (told === 'unclear') return 'It needs a clear edge here: plain sky above, trees or a roof below.'
-    return TROUBLE[told] || 'Don’t turn yet. Point at a clear edge between sky and trees. Tilt the phone slowly up and down.'
-  }
+  const { told, notice, paused } = session
   if (notice) return notice
   if (paused) return 'Paused. To fix a wrong stretch, mark along the true line. To go on, choose Resume.'
   if (TROUBLE[told]) return TROUBLE[told]
@@ -669,29 +674,55 @@ function middleRow({ skyline: { rows }, width, height }) {
 }
 
 /**
- * What was seen before the field of view was known, now that it is.
- * @param {EarlyFrame[]} early
- * @param {number} focal
- * @returns {Sample[]} oldest first
+ * What one frame saw near the middle, by a field of view that may be some way off.
+ * @param {EarlyFrame} frame
+ * @returns {Sample[]}
  */
-const placed = (early, focal) =>
-  early.flatMap(({ t, matrix, rows, width, height, angle }) => {
-    const middling = rows.map((row) => (row !== null && Math.abs(row - height / 2) <= EARLY_MIDDLE * height ? row : null))
-    return skylineSamples(middling, frameMatrix(matrix, angle), focal, { width, height }).map((point) => ({ ...point, t }))
-  })
+function roughly(frame) {
+  const { rows, height } = frame
+  const middling = rows.map((row) => (row !== null && Math.abs(row - height / 2) <= EARLY_MIDDLE * height ? row : null))
+  return placed({ ...frame, rows: middling }, typicalFocal(frame))
+}
+
+/** @param {{ width: number, height: number }} shape */
+const typicalFocal = ({ width, height }) => TYPICAL_FOCAL * Math.max(width, height)
 
 /**
- * @param {EarlyFrame[]} early
- * @param {FrameShape} shape  only pictures of this shape are used, as turning the screen changes it
+ * @param {EarlyFrame} frame
+ * @param {number} focal
+ * @returns {Sample[]}
  */
-const fitAcross = (early, { width, height, angle }) =>
-  fitFocalAcross(
-    early
-      .filter((one) => one.width === width && one.height === height && one.angle === angle)
-      .slice(-FIT_FRAMES)
-      .map(({ matrix, rows }) => ({ matrix: frameMatrix(matrix, angle), rows })),
-    { width, height },
-  )
+const placed = ({ t, matrix, rows, width, height, angle }, focal) =>
+  skylineSamples(rows, frameMatrix(matrix, angle), focal, { width, height }).map((point) => ({ ...point, t }))
+
+/**
+ * Measure the field of view from what a sweep by hand has seen so far, if it is time to.
+ * @param {TraceSession} session  one with this frame in `early`
+ * @param {EarlyFrame} frame
+ * @returns {TraceSession} once it is measured, with every frame placed again by it
+ */
+function measured(session, { t, width, height, angle }) {
+  const { early, guess } = session
+  if (guess && t - guess.t < FIT_MS) return session
+  // Turning the screen changes a picture's shape.
+  const alike = early.filter((one) => one.width === width && one.height === height && one.angle === angle)
+  /** @type {EarlyFrame[]} */
+  const apart = []
+  for (const one of alike.toReversed()) {
+    const last = apart.at(-1)
+    if (!last || angleBetween(last.matrix, one.matrix) >= FIT_APART) apart.push(one)
+    if (apart.length === FIT_FRAMES) break
+  }
+  if (apart.length < FIT_LEAST) return { ...session, guess: { focal: 0, t } }
+  const frames = apart.map(({ matrix, rows }) => ({ matrix: frameMatrix(matrix, angle), rows }))
+  const fit = fitFocalAcross(frames, { width, height })
+  if (!fit || fit.rise < FIT_RISE) return { ...session, guess: { focal: 0, t } }
+  if (!guess || Math.abs(guess.focal / fit.focal - 1) > FIT_AGREE) return { ...session, guess: { focal: fit.focal, t } }
+  // Older than the oldest kept, it stays as it was placed.
+  const before = session.found.flat().filter((sample) => sample.t < (early[0]?.t ?? 0))
+  const again = early.flatMap((one) => placed(one, fit.focal))
+  return { ...session, focal: fit.focal, guess: null, early: [], found: addSamples(nothingFound(), [...before, ...again]) }
+}
 
 /**
  * Use one camera frame, or say why not.
@@ -714,7 +745,7 @@ function framed(was, frame) {
 function used(was, frame) {
   const { t, width, height, angle, skyline } = frame
   const { why, rows } = skyline
-  const measuring = was.step === 'measure' || (was.step === 'tilt' && was.focal === null)
+  const measuring = was.step === 'tilt' && was.focal === null
   const darks = why === 'dark' ? was.darks + 1 : 0
   if (darks >= MAX_DARKS) {
     const notice = 'Too dark to find the skyline. Mark the treetops yourself.'
@@ -725,7 +756,7 @@ function used(was, frame) {
     ...was,
     darks,
     measuringSince,
-    stuck: measuring && t - measuringSince >= (was.tripod ? TRIPOD_MEASURE_MS : MEASURE_MS),
+    stuck: measuring && t - measuringSince >= TRIPOD_MEASURE_MS,
     notice: t - was.noticeAt > NOTICE_MS ? '' : was.notice,
     // Bare rows are only right for the frame they came from. Directions stay right.
     look: measuring ? null : was.look,
@@ -740,25 +771,19 @@ function used(was, frame) {
   const shape = { width, height, angle }
   if (measuring) {
     const look = { ...shape, rows, aims: null }
-    // People turn before it is done. On a tripod the turn starts later, from a spot of its own.
-    const early = was.tripod ? was.early : [...was.early, { ...shape, t, matrix: held.matrix, rows }].slice(-EARLY_FRAMES)
-    if (typeof middle === 'string') return { ...session, early, look, trouble: middle }
+    if (typeof middle === 'string') return { ...session, look, trouble: middle }
     const { heading } = cameraDirection(held.matrix)
     const same = (/** @type {number | null} */ other) =>
-      !was.tripod || (heading !== null && other !== null && Math.abs(turnBetween(heading, other)) <= SAME_SPOT_DEG)
-    const kept = was.tilts.filter((tilt) => t - tilt.t <= (was.tripod ? TRIPOD_TILTS_MS : TILTS_MS) && same(tilt.heading))
-    const tilts = was.tripod && held.turning ? kept : [...kept, { t, height: held.height, row: middle, heading }]
-    const range = Math.max(...tilts.map((tilt) => tilt.height)) - Math.min(...tilts.map((tilt) => tilt.height))
-    if (tilts.length < MIN_TILTS || range < tiltNeeded(was.tripod)) return { ...session, early, look, tilts, trouble: '' }
-    // A head on a tripod only tilts. A hand turns too, over trees that slope.
-    const fit = was.tripod ? fitFocal(tilts, height) : fitAcross(early, shape)
-    if (!fit || fit.range < tiltNeeded(was.tripod)) return { ...session, early, look, tilts, trouble: '' }
-    if (fit.spread > FOCAL_MAX_SPREAD) return { ...session, early, look, tilts, trouble: 'unsteady' }
-    const found = early.length ? addSamples(was.found, placed(early, fit.focal)) : was.found
-    return { ...toAiming(session, was.tripod ? 'tilt' : 'sweep'), focal: fit.focal, early: [], found }
+      heading !== null && other !== null && Math.abs(turnBetween(heading, other)) <= SAME_SPOT_DEG
+    const kept = was.tilts.filter((tilt) => t - tilt.t <= TRIPOD_TILTS_MS && same(tilt.heading))
+    const tilts = held.turning ? kept : [...kept, { t, height: held.height, row: middle, heading }]
+    const fit = tilts.length >= MIN_TILTS ? fitFocal(tilts, height) : null
+    if (!fit || fit.range < FOCAL_TRIPOD_RANGE) return { ...session, look, tilts, trouble: '' }
+    if (fit.spread > FOCAL_MAX_SPREAD) return { ...session, look, tilts, trouble: 'unsteady' }
+    return { ...toAiming(session, 'tilt'), focal: fit.focal }
   }
 
-  const focal = was.focal ?? 0
+  const focal = was.focal ?? typicalFocal(shape)
   const matrix = frameMatrix(held.matrix, angle)
   const aims = rows.map((row, column) => {
     if (row === null || row <= 0 || row >= height) return null
@@ -766,10 +791,17 @@ function used(was, frame) {
     return az === null ? null : { az, alt }
   })
   const look = { ...shape, rows, aims }
+  const trouble = typeof middle === 'string' ? middle : ''
   if (was.step === 'tilt' && was.tripod) {
-    const trouble = typeof middle === 'string' ? middle : ''
     const room = trouble ? null : roomIn(matrix, focal, Number(middle), { width, height })
     return { ...session, look, trouble, tripod: { ...was.tripod, room } }
+  }
+  if (was.focal === null && !was.tripod) {
+    const one = { ...shape, t, matrix: held.matrix, rows }
+    const samples = roughly(one)
+    const early = [...was.early, one].slice(-EARLY_FRAMES)
+    const found = samples.length ? addSamples(was.found, samples) : was.found
+    return measured({ ...session, look, early, found, trouble: samples.length ? '' : trouble }, one)
   }
   const of = was.tripod && { round: was.tripod.round, tilt: held.height }
   const timed = (/** @type {HorizonPoint[]} */ points) => points.map((point) => ({ ...point, t, ...(of && { of }) }))
@@ -779,7 +811,7 @@ function used(was, frame) {
     ...session,
     look,
     ...(was.tripod && cut.length && { tripod: { ...was.tripod, cut: addSamples(was.tripod.cut, cut) } }),
-    trouble: samples.length || typeof middle === 'number' ? '' : middle,
+    trouble: samples.length ? '' : trouble,
     found: samples.length ? addSamples(was.found, samples) : was.found,
   }
 }
@@ -959,10 +991,10 @@ export function traceStep(session, event) {
       if (tracing !== 'mark') return session
       return toAiming(
         { ...session, paused: false, notice: '', tripod: tripod && { ...tripod, way: 'sweep' } },
-        session.focal ? 'sweep' : tripod ? 'tilt' : 'measure',
+        session.focal || !tripod ? 'sweep' : 'tilt',
       )
     case 'measure-again':
-      return way === 'measure' || way === 'tilt' ? toAiming(session, way) : session
+      return way === 'tilt' ? toAiming(session, way) : session
     case 'pause':
       return step === 'sweep' ? { ...session, paused: true, run: session.run + 1, notice: '', trouble: '', told: '' } : session
     case 'resume':

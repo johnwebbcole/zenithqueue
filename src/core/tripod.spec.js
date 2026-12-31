@@ -163,7 +163,7 @@ test('goes from north to a saved line, one step at a time', () => {
 
 test('in the hand nothing changes, and the tripod’s own events do nothing', () => {
   let session = traceStep(beginTrace(chicago, DAY), { type: 'start' })
-  expect(session).toMatchObject({ step: 'find-north', resume: 'measure', tripod: null })
+  expect(session).toMatchObject({ step: 'find-north', resume: 'sweep', tripod: null })
   session = traceStep(session, { type: 'aim', aim: { t: 1, heading: 0, height: 10, north: 'known' } })
   for (const event of /** @type {TraceEvent[]} */ ([{ type: 'next' }, { type: 'close', date: DAY }, { type: 'keep-drift', date: DAY }, { type: 'next-round' }, { type: 'trace-again' }, { type: 'start-over' }])) {
     expect(traceStep(session, event), event.type).toBe(session)

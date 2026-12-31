@@ -153,11 +153,8 @@ test('trace', async ({ page }) => {
   await record(page, 'trace', async () => {
     await click(page, start)
     await click(page, page.getByRole('button', { name: 'In my hand' }))
-    await expect(page.getByText('Tilt the phone slowly')).toBeVisible()
-    const pause = page.getByRole('button', { name: 'Pause' })
-    for (let i = 0; i < 4 && !(await pause.isVisible()); i++) await turn(page, 0, i % 2 ? 12 : 24, 4000, 4)
-    await expect(pause).toBeVisible()
-    await turn(page, 0, 18, 1000, 4)
+    await expect(page.getByText('Turn slowly')).toBeVisible()
+    await turn(page, 0, 18, 1500, 3)
     const round = page.getByText('That is all the way round')
     // On past north until it says so, however quick this machine is.
     for (let h = 40; h <= 720 && !(await round.isVisible()); h += 40) await turn(page, h, 18, 5000, 10)

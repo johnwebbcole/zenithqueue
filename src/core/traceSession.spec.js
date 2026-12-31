@@ -9,7 +9,6 @@ import { rotationMatrix, turnBetween, turnMatrix, wrap360 } from './trace.js'
 import { beginTripod } from './tripod.js'
 import {
   EARLY_FRAMES,
-  MEASURE_MS,
   beginCheck,
   beginTrace,
   canFinish,
@@ -446,8 +445,9 @@ describe('sweeping', () => {
     frame() {
       return this.send({ type: 'frame', frame: { t: this.t, width: WIDTH, height: HEIGHT, angle: 0, skyline: this.look() } })
     }
+    /** Tilt until the field of view is known. */
     measure() {
-      return this.move(this.heading, 15, 500).move(this.heading, 26, 3000)
+      return this.move(this.heading, 15, 500).move(this.heading, 26, 3000).move(this.heading, 15, 3000).move(this.heading, 26, 3000)
     }
     /** Turn at 8° a second. @param {number} to @param {number} [rate] */
     turn(to, rate = 8) {
@@ -462,94 +462,74 @@ describe('sweeping', () => {
   const degrees = (/** @type {TraceSession} */ session) =>
     session.found.flatMap((samples, az) => (samples.length ? [az] : []))
 
+  // In a real trace it was a step of its own, which failed 8 times running (#213).
   describe('measuring the picture', () => {
-    test('comes first once north is found, and a tilt of 10° ends it with the right field of view', () => {
-      const camera = new Camera().move(0, 15, 500)
-      expect(camera.now.step).toBe('measure')
-      expect(describeSweep(camera.now)).toMatch(/Tilt the phone slowly/)
-      camera.move(0, 19, 1200)
-      expect(measureProgress(camera.now)).toBeCloseTo(0.5, 1)
-      camera.move(0, 25, 1800)
-      expect(camera.now.step).toBe('sweep')
-      expect(Math.abs((camera.now.focal ?? 0) / FOCAL - 1)).toBeLessThan(0.01)
+    const off = (/** @type {Camera} */ camera) => Math.abs((camera.now.focal ?? 0) / FOCAL - 1)
+    test('is part of the sweep, which starts as soon as north is found', () => {
+      const camera = new Camera().move(0, 22, 500)
+      expect(camera.now).toMatchObject({ step: 'sweep', focal: null })
+      camera.move(0, 22, 1500)
+      expect(describeSweep(camera.now)).toMatch(/^Turn slowly/)
+      expect(degrees(camera.now)).toContain(0)
     })
-    // The first two real traces measured the same phone as 107 and 127 (#209).
-    test('it is right when the phone turns under a sloping roof as it tilts', () => {
-      const camera = new Camera().move(0, 10, 500)
-      camera.yard = (az) => 15 + 0.3 * turnBetween(az, 0)
-      camera.move(8, 21, 4000)
-      expect(camera.now.step).toBe('sweep')
-      expect(Math.abs((camera.now.focal ?? 0) / FOCAL - 1)).toBeLessThan(0.02)
-    })
-    test('a tilt of 3° doesn’t end it, and after 20 seconds it offers a way on', () => {
-      const camera = new Camera()
-      for (let i = 0; i < 6; i++) camera.move(0, 16.5, 1500).move(0, 13.5, 1500)
-      expect(camera.now).toMatchObject({ step: 'measure', stuck: false })
-      camera.move(0, 15, MEASURE_MS - 18_000 + 400)
-      expect(camera.now).toMatchObject({ step: 'measure', stuck: true })
-      expect(wantsFrames(camera.now)).toBe(false)
-      expect(traceStep(camera.now, { type: 'by-hand' }).step).toBe('mark')
-      camera.send({ type: 'measure-again' })
-      expect(camera.now).toMatchObject({ step: 'measure', stuck: false, tilts: [] })
-      expect(camera.move(0, 26, 3000).now.step).toBe('sweep')
-    })
-    test('a skyline that doesn’t move as the phone tilts measures nothing', () => {
-      const camera = new Camera()
-      camera.look = () => ({ rows: new Array(WIDTH).fill(60), sure: 1, why: null })
-      camera.move(0, 30, 3000)
-      expect(camera.now).toMatchObject({ step: 'measure', trouble: 'unsteady' })
-    })
-    // On the first real trace, a minute's turn was made before the picture was measured, and lost (#203).
-    describe('what a turn sees before that is kept', () => {
-      /** Half a turn with the phone held level, so that nothing is measured, and then a tilt. */
-      const early = (rate = 8, deg = 0) => {
-        const camera = new Camera(chicago, deg).move(0, 22, 500)
-        camera.yard = () => 22
-        camera.turn(100, rate)
-        expect(camera.now).toMatchObject({ step: 'measure', focal: null })
-        expect(degrees(camera.now)).toEqual([])
-        return camera.move(100, 22, 500)
+    test.each([0, 14.8])('needs only a turn, with a declination of %d°', (deg) => {
+      const camera = new Camera(chicago, deg).move(0, 22, 500).turn(120)
+      expect(off(camera)).toBeLessThan(0.03)
+      expect(camera.now.early).toEqual([])
+      // Also where it was drawn before that, by a field of view 20% off.
+      for (let az = 2; az < 118; az++) {
+        expect(degrees(camera.now)).toContain(az)
+        expect(Math.abs(treeAltitude(tracedPoints(camera.now), az) - trees(az)), `at ${az}°`).toBeLessThan(1)
       }
-      test.each([0, 14.8])('and is on the line once it is measured, with a declination of %d°', (deg) => {
-        const camera = early(8, deg).move(100, 33, 3000)
-        expect(camera.now.step).toBe('sweep')
-        expect(degrees(camera.now)).toEqual(expect.arrayContaining(Array.from({ length: 96 }, (_, i) => i + 2)))
-        for (const { az, alt } of tracedPoints(camera.now)) expect(Math.abs(alt - 22), `at ${az}°`).toBeLessThan(0.5)
-        expect(camera.now.early).toEqual([])
-      })
-      test('through giving up and trying again, and through marking by hand', () => {
-        const again = early().send({ type: 'measure-again' }).move(100, 33, 3000)
-        expect(degrees(again.now)).toContain(50)
-        const back = early().send({ type: 'by-hand' }).move(100, 22, 200).send({ type: 'by-sweep' }).move(100, 33, 3000)
-        expect(degrees(back.now)).toContain(50)
-      })
-      test('but not from a turn that was too fast', () => {
-        const camera = early(25).move(100, 33, 3000)
-        expect(camera.now.step).toBe('sweep')
-        expect(degrees(camera.now).filter((az) => az > 20 && az < 80)).toEqual([])
-      })
-      test('nor where the skyline was far from the middle, where the field of view counts', () => {
-        const camera = new Camera().move(0, 0, 500)
-        camera.yard = () => 22
-        camera.turn(60).move(60, 11, 3000)
-        expect(camera.now.step).toBe('sweep')
-        expect(degrees(camera.now).filter((az) => az > 5 && az < 50)).toEqual([])
-      })
-      test('with a limit, and the oldest go first', () => {
-        const camera = new Camera().move(0, 22, 500)
-        camera.yard = () => 22
-        for (let i = 0; i < 8; i++) camera.turn(i % 2 ? 0 : 160).send({ type: 'measure-again' })
-        expect(camera.now.early).toHaveLength(EARLY_FRAMES)
-        expect(camera.now.early.at(-1)?.t).toBeGreaterThan(camera.t - 1000)
-      })
-      test('and not on a tripod, whose turn starts later', () => {
-        const camera = early()
-        camera.now = { ...camera.now, early: [], step: 'tilt', tripod: beginTripod() }
-        expect(camera.move(100, 23, 1000).now.early).toEqual([])
-      })
     })
-    test('says to stay put until it is done', () => {
-      expect(describeSweep(new Camera().move(0, 15, 500).now)).toMatch(/Don’t turn yet/)
+    test('is right when the phone turns under a sloping roof as it tilts', () => {
+      const camera = new Camera()
+      camera.yard = (az) => 15 + 0.3 * turnBetween(az, 0)
+      camera.move(0, 10, 1000)
+      expect(off(camera.move(8, 21, 4000).move(0, 10, 4000))).toBeLessThan(0.02)
+    })
+    test('waits while the phone is held still, and never stops the sweep', () => {
+      const camera = new Camera().move(0, 22, 60_000)
+      expect(camera.now).toMatchObject({ step: 'sweep', focal: null, stuck: false })
+      expect(wantsFrames(camera.now)).toBe(true)
+      expect(off(camera.turn(120))).toBeLessThan(0.03)
+    })
+    test('and a line can be finished without it', () => {
+      const camera = new Camera().move(0, 22, 500)
+      camera.yard = () => 22
+      camera.turn(362).send({ type: 'finish', date: DAY })
+      expect(camera.now.step).toBe('done')
+      for (const { alt } of camera.now.result?.points ?? []) expect(Math.abs(alt - 22)).toBeLessThan(1)
+    })
+    test('until it is known, a skyline far from the middle is left out', () => {
+      const camera = new Camera().move(0, 0, 500)
+      camera.yard = () => 22
+      expect(degrees(camera.move(0, 0, 1500).now)).toEqual([])
+    })
+    test('goes on through marking by hand', () => {
+      const camera = new Camera().move(0, 22, 500).turn(20).send({ type: 'by-hand' }).move(20, 22, 200).send({ type: 'by-sweep' })
+      expect(camera.now.step).toBe('sweep')
+      expect(off(camera.turn(120))).toBeLessThan(0.03)
+      expect(degrees(camera.now)).toContain(10)
+    })
+    test('not from a turn that was too fast', () => {
+      const camera = new Camera().move(0, 22, 500).turn(100, 25).turn(200)
+      expect(degrees(camera.now).filter((az) => az > 20 && az < 80)).toEqual([])
+    })
+    test('keeps no more than two minutes of pictures for it, and drops nothing they found', () => {
+      const camera = new Camera().move(0, 22, 500)
+      camera.yard = () => 22
+      camera.turn(40)
+      // The picture stays the same while the phone does.
+      const [look, still] = [camera.look, camera.look()]
+      camera.look = () => still
+      camera.move(40, 22, (EARLY_FRAMES + 20) * 200)
+      expect(camera.now.early).toHaveLength(EARLY_FRAMES)
+      camera.look = look
+      camera.yard = trees
+      camera.turn(220)
+      expect(camera.now.focal).not.toBeNull()
+      expect(degrees(camera.now)).toContain(5)
     })
     test('a message stays for a second before another takes its place', () => {
       const camera = new Camera().move(0, 15, 1500)
@@ -570,7 +550,7 @@ describe('sweeping', () => {
       camera.height = -88
       camera.why = 'dark'
       camera.move(0, -88, 3000)
-      expect(camera.now).toMatchObject({ step: 'measure', measuringSince: null, darks: 0 })
+      expect(camera.now).toMatchObject({ step: 'sweep', measuringSince: null, darks: 0 })
       expect(mustRaise(camera.now)).toBe(true)
     })
   })
@@ -631,10 +611,7 @@ describe('sweeping', () => {
     expect(camera.frame().now).toMatchObject({ step: 'find-north', resume: 'sweep' })
   })
 
-  test('a line drawn from bare rows goes with its frame, and one from directions stays', () => {
-    const camera = new Camera().move(0, 15, 800)
-    expect(camera.now.look).toMatchObject({ aims: null })
-    expect(camera.move(0, 25, 400).now).toMatchObject({ step: 'measure', trouble: 'fast', look: null })
+  test('a line drawn from directions stays when a frame is no use', () => {
     const later = sweeping()
     later.why = 'glare'
     expect(later.move(1, 26, 400).now.look?.aims).toHaveLength(WIDTH)
