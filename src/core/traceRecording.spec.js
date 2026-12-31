@@ -124,7 +124,7 @@ describe('a recording run again gives the same line', () => {
   })
 })
 
-describe('what is kept out (D-40)', () => {
+describe('what is kept out (D-48)', () => {
   const trace = swept(NIGHT).move(362, 15, 46_000).send({ type: 'finish', date: NIGHT })
   const before = trace.log.events.length
 

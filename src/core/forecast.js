@@ -1,5 +1,5 @@
 /**
- * The cloud and temperature forecast, for someone who has turned it on (D-40): what is asked of the
+ * The cloud and temperature forecast, for someone who has turned it on (D-48): what is asked of the
  * weather service, and what its answer says of each night.
  */
 import { MAX_DROP_C } from './settings.js'

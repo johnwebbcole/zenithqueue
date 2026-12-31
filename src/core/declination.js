@@ -1,6 +1,6 @@
 /**
  * How far magnetic north is from true north, worked out on the device from the World Magnetic Model
- * (D-40, D-46). It knows the earth's field and nothing about metal near the phone.
+ * (D-46, D-48). It knows the earth's field and nothing about metal near the phone.
  *
  * The method is the one in the model's technical report, https://doi.org/10.25923/prbc-s316.
  */
