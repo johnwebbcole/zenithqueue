@@ -3,7 +3,7 @@
   import { clockTime } from '../core/tonight.js'
 
   /**
-   * The choice to use a cloud and temperature forecast, what is sent if so, and how old the one shown is.
+   * The choice to use a cloud, haze and temperature forecast, what is sent if so, and how old the one shown is.
    * @type {import('../forecast.svelte.js').Shown & {
    *   several?: boolean,
    *   onchange: (on: boolean) => void,
@@ -45,9 +45,11 @@
         The temperature drop is filled in, unless you type one. With several nights, those with {CLEAR_PERCENT}% cloud or
         less are ticked.
       {/if}
-      Past about five days it is a rough guide. Turning it off deletes the saved forecast.
+      Cloud and transparency, which is worked out from haze, show by the hour under each target’s chart. Past about five
+      days it is a rough guide, with no haze. Turning it off deletes the saved forecast.
     {:else}
-      Fills in each night’s temperature drop, and ticks the clear ones of several nights. Sends your position, rounded to
+      Fills in each night’s temperature drop, and ticks the clear ones of several nights. Also fetches haze, and shows
+      cloud and transparency by the hour under each target’s chart. Sends your position, rounded to
       about 10 km, to Open-Meteo, a public weather service. It can keep its logs for up to 90 days.
     {/if}
   </p>
@@ -55,7 +57,8 @@
     {#if fetched !== null}
       <p>
         {#if several}Fetched {when}.{/if}
-        <a href="https://open-meteo.com/" rel="noreferrer">Weather data by Open-Meteo.com</a>
+        <a href="https://open-meteo.com/" rel="noreferrer">Weather data by Open-Meteo.com</a>, with haze from
+        Copernicus (CAMS)
       </p>
     {:else if !reachable}
       <p>No forecast reaches {several ? 'these nights' : 'this night'}. It covers the next {FORECAST_DAYS} days.</p>

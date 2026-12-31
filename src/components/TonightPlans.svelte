@@ -20,6 +20,7 @@
    *   onchoose: (changes: Partial<import('../core/settings.js').Choice>) => void,
    *   drop?: import('../core/forecast.js').Drop,
    *   forecast?: import('svelte').Snippet,
+   *   skyFor?: (night: import('../core/sky.js').Night) => import('../core/forecast.js').SkyRows | null,
    *   subSec: number,
    *   onsubsec: (subSec: number) => void,
    *   angleFor?: (rigId: string, targetId: string) => number | undefined,
@@ -30,7 +31,7 @@
    * }}
    *
    * `changes` are those made on Next up to the chosen scope's night. `drop` is what to count its frames
-   * with, and `forecast` the choice to use one.
+   * with, and `forecast` the choice to use one. `skyFor` gives the forecast to show under each chart.
    */
   const {
     site,
@@ -42,6 +43,7 @@
     onchoose,
     drop = { dropC: 0, dropNote: '' },
     forecast,
+    skyFor,
     subSec,
     onsubsec,
     angleFor,
@@ -91,7 +93,14 @@
     </p>
   {/if}
   {#if planned.blocks.length}
-    <NightTimeline plan={{ ...chosen, blocks: planned.blocks }} {filters} {night} tz={site.tz} detail={moon ? { site, trees, moon } : undefined} />
+    <NightTimeline
+      plan={{ ...chosen, blocks: planned.blocks }}
+      {filters}
+      {night}
+      tz={site.tz}
+      detail={moon ? { site, trees, moon } : undefined}
+      sky={skyFor?.(night)}
+    />
     <CopyPlan
       blocks={planned.blocks}
       from={planned.from}

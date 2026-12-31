@@ -95,7 +95,7 @@ test('the lowest altitude and the moon are named on the chart, in text outside t
 })
 
 /** Two targets on the chosen scope, with or without their charts. */
-const two = (/** @type {boolean} */ detailed) => {
+const two = (/** @type {boolean} */ detailed, /** @type {import('../core/forecast.js').SkyRows | null} */ sky = null) => {
   const candidate = (/** @type {string} */ id) => ({
     target: { id, names: [id], ra: 83.63, dec: 22.01 },
     windows: [],
@@ -117,7 +117,7 @@ const two = (/** @type {boolean} */ detailed) => {
   )
   const moon = { curve: [], stretches: [], lit: 0 }
   const detail = detailed ? { site, trees: [], moon } : undefined
-  const { body } = render(NightTimeline, { props: { plan, filters: FILTERS, night, tz: 'America/Chicago', detail } })
+  const { body } = render(NightTimeline, { props: { plan, filters: FILTERS, night, tz: 'America/Chicago', detail, sky } })
   // The key above is a list of its own.
   return body.slice(body.indexOf('<ol')).split('</li>')
 }
@@ -191,4 +191,18 @@ test('bars alone give no directions', () => {
   const { body, text } = tadpoles(false)
   expect(body).not.toContain('class="compass')
   expect(text).not.toContain('From east')
+})
+
+test('each target’s chart has the sky’s rows under its axis, with their age once', () => {
+  const cells = [{ from: 0, to: 1, text: '20', band: /** @type {const} */ ('good') }]
+  const sky = { rows: [{ label: 'Cloud', cells, summary: '20%' }], note: 'Forecast fetched 2 hours ago.' }
+  const [first = '', second = '', after = ''] = two(true, sky)
+  for (const row of [first, second]) {
+    expect(count(row, 'data-sky="Cloud"')).toBe(1)
+    expect(row.indexOf('class="hour-axis')).toBeLessThan(row.indexOf('data-sky'))
+  }
+  expect(after).not.toContain('data-sky')
+  expect(two(true).join('')).not.toContain('data-sky')
+  // The bars that compare scopes have no chart to line up with.
+  expect(two(false, sky).join('')).not.toContain('data-sky')
 })

@@ -9,7 +9,7 @@
     { id: 'targets', title: 'Target list' },
     { id: 'stars', title: 'Bright stars' },
     { id: 'compass', title: 'Compass correction' },
-    { id: 'forecast', title: 'Cloud and temperature forecast' },
+    { id: 'forecast', title: 'Cloud, haze and temperature forecast' },
     { id: 'software', title: 'Software' },
   ]
 

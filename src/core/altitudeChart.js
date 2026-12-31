@@ -12,6 +12,14 @@ const CHAR = 6.5
 const GAP = 4
 
 /**
+ * @param {string} text  in a time axis's 11 px
+ * @param {number} share  of the plot's width that it may take
+ * @param {number} width  of the plot, in CSS pixels
+ * @returns {boolean} whether there is room to write it
+ */
+export const textFits = (text, share, width) => share * width >= text.length * CHAR + GAP
+
+/**
  * @typedef {object} CurvePoint
  * @property {Date} time
  * @property {number} alt  the target's altitude
@@ -148,7 +156,7 @@ export function directionMarks(track, { start: dark, end: dawn }, width) {
   return directionStretches(track).map((stretch) => {
     const { letters, start, end } = stretch
     const at = ((+start + +end) / 2 - +dark) / length
-    const fits = ((+end - +start) / length) * width >= letters.length * CHAR + GAP
+    const fits = textFits(letters, (+end - +start) / length, width)
     return { ...stretch, at, fits }
   })
 }

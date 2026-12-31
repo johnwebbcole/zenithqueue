@@ -36,6 +36,7 @@
    *   subSec?: number,
    *   dropFor?: (date: string) => import('../core/forecast.js').Drop,
    *   forecast?: import('svelte').Snippet,
+   *   skyFor?: (night: import('../core/sky.js').Night) => import('../core/forecast.js').SkyRows | null,
    *   allowances?: import('../core/overhead.js').Allowances,
    *   onsubsec?: (subSec: number) => void,
    *   ondrop?: (dropC: number | undefined, date: string) => void,
@@ -43,6 +44,7 @@
    *
    * `evenings` is given for a run of several nights, of which `date` is the first. `back` is where the
    * page was opened from, and `controls` change the night and the scope.
+   * `skyFor` gives the forecast to show under the chart.
    * `pack` to `onangle` are passed to `TargetFraming`, `byFilter` to `ongoal` to `CollectedHours`, and the
    * rest to `ShootThis`.
    */
@@ -69,6 +71,7 @@
     subSec,
     dropFor = () => ({ dropC: 0, dropNote: '' }),
     forecast,
+    skyFor,
     allowances,
     onsubsec,
     ondrop,
@@ -164,6 +167,7 @@
       tz={site.tz}
       limits={view.limits}
       name={target.names[0] ?? id}
+      sky={skyFor?.(night)}
     />
     {#if curve.every((p) => p.alt < 0)}
       <p>It stays below the horizon all night.</p>

@@ -28,6 +28,7 @@
     shownDate,
     shownEvenings,
     shownForecast,
+    skyFor,
     tickNight,
     tonight,
   } from '../state.svelte.js'
@@ -98,6 +99,7 @@
     subSec={subSecOf(settings)}
     dropFor={dropOn}
     {forecast}
+    {skyFor}
     allowances={allowances()}
     onsubsec={(subSec) => (settings.subSec = subSec)}
     ondrop={(dropC, on) => choose(on, { dropC })}

@@ -18,7 +18,7 @@ import {
   withGoal,
   withGuess,
 } from './core/settings.js'
-import { cloudsFor, inReach, isSamePlace, nightDrop, placeOf } from './core/forecast.js'
+import { cloudsFor, inReach, isSamePlace, nightDrop, placeOf, skyOver } from './core/forecast.js'
 import { NO_FILTERS } from './core/gallery.js'
 import { FIRST_NIGHTS, eveningsOf, movedRun, nightsFrom } from './core/nights.js'
 import { lastReplan, loadChanges } from './core/nextUp.js'
@@ -135,7 +135,7 @@ const clouds = $derived(
 )
 
 /**
- * Turn the cloud and temperature forecast on or off. Off also deletes the one saved.
+ * Turn the cloud, haze and temperature forecast on or off. Off also deletes the one saved.
  * @param {boolean} on
  * @returns {void}
  */
@@ -179,6 +179,13 @@ export const shownForecast = (dates = shownDates) => ({
   now: +clock.now,
   tz: settings.site?.tz ?? 'UTC',
 })
+
+/**
+ * @param {import('./core/sky.js').Night} night
+ * @returns {import('./core/forecast.js').SkyRows | null} its cloud and transparency, to show under a
+ *   chart, or null with the forecast off or none held
+ */
+export const skyFor = (night) => heldForecast && skyOver(heldForecast, night, +clock.now)
 
 /**
  * The one place a night's temperature drop is decided, so that every screen counts the same frames.

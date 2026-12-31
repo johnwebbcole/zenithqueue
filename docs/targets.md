@@ -44,12 +44,12 @@ A run of nights can take a few seconds to work out on a phone, and the screen sa
 
 ![On a phone, ticking Use a cloud and temperature forecast under the boxes for January 5 to 9 puts the cloud under each one, such as 10% cloud. January 7 and 9, at 85% and 60%, are no longer ticked. January 6, unticked by hand, stays unticked.](media/cloud-forecast.gif)
 
-The app can fetch a forecast, tick the nights that look clear, and fill in how far each night will cool. It is off until you turn it on, and while it is off the app never contacts a weather service.
+The app can fetch a forecast, tick the nights that look clear, fill in how far each night will cool, and show [cloud and transparency by the hour](#cloud-and-transparency-by-the-hour) under each target's chart. It is off until you turn it on, and while it is off the app never contacts a weather service.
 
 1. On **Targets**, choose [several nights](#choose-a-target-for-several-clear-nights).
 2. Under the boxes, tick **Use a cloud and temperature forecast**. Each night then shows its average cloud while it is fully dark, such as **20% cloud**. Those with 30% or less are ticked, and the others unticked.
 3. Tick or untick any night yourself. A night you have set stays as you set it, whatever the forecast says.
-4. On a target's page, each night's **Temperature drop overnight** is [filled in from the forecast](tonight.md#let-the-forecast-fill-in-the-drop), unless you type one.
+4. On a target's page, each night's **Temperature drop overnight** is [filled in from the forecast](tonight.md#let-the-forecast-fill-in-the-drop), unless you type one, and the chart has the cloud and transparency of the night it shows.
 
 For a single night, the same box is under **Temperature drop overnight**, on Tonight and on a target's page. It is one setting, wherever you change it.
 
@@ -57,8 +57,8 @@ For example, for downtown Chicago, tap **Several nights** for tonight and the fo
 
 **What it sends:** your position, rounded to 0.1° or about 10 km, to [Open-Meteo](https://open-meteo.com/), a public weather service. For downtown Chicago that is latitude 41.9 and longitude -87.6. Nothing else about your site goes: not its name, elevation, time zone, exact position or tree line. As with any website, the service also sees your internet address and what kind of browser you use. It can keep its logs for up to 90 days.
 
-- **When it asks:** only while Tonight, a target's page or a list for several nights is open, and at most once an hour. It says when the forecast was fetched. Scores and the choice of targets don't use it. Frame counts use only its temperatures.
-- **No forecast** means the forecast doesn't cover that whole night. It reaches about 15 nights ahead, and past about five days it is a rough guide. A night without one starts ticked. Tonight can say it too, if you first fetch a forecast after dark.
+- **When it asks:** only while Tonight, a target's page or a list for several nights is open, and at most once an hour. It says when the forecast was fetched. Scores and the choice of targets don't use it. Frame counts use only its temperatures. The haze is a second request to the same service, made with the first.
+- **No forecast** means the forecast doesn't cover that whole night. It reaches about 15 nights ahead, and past about five days it is a rough guide, with no haze. A night without one starts ticked. Tonight can say it too, if you first fetch a forecast after dark.
 - **With no connection**, the last forecast shows with its age, and the boxes work as before.
 - **A new site** drops the forecast, unless its rounded position is the same.
 - **To turn it off**, untick **Use a cloud and temperature forecast**. That also deletes the saved forecast.
@@ -68,6 +68,27 @@ For example, for downtown Chicago, tap **Several nights** for tonight and the fo
 | **Open-Meteo couldn’t be reached** | Check the connection, then tap **Try again**. |
 | **Open-Meteo sent no usable forecast** | The service has a problem or is busy. Tick the nights and type the drop yourself, and try again later. |
 | **No forecast reaches these nights**, or **this night** | They are past, or more than 16 days away. Nothing was sent. |
+
+### Cloud and transparency by the hour
+
+![On a phone, the page of the Jellyfish Nebula for January 5, with rows of cells for cloud and transparency under its chart. The cloud goes from 0% at dark to 90% before dawn, and the transparency is good, then fair.](media/sky-rows.gif)
+
+With the forecast on, two rows of cells go under the chart on a target's page, and under each target's chart on [Tonight](tonight.md) once you have chosen a scope. They line up with the chart, so you can see whether a target's clear stretch falls in a clear part of the night. Each cell is an hour, centered on it: the one under **10 PM** runs from 9:30 to 10:30. The first and last are cut short at dark and dawn.
+
+| Row | The number | Dark blue | Mid blue | Pale |
+| --- | --- | --- | --- | --- |
+| **Cloud** | How much of the sky is covered, in percent | Clear: 30% or less | Some: up to 70% | Cloudy: over 70% |
+| **Transparency** | How much of a star's light gets through straight overhead, in percent | Good: about 76% or more | Fair: about 63% or more | Poor: less |
+
+Beside each name is the same in words, such as **Cloud 5 to 40%** or **Transparency good, 78 to 82%**. A number with no room in its cell is left out. On a target's page the forecast's age is under the rows, and on Tonight it is above the first chart.
+
+- **Transparency** is worked out from the haze in the air: smoke, dust and pollution. Clean air alone takes about 11%, so it never goes above 89%. It leaves out thin cloud, so a night can have good transparency and still be cloudy. Read the two rows together. It is for straight overhead, and lower down there is more air to look through.
+- **An empty cell** is an hour with no forecast.
+- **No forecast** in place of a row says why. The most common reason is that haze ends about 5 days after it is fetched, so a night 8 days away has cloud only.
+- **Haze can fail by itself.** The rest of the forecast still works, the last haze shows with its own age, and the app asks again when the forecast is next due, about an hour later.
+- **Only for looking at:** scores, plans, ticked nights and the suggested scope don't use these rows.
+
+For example, for downtown Chicago, open the Jellyfish Nebula for tonight and tick **Use a cloud and temperature forecast** under **Temperature drop overnight**. If the cells turn pale at midnight, shoot what is clear of your trees before then.
 
 ## Save the pictures
 
@@ -176,6 +197,8 @@ Tap a target in the list. Its page draws the night from full dark on the left to
 | Blue dashed line | The lowest altitude, 30° |
 
 A key under the chart has a sample of each. The target is clear only while the curve is above both lines and the moon allows it. For example, for downtown Chicago on January 8, 2027, open the Jellyfish Nebula: the chart shows when it gets high enough, and whether your trees or dawn end its night.
+
+With the [forecast](#cloud-and-transparency-by-the-hour) on, rows for cloud and transparency are under the chart too.
 
 Under the chart, the page says how much clear time the moon takes, if any. The curve has no pale stretch there, even above both lines.
 

@@ -3,6 +3,7 @@
   import { targetMarks } from '../core/chartKey.js'
   import { clockTime } from '../core/tonight.js'
   import ChartKey from './ChartKey.svelte'
+  import SkyRows from './SkyRows.svelte'
 
   /**
    * @type {{
@@ -12,9 +13,12 @@
    *   tz: string,
    *   limits: { minAltDeg: number, marginDeg: number },
    *   name: string,
+   *   sky?: import('../core/forecast.js').SkyRows | null,
    * }}
+   *
+   * `sky` is the forecast for the night, or null with none held.
    */
-  const { curve, windows, night, tz, limits, name } = $props()
+  const { curve, windows, night, tz, limits, name, sky = null } = $props()
 
   const uid = $props.id()
 
@@ -117,6 +121,12 @@
       </text>
     {/each}
   </svg>
+  {#if sky}
+    <div style="padding: 0 {right}px 0 {left}px">
+      <SkyRows rows={sky.rows} width={layout.plotWidth} />
+      <p class="note muted">{sky.note}</p>
+    </div>
+  {/if}
 </div>
 
 <ChartKey marks={targetMarks({ name, ...limits })} />
@@ -126,6 +136,10 @@
     fill: none;
     stroke-linejoin: round;
     stroke-linecap: round;
+  }
+  .note {
+    margin: 4px 0 12px;
+    font-size: 0.8rem;
   }
   .edge {
     stroke: var(--accent);

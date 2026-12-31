@@ -1,5 +1,14 @@
-/** The cloud and temperature forecast held on this device, and when to ask for another. */
-import { addressFor, forgetForecast, isSamePlace, loadForecast, readForecast, saveForecast } from './core/forecast.js'
+/** The cloud, haze and temperature forecast held on this device, and when to ask for another. */
+import {
+  addressFor,
+  forgetForecast,
+  hazeAddressFor,
+  isSamePlace,
+  loadForecast,
+  readForecast,
+  saveForecast,
+  withHaze,
+} from './core/forecast.js'
 import { BadAnswer, fetchForecast } from './platform/forecast.js'
 
 /** @typedef {import('./core/forecast.js').Place} Place */
@@ -73,7 +82,7 @@ export class CloudForecast {
   }
 
   /**
-   * Fetch the forecast, unless the one held is fresh. The only place a request is made.
+   * Fetch the forecast, unless the one held is fresh. The only place requests are made.
    * @param {Place | null} place  null asks for nothing
    * @param {boolean} [again]  whether to ask even right after a failure
    * @returns {Promise<void>}
@@ -86,19 +95,30 @@ export class CloudForecast {
     this.#place = place
     this.#tried = this.#now()
     this.asking = true
+    const before = this.saved
+    // It fails on its own: the rest is good without it.
+    const haze = this.#get(hazeAddressFor(place), stop.signal).catch(() => null)
     try {
       const answer = await this.#get(addressFor(place), stop.signal)
       if (stop.signal.aborted) return
-      const forecast = readForecast(answer, place, this.#now(), this.saved)
+      const forecast = readForecast(answer, place, this.#now(), before)
       if (!forecast) throw new BadAnswer('Not a forecast')
-      this.saved = forecast
       this.failure = null
+      // Shown while the haze is on its way, with what is known of it. Saved without any, so that an app
+      // closed before it comes asks again when opened.
+      this.saved = withHaze(forecast, null, before)
       saveForecast(this.#store, forecast)
+      const hazeAnswer = await haze
+      if (stop.signal.aborted) return
+      this.saved = withHaze(forecast, hazeAnswer, before)
+      saveForecast(this.#store, this.saved)
     } catch (error) {
       if (stop.signal.aborted) return
       this.failure = error instanceof BadAnswer ? 'answer' : 'connection'
     } finally {
       if (this.#stop === stop) {
+        // Haze is no use without the cloud.
+        stop.abort()
         this.#stop = null
         this.asking = false
       }
@@ -111,8 +131,8 @@ export class CloudForecast {
       // A time still to come means the device's clock was wrong.
       return age < 0 || age >= wait
     }
-    // One from before temperatures were asked for is due, however new.
-    if (this.saved?.temperature && !since(this.saved.fetched, FRESH_MS)) return false
+    // One from before temperatures or haze were asked for is due, however new.
+    if (this.saved?.temperature && this.saved.haze && !since(this.saved.fetched, FRESH_MS)) return false
     return again || !this.failure || since(this.#tried, RETRY_MS)
   }
 }

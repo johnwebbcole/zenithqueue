@@ -9,6 +9,7 @@
   import ChartKey from './ChartKey.svelte'
   import HourAxis from './HourAxis.svelte'
   import HourLines from './HourLines.svelte'
+  import SkyRows from './SkyRows.svelte'
   import WindowBar from './WindowBar.svelte'
 
   /**
@@ -26,9 +27,12 @@
    *     moon: import('../core/tonightPlan.js').MoonNight,
    *   },
    *   keyed?: boolean,
+   *   sky?: import('../core/forecast.js').SkyRows | null,
    * }}
+   *
+   * `sky` is the forecast for the night, or null with none held. It goes under each chart.
    */
-  const { plan, filters, night, tz, detail, keyed = true } = $props()
+  const { plan, filters, night, tz, detail, keyed = true, sky = null } = $props()
 
   // The labels are placed in pixels, and the charts are stretched to fit.
   let width = $state(358)
@@ -107,6 +111,7 @@
     {/if}
   </p>
 {/if}
+{#if detail && sky}<p class="muted">{sky.note}</p>{/if}
 {#if keyed}
   <ChartKey {marks} />
 {/if}
@@ -158,7 +163,10 @@
         <WindowBar windows={row.windows} {night} planned={row.blocks} />
         <HourLines marks={axis} />
       </div>
-      {#if row.chart}<HourAxis marks={axis} />{/if}
+      {#if row.chart}
+        <HourAxis marks={axis} />
+        {#if sky}<SkyRows rows={sky.rows} {width} />{/if}
+      {/if}
       {#each row.blocks as block (+block.start)}
         <p>
           {clock(block.start)} to {clock(block.end)}
