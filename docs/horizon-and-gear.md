@@ -132,13 +132,13 @@ With no horizon file, stand at your telescope, hold your phone up and turn slowl
 
 **It works in daylight**, clear or cloudy. You don't need the moon or a star. Heights come from the phone's tilt and directions from its compass, which the app corrects from magnetic to true north for your site.
 
-You need a phone or tablet with a camera and motion sensors, the app open at its `https` address, and a [saved site](#set-your-site). A laptop doesn't show the button. **The first try on a real phone didn't find the skyline well**, and why isn't known yet. So check the line it draws, and compare the result with what you see. If it goes wrong, you can [record a trace](#record-a-trace-that-goes-wrong).
+You need a phone or tablet with a camera and motion sensors, the app open at its `https` address, and a [saved site](#set-your-site). A laptop doesn't show the button. **The first try on a real phone didn't find the skyline well.** It took a sunlit roof for cloud, which is now put right, but the fix hasn't been tried on a phone yet. Bare winter trees still come out wrong, mostly too low, so [mark those by hand](#if-the-line-is-wrong). Check the line it draws, and compare the result with what you see. If it goes wrong, you can [record a trace](#record-a-trace-that-goes-wrong).
 
 This is with the phone in your hand. With a tripod and a phone clamp, see [Trace from a tripod](#trace-from-a-tripod).
 
 1. Open **Horizon** and choose **Trace with this phone**, then **In my hand**. Allow the motion sensors and the camera if the browser asks. The picture is measured on the phone and dropped. It is never sent, and never saved unless you choose to record.
 2. If it says **Hold the phone flat and still, screen up, for 2 seconds**, do that, away from metal. When it says **North found. Raise the phone**, hold the phone up.
-3. Point at a clear edge between sky and trees, and tilt the phone slowly up and down until the bar is full. This measures how wide your camera sees. If it takes more than 20 seconds, the app offers **Try again** and **Mark by hand**.
+3. Before you turn, point at a clear edge between sky and trees, and tilt the phone slowly up and down until the bar is full. This measures how wide your camera sees. If you turn first, what it saw near the middle of the picture is added once the bar is full. If it takes more than 20 seconds, the app offers **Try again** and **Mark by hand**.
 4. Turn slowly, all the way round, keeping the skyline near the middle line. A full turn takes at least 40 seconds. "Slow down" means it has stopped adding to the line until you do.
 5. Watch the line on the picture. **Solid** is what will be saved. **White dashes** are what it sees but hasn't kept yet. In the chart below, hatching marks the directions still missing. To fill or redo a stretch, turn back over it.
 6. Choose **Finish**. If more than 10° is missing, it says where, such as "Nothing between 80° and 190°". **Keep going** goes back, and **Finish anyway** runs the line straight across.
