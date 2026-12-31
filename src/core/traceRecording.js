@@ -2,7 +2,7 @@
  * A recording of a trace, to find out afterwards what went wrong. Every reading, frame and tap goes
  * through `traceStep`, so a log of them, run again, gives the same line.
  *
- * It holds the tree line, so it leaves the app only when the person saves it (D-40). The site is left
+ * It holds the tree line, so it leaves the app only when the person saves it (D-48). The site is left
  * out. So is the check on the moon or a star, since where one was seen, and when, gives the site away.
  */
 import { beginTrace, traceStep } from './traceSession.js'

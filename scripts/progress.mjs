@@ -1,7 +1,7 @@
 /**
  * Total the hours in a folder of the camera's FITS files, and write them to one small file for the
  * app to import: `npm run progress -- <folder> [--out <file>]`. The folder is only read, and of
- * each file only the header, so the site's coordinates never leave it (D-40).
+ * each file only the header, so the site's coordinates never leave it (D-48).
  */
 import { open, readFile, readdir, realpath, stat, writeFile } from 'node:fs/promises'
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'

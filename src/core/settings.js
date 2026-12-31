@@ -22,7 +22,7 @@ import { DEFAULT_SEEING, SEEING } from './suggest.js'
  * @property {Record<string, number>} [angles]  the camera angle chosen, in degrees, under "rig:target"
  * @property {Record<string, number>} [goals]  the hours wanted on a target, by its id
  * @property {string[]} [guesses]  the timings to leave at their guess, though measured (D-31)
- * @property {boolean} [cloudForecast]  there only once the cloud forecast is turned on (D-40)
+ * @property {boolean} [cloudForecast]  there only once the cloud forecast is turned on (D-48)
  */
 /** @typedef {Pick<Settings, 'rigs' | 'filters'>} Gear */
 /** @typedef {import('./gear.js').Filter} Filter */

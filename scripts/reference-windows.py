@@ -33,10 +33,10 @@ ROOT = Path(__file__).resolve().parent.parent
 TARGETS = ROOT / "src/data/targets.json"
 OUTPUT = ROOT / "src/core/fixtures/reference-windows.json"
 
-# The published city center, never a real imaging site (D-40).
+# The published city center, never a real imaging site (D-48).
 SITE = {"name": "Huntsville", "lat": 34.7304, "lon": -86.5861, "elevM": 190, "tz": "America/Chicago"}
 
-# A made-up tree line (D-40), with one tall block in the southeast to split a window.
+# A made-up tree line (D-48), with one tall block in the southeast to split a window.
 MASK = [
     {"az": az, "alt": alt}
     for az, alt in [

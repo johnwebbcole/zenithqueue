@@ -8,7 +8,7 @@ const makeWorker = () => new Worker(new URL('./skylineWorker.js', import.meta.ur
 
 /**
  * Look for the skyline in one frame at a time, in a worker where the browser has one. A frame goes no
- * further than that (D-40).
+ * further than that (D-48).
  * @param {() => Helper} [make]
  * @returns {{ find: (frame: Frame) => Promise<Skyline>, stop: () => void }} wait for each answer
  *   before asking again. After `stop`, one that is awaited never comes.
