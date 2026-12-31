@@ -36,8 +36,9 @@ test('framing', async ({ page }) => {
   await page.getByRole('button', { name: /^Save pictures/ }).click()
   await expect(page.getByText('Saved: the previews work offline.')).toBeVisible()
   await page.goto('/#targets/m31')
-  await expect(page.locator('.frame img')).toBeAttached()
+  // The picture is fetched only once its box nears the screen, so scroll there before waiting for it.
   await page.locator('.frame').evaluate((picture) => picture.scrollIntoView())
+  await expect(page.locator('.frame img')).toBeVisible()
   const slider = page.getByRole('slider')
 
   await record(page, 'framing', async () => {

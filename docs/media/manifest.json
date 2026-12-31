@@ -49,8 +49,8 @@
   },
   "framing.gif": {
     "spec": "e2e/docs/framing.docs.js",
-    "specHash": "c596f74e54fe485b9f4ea705bceb4ca5e9bf0c38b5b51a4cf68646c2142caa21",
-    "bytes": 1179537,
+    "specHash": "3721d23c67b7820b3fa73bcbb9be9c088e4495fe311669730f3c03190a2aafcd",
+    "bytes": 1149874,
     "seconds": 11.41
   },
   "hit-the-trees.gif": {
