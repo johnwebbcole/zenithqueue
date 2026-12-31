@@ -78,16 +78,16 @@ export function planRelease({ packageVersion, source, tags, released }) {
  * Made from nothing but commit subjects already public on main.
  * @param {string[] | null} subjects  of the commits since the last release, newest first, or null
  *   when there is no release yet
- * @param {{ commit: string, url: string, readme: string }} context  the commit published, where it
- *   is live, and what to read for the first release
+ * @param {{ commit: string, url: string, readme: string }} context  the commit built, the address it
+ *   is for, and what to read for the first release
  * @returns {string} the notes, as Markdown
  */
 export function releaseNotes(subjects, { commit, url, readme }) {
-  const live = `Live at ${url}, built from ${commit}.`
+  const made = `Built from ${commit} for ${url}.`
   const changes =
     subjects === null
       ? `This is the first release. The [README](${readme}) says what the app does.`
       : subjects.map((subject) => `- ${subject.replace(ACTIVE, '$1\u200b')}`).join('\n') ||
         'No commits since the last release.'
-  return `${live}\n\n${changes}\n`
+  return `${made}\n\n${changes}\n`
 }

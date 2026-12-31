@@ -52,7 +52,7 @@ Each issue gets its own branch and its own pull request. Never commit issue work
 - **Scope:** keep the branch to that one issue. Anything else you find becomes a Finding issue, not an extra commit.
 - **Open:** when `npm test` passes, push the branch and open a pull request into `main`. Working on an issue includes permission to commit, push, open its pull request and merge it.
 - **Merge:** merge your own pull request without asking once `npm test`, `npm run build` and the decisions check pass on its latest commit, following "Merging" in `.claude/skills/fix-issue/SKILL.md`. Never merge on a failure.
-- **Publish:** after merging a change to the app, run `npm run publish:web` on the owner's Mac, once at the end of a `/run-issues` batch. It puts `origin/main` at https://zenithqueue.jwc.dev and makes a GitHub release for that version. If it stops, report why; never push `gh-pages` by hand.
+- **Publish:** after merging a change to the app, run `npm run publish:web` on the owner's Mac, once at the end of a `/run-issues` batch. It puts `origin/main` at https://zenithqueue.jwc.dev, makes a GitHub release for that version, and waits until the site serves it. If it stops, report why; never push `gh-pages` by hand.
 - **Draft:** open it as a draft, and don't merge it, only if it would do harm to land before the owner answers or tests something. Say what it waits for. Other assumptions go under "For the owner" and don't hold up the merge.
 - **Next issue:** start again from an updated `main`, not from the previous issue's branch.
 

@@ -9,8 +9,12 @@ import {
   checkPack,
   commitAndPush,
   hznPoints,
+  pageAddress,
   readSecrets,
+  scriptOf,
   searchBuild,
+  servedScript,
+  waitUntilLive,
 } from './publish.mjs'
 
 // Every place and tree line here is made up.
@@ -294,5 +298,174 @@ describe('commitAndPush', () => {
   test('pushes nothing on a dry run', () => {
     expect(publish({ 'index.html': 'a' }, false)).toMatch(/^[0-9a-f]{40}$/)
     expect(git(remote, 'for-each-ref', '--format=%(refname)')).toBe('refs/heads/main')
+  })
+})
+
+/** @param {string} src  of the app's script */
+const page = (src) => `<head><script>early()</script>\n<script type="module" crossorigin src="${src}"></script></head>`
+
+describe('looking at the site', () => {
+  test('reads the name of the built script, not the page’s own', () => {
+    expect(scriptOf(page('/assets/index-AbC.js'))).toBe('/assets/index-AbC.js')
+    expect(scriptOf('<script>early()</script><p>Not found</p>')).toBeNull()
+  })
+  test('asks for index.html by another address each time, since the cache ignores a query', () => {
+    const addresses = Array.from({ length: 1023 }, (_, i) => pageAddress(i + 1))
+    expect(new Set(addresses).size).toBe(1023)
+    for (const address of addresses) {
+      expect(address).not.toBe('https://zenithqueue.jwc.dev/index.html')
+      // As `fetch` will send it, and as the server reads it.
+      expect(new URL(address).href).toBe(address)
+      expect(decodeURIComponent(address)).toBe('https://zenithqueue.jwc.dev/index.html')
+    }
+  })
+  test('gives the script served, past any cache', async () => {
+    /** @type {[string, RequestInit | undefined][]} */
+    const asked = []
+    const served = await servedScript(async (url, init) => {
+      asked.push([url, init])
+      return { ok: true, text: async () => page('/assets/a.js') }
+    })
+    expect(served).toBe('/assets/a.js')
+    expect(decodeURIComponent(asked[0]?.[0] ?? '')).toBe('https://zenithqueue.jwc.dev/index.html')
+    expect(asked[0]?.[1]?.cache).toBe('no-store')
+    expect(asked[0]?.[1]?.signal).toBeInstanceOf(AbortSignal)
+  })
+  test.each([
+    ['there is no connection', async () => Promise.reject(new TypeError('fetch failed'))],
+    ['the page isn’t found', async () => ({ ok: false, text: async () => page('/assets/a.js') })],
+    ['the body breaks off', async () => ({ ok: true, text: async () => Promise.reject(new Error('reset')) })],
+  ])('sees nothing when %s', async (_, get) => {
+    expect(await servedScript(get)).toBeNull()
+  })
+})
+
+describe('waitUntilLive', () => {
+  const commit = 'a'.repeat(40)
+  const script = '/assets/index-new.js'
+  const url = 'https://github.com/johnwebbcole/zenithqueue/actions/runs/7'
+  const done = 'The push and the release did happen'
+
+  /** A deploy run as `gh run list` gives it. @param {Record<string, unknown>} [changes] */
+  const run = (changes) => ({
+    databaseId: 7,
+    headSha: commit,
+    workflowName: 'pages-build-deployment',
+    status: 'completed',
+    conclusion: 'success',
+    url,
+    ...changes,
+  })
+  const failure = run({ conclusion: 'failure' })
+  const pending = run({ status: 'in_progress', conclusion: '' })
+
+  /**
+   * A made-up site, `gh` and clock. Each list is one entry a look, the last one staying.
+   * @param {{ pages?: (string | null)[], runs?: (unknown[] | Error)[], rerunFails?: boolean,
+   *   trustSite?: boolean }} [world]  a null page is a failed look
+   */
+  function watch({ pages = [script], runs = [[pending]], rerunFails = false, trustSite = true } = {}) {
+    let clock = 0
+    let looks = 0
+    let lists = 0
+    /** @type {string[][]} */
+    const calls = []
+    /** @type {number[]} */
+    const reruns = []
+    const outcome = waitUntilLive({
+      commit,
+      script,
+      trustSite,
+      done,
+      log: () => {},
+      now: () => clock,
+      wait: async (ms) => void (clock += ms),
+      get: async () => {
+        const src = pages[Math.min(looks++, pages.length - 1)]
+        if (!src) throw new TypeError('fetch failed')
+        return { ok: true, text: async () => page(src) }
+      },
+      gh: (args) => {
+        calls.push(args)
+        if (args[1] === 'rerun') {
+          reruns.push(clock)
+          if (rerunFails) throw new Error('HTTP 403: Forbidden')
+          return ''
+        }
+        const listed = runs[Math.min(lists++, runs.length - 1)]
+        if (listed instanceof Error) throw listed
+        return JSON.stringify(listed)
+      },
+    })
+    const error = outcome.then(
+      () => null,
+      (/** @type {Error} */ e) => e.message,
+    )
+    return { outcome, error, calls, reruns, looks: () => looks, clock: () => clock }
+  }
+
+  test('is live when the site serves the new build at the third look', async () => {
+    const seen = watch({ pages: ['/assets/index-old.js', null, script] })
+    await seen.outcome
+    expect(seen.looks()).toBe(3)
+    expect(seen.reruns).toEqual([])
+    expect(seen.calls[0]).toEqual(['run', 'list', '--commit', commit, '--json', expect.stringContaining('headSha')])
+  })
+  test('re-runs a failed deploy once, and is live when that works', async () => {
+    const old = '/assets/index-old.js'
+    // The list still shows the failure for a look after the re-run is asked for.
+    const seen = watch({ pages: [old, old, old, script], runs: [[failure], [failure], [pending]] })
+    await seen.outcome
+    expect(seen.calls.filter((args) => args[1] === 'rerun')).toEqual([['run', 'rerun', '7', '--failed']])
+  })
+  test('ends with an error when the site never changes, without saying it is published', async () => {
+    const seen = watch({ pages: ['/assets/index-old.js'] })
+    const message = await seen.error
+    expect(message).toContain(done)
+    expect(message).toMatch(/wasn’t seen.*3 minutes/s)
+    expect(message).toContain(url)
+    expect(message).not.toMatch(/published|is live/)
+    expect(seen.clock()).toBe(180_000)
+    expect(seen.reruns).toEqual([])
+  })
+  test('gives a re-run 3 minutes of its own, and re-runs no more', async () => {
+    const runs = [...Array(17).fill([pending]), [failure]]
+    const seen = watch({ pages: [null], runs })
+    expect(await seen.error).toMatch(/after the deploy was re-run/)
+    expect(seen.reruns).toEqual([170_000])
+    expect(seen.clock()).toBe(350_000)
+  })
+  test('says so when the re-run can’t be asked for', async () => {
+    const seen = watch({ pages: [null], runs: [[failure]], rerunFails: true })
+    expect(await seen.error).toMatch(/HTTP 403/)
+    expect(seen.reruns).toHaveLength(1)
+    expect(seen.clock()).toBe(180_000)
+  })
+  test.each([
+    ['another commit’s', run({ headSha: 'b'.repeat(40), conclusion: 'failure' })],
+    ['another workflow’s', run({ workflowName: 'CI', conclusion: 'failure' })],
+  ])('leaves %s run alone', async (_, other) => {
+    const seen = watch({ pages: [null], runs: [[other]] })
+    const message = await seen.error
+    expect(seen.reruns).toEqual([])
+    expect(message).not.toContain(url)
+    expect(message).toContain('https://github.com/johnwebbcole/zenithqueue/actions')
+  })
+  test('goes on looking when gh can’t list the runs', async () => {
+    const seen = watch({ pages: [null, script], runs: [new Error('HTTP 502')] })
+    await seen.outcome
+    expect(seen.looks()).toBe(2)
+  })
+
+  // The same build as before, so the name the site serves says nothing.
+  test('waits for the deploy to succeed when the site alone can’t tell', async () => {
+    const seen = watch({ trustSite: false, runs: [[], [pending], [run()]] })
+    await seen.outcome
+    expect(seen.looks()).toBe(3)
+  })
+  test('is not satisfied by the site alone when it can’t tell', async () => {
+    const seen = watch({ trustSite: false, runs: [[failure]] })
+    expect(await seen.error).toMatch(/wasn’t seen/)
+    expect(seen.reruns).toHaveLength(1)
   })
 })
