@@ -26,6 +26,23 @@ test('the key names the five marks, each with a sample drawn like the chart’s'
   }
 })
 
+test('the clear stretch and its sample are pale, leaving thick orange to mean planned', () => {
+  const props = {
+    curve: [{ time: at('00:00'), alt: 50, az: 90, treeAlt: 20, limit: 30 }],
+    windows: [{ start: at('00:00'), end: at('03:00'), minutes: 180, endsBecause: /** @type {const} */ ('trees') }],
+    night: { start: at('00:00'), end: at('05:00') },
+    tz: 'America/Chicago',
+    limits: { minAltDeg: 40, marginDeg: 2 },
+    name: 'Crab Nebula',
+  }
+  const { body } = render(AltitudeChart, { props })
+  expect(body).not.toContain('mark-thick')
+  expect(body).toMatch(/<polyline [^>]*class="mark-clear mark-pale\b/)
+  expect(body.slice(body.indexOf('<ul'))).toMatch(/<line [^>]*class="mark-clear mark-pale\b/)
+  // Under the curve, which would otherwise take the pale color and read as a brighter curve.
+  expect(body.indexOf('mark-clear mark-pale')).toBeLessThan(body.indexOf('mark-target'))
+})
+
 test('the axis labels dark and dawn at its ends', () => {
   const props = {
     curve: [],

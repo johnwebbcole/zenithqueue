@@ -170,14 +170,14 @@ Tap a target in the list. Its page draws the night from full dark on the left to
 | On the chart | What it is |
 | --- | --- |
 | Curve | The target's altitude through the night |
-| Thick orange stretches, on a shaded band | When it is clear to shoot, with the start and end times written beside the edges |
+| Pale orange along the curve, on a shaded band | When it is clear to shoot, with the start and end times written beside the edges |
 | Green | Your trees in whatever direction the target is at that moment. It is not a picture of one side of your yard, because the direction changes as the target moves |
 | Thin green dashed line | 2° above those trees |
 | Blue dashed line | The lowest altitude, 30° |
 
 A key under the chart has a sample of each. The target is clear only while the curve is above both lines and the moon allows it. For example, for downtown Chicago on January 8, 2027, open the Jellyfish Nebula: the chart shows when it gets high enough, and whether your trees or dawn end its night.
 
-Under the chart, the page says how much clear time the moon takes, if any. The curve is thin there, even above both lines.
+Under the chart, the page says how much clear time the moon takes, if any. The curve has no pale stretch there, even above both lines.
 
 A target's page has its own address, so you can reload it or bookmark it. The address holds the date and the scope you are looking at, and nothing about your site. For example, one ending `#targets/m1?date=2027-01-08&scope=f4` opens the Crab Nebula for the evening of January 8, 2027, through the FLT 91. The date is left out for tonight, so opening the app from such a bookmark shows whichever night is tonight then. The scope is left out when it is the one for that night. For [several nights](#choose-a-target-for-several-clear-nights) it also holds the last night and the ones you ticked or unticked, such as `#targets/m1?date=2027-01-05&through=2027-01-09&off=2027-01-07`.
 

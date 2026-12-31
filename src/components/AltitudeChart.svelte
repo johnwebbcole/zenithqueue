@@ -100,10 +100,10 @@
       <polygon points={trees} class="trees" />
       <polyline points={line(curve, (p) => p.treeAlt + limits.marginDeg)} class="mark-margin" />
       <line x1={left} x2={viewWidth - right} y1={y(limits.minAltDeg)} y2={y(limits.minAltDeg)} class="mark-floor" />
-      <polyline points={line(curve, (p) => p.alt)} class="mark-target" />
       {#each stretches as { start, points } (+start)}
-        <polyline {points} class="mark-thick" />
+        <polyline {points} class="mark-clear mark-pale" />
       {/each}
+      <polyline points={line(curve, (p) => p.alt)} class="mark-target" />
     </g>
 
     {#each stretches as { start, end, startLabel, endLabel } (+start)}

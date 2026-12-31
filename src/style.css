@@ -112,6 +112,11 @@ svg text {
   stroke: var(--accent);
   stroke-width: 4;
 }
+/* Clear to shoot on a target's chart, pale like Tonight's bar: thick orange alone means planned. */
+.mark-clear {
+  stroke: var(--accent);
+  stroke-width: 8;
+}
 .mark-moon {
   stroke: var(--text);
   stroke-width: 2;

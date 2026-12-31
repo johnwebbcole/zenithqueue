@@ -121,15 +121,15 @@
   },
   "target-detail.gif": {
     "spec": "e2e/docs/targets.docs.js",
-    "specHash": "c3e17f865452607208b093c3e914de31959d65890864439de0b4811393b27f5e",
-    "bytes": 1052162,
-    "seconds": 15
+    "specHash": "1d5e54f75569b83b090252400a2749d7be83805e44d09e67c21f1f08b53b5650",
+    "bytes": 1004519,
+    "seconds": 14.91
   },
   "targets.gif": {
     "spec": "e2e/docs/targets.docs.js",
-    "specHash": "c3e17f865452607208b093c3e914de31959d65890864439de0b4811393b27f5e",
-    "bytes": 1441495,
-    "seconds": 16.75
+    "specHash": "1d5e54f75569b83b090252400a2749d7be83805e44d09e67c21f1f08b53b5650",
+    "bytes": 1388629,
+    "seconds": 16.83
   },
   "tonight.gif": {
     "spec": "e2e/docs/tonight.docs.js",
