@@ -37,6 +37,7 @@
    *   dropFor?: (date: string) => import('../core/forecast.js').Drop,
    *   forecast?: import('svelte').Snippet,
    *   skyFor?: (night: import('../core/sky.js').Night) => import('../core/forecast.js').SkyRows | null,
+   *   onchart?: (night: import('../core/sky.js').Night | null) => void,
    *   allowances?: import('../core/overhead.js').Allowances,
    *   onsubsec?: (subSec: number) => void,
    *   ondrop?: (dropC: number | undefined, date: string) => void,
@@ -44,7 +45,8 @@
    *
    * `evenings` is given for a run of several nights, of which `date` is the first. `back` is where the
    * page was opened from, and `controls` change the night and the scope.
-   * `skyFor` gives the forecast to show under the chart.
+   * `skyFor` gives the forecast to show under the chart, and `onchart` is told which night that is, or
+   * null once it is gone.
    * `pack` to `onangle` are passed to `TargetFraming`, `byFilter` to `ongoal` to `CollectedHours`, and the
    * rest to `ShootThis`.
    */
@@ -72,6 +74,7 @@
     dropFor = () => ({ dropC: 0, dropNote: '' }),
     forecast,
     skyFor,
+    onchart,
     allowances,
     onsubsec,
     ondrop,
@@ -125,6 +128,11 @@
   )
 
   const evening = $derived(charted ? eveningName(charted) : '')
+
+  $effect(() => {
+    onchart?.(view ? night : null)
+    return () => onchart?.(null)
+  })
 </script>
 
 <p><a href={back.href}>Back to {back.label}</a></p>

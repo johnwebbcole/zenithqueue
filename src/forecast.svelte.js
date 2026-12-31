@@ -15,6 +15,12 @@ import { BadAnswer, fetchForecast } from './platform/forecast.js'
 /** @typedef {'connection' | 'answer'} Failure  not reached in time, or an answer that can't be used */
 
 /**
+ * What a screen shows of Canada's seeing forecast. `agreed` is missing until the person has been asked,
+ * and `held` is whether any of it is on this device.
+ * @typedef {{ agreed?: boolean, held: boolean, asking: boolean, failure: Failure | null }} ShownSeeing
+ */
+
+/**
  * What a screen shows of the forecast. `fetched` is null with none to show, and `reachable` is false
  * when the nights are past or too far off.
  * @typedef {{
@@ -23,6 +29,7 @@ import { BadAnswer, fetchForecast } from './platform/forecast.js'
  *   reachable: boolean,
  *   asking: boolean,
  *   failure: Failure | null,
+ *   seeing: ShownSeeing,
  *   now: number,
  *   tz: string,
  * }} Shown

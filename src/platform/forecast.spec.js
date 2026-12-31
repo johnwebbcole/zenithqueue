@@ -17,9 +17,17 @@ it('asks with no referrer, no credentials and no cached copy, and follows no red
   expect(rest).toEqual({ referrerPolicy: 'no-referrer', credentials: 'omit', cache: 'no-store', redirect: 'error' })
 })
 
+it('can leave out the no-cache headers, for a service that asks for that', async () => {
+  const get = vi.fn(async (/** @type {string} */ _address, /** @type {RequestInit} */ _options) => new Response('{}'))
+  await fetchForecast(ADDRESS, going(), { get, cache: 'default' })
+  const { signal: _, ...rest } = get.mock.calls[0]?.[1] ?? {}
+  expect(rest).toEqual({ referrerPolicy: 'no-referrer', credentials: 'omit', cache: 'default', redirect: 'error' })
+})
+
 it.each([
   ['an error answer', new Response('{"error":true}', { status: 429 })],
   ['an answer that isn’t JSON', new Response('<html>')],
+  ['an error in XML with status 200', new Response('<?xml version="1.0"?><ServiceExceptionReport/>', { status: 200 })],
 ])('%s is a bad answer', async (_, response) => {
   await expect(fetchForecast(ADDRESS, going(), { get: async () => response })).rejects.toBeInstanceOf(BadAnswer)
 })

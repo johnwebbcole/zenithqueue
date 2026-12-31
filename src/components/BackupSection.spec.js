@@ -5,7 +5,7 @@ import BackupSection from './BackupSection.svelte'
 const noop = () => {}
 
 const html = (/** @type {{ canExport: boolean, exported: string | null }} */ props) =>
-  render(BackupSection, { props: { ...props, forecastOn: false, onexport: noop, onrestore: noop } }).body
+  render(BackupSection, { props: { ...props, device: {}, onexport: noop, onrestore: noop } }).body
 
 test('cannot export with nothing saved, but can still restore', () => {
   const body = html({ canExport: false, exported: null })

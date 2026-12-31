@@ -18,7 +18,10 @@ import {
   toSettings,
   unusedName,
   withChoice,
+  forecastToAsk,
+  restoredForecast,
   withCloudForecast,
+  withSeeingForecast,
   angleOf,
   withAngle,
   isGoal,
@@ -492,5 +495,60 @@ test('the cloud forecast is off unless it was turned on, and leaves nothing behi
   const on = withCloudForecast(off, true)
   expect(toSettings(on).cloudForecast).toBe(true)
   expect(withCloudForecast(on, false)).toEqual(off)
+  // One from before Canada’s weather service was named says nothing about it, and saying it again doesn’t.
+  const before = toSettings({ ...off, cloudForecast: true })
+  expect(before).not.toHaveProperty('seeingForecast')
+  expect(withCloudForecast(before, true)).toEqual(before)
+  expect(withCloudForecast(before, false)).toEqual(off)
   for (const odd of ['true', 1, {}, false, null]) expect(toSettings({ cloudForecast: odd })).not.toHaveProperty('cloudForecast')
+})
+
+describe('the seeing forecast', () => {
+  const off = toSettings(null)
+
+  test('is agreed to with the rest, since the choice names both services', () => {
+    expect(withCloudForecast(off, true)).toMatchObject({ cloudForecast: true, seeingForecast: true })
+  })
+  test('refused, stays refused with the forecast off and on again, and can be agreed to later', () => {
+    const refused = withSeeingForecast(toSettings({ ...off, cloudForecast: true }), false)
+    expect(refused).toMatchObject({ cloudForecast: true, seeingForecast: false })
+    const away = withCloudForecast(refused, false)
+    expect(toSettings(away)).toEqual({ ...off, seeingForecast: false })
+    expect(withCloudForecast(away, true)).toMatchObject({ cloudForecast: true, seeingForecast: false })
+    expect(withSeeingForecast(refused, true)).toMatchObject({ cloudForecast: true, seeingForecast: true })
+  })
+  test('is never on by itself, or by anything but a plain yes', () => {
+    expect(withSeeingForecast(off, true)).toEqual(off)
+    expect(toSettings({ ...off, seeingForecast: true })).toEqual(off)
+    for (const odd of ['true', 1, {}, null]) {
+      expect(toSettings({ cloudForecast: true, seeingForecast: odd })).not.toHaveProperty('seeingForecast')
+    }
+  })
+
+  /** Yes, no, or never asked. */
+  const choice = (/** @type {boolean} */ cloudForecast, /** @type {boolean | undefined} */ seeingForecast) => ({
+    ...(cloudForecast && { cloudForecast }),
+    ...(seeingForecast !== undefined && { seeingForecast }),
+  })
+  const [yes, no, never] = [true, false, undefined]
+  test.each([
+    // What the file has, what this device has, what is asked, then what a no and a yes to that leave.
+    ['old file, nothing here', choice(yes, never), choice(no, never), 'both', choice(no, never), choice(yes, yes)],
+    ['new file, nothing here', choice(yes, yes), choice(no, never), 'both', choice(no, never), choice(yes, yes)],
+    ['file that refused, nothing here', choice(yes, no), choice(no, never), 'cloud', choice(no, no), choice(yes, no)],
+    ['old file, refused here', choice(yes, never), choice(no, no), 'cloud', choice(no, no), choice(yes, no)],
+    ['new file, refused here', choice(yes, yes), choice(no, no), 'both', choice(no, no), choice(yes, yes)],
+    ['old file, cloud here', choice(yes, never), choice(yes, never), null, choice(yes, never), choice(yes, never)],
+    ['new file, cloud here', choice(yes, yes), choice(yes, never), 'seeing', choice(yes, never), choice(yes, yes)],
+    ['new file, cloud here and seeing refused', choice(yes, yes), choice(yes, no), 'seeing', choice(yes, no), choice(yes, yes)],
+    ['old file, both here', choice(yes, never), choice(yes, yes), null, choice(yes, yes), choice(yes, yes)],
+    ['new file, both here', choice(yes, yes), choice(yes, yes), null, choice(yes, yes), choice(yes, yes)],
+    ['file that refused, both here', choice(yes, no), choice(yes, yes), null, choice(yes, no), choice(yes, no)],
+    ['file with it off, both here', choice(no, never), choice(yes, yes), null, choice(no, never), choice(no, never)],
+    ['file with it off, refused here', choice(no, never), choice(no, no), null, choice(no, no), choice(no, no)],
+  ])('restoring an %s', (_, file, device, asked, declined, agreed) => {
+    expect(forecastToAsk(file, device)).toBe(asked)
+    expect(restoredForecast({ ...off, ...file }, device, false)).toEqual({ ...off, ...declined })
+    expect(restoredForecast({ ...off, ...file }, device, true)).toEqual({ ...off, ...agreed })
+  })
 })

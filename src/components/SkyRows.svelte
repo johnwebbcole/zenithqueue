@@ -71,6 +71,10 @@
     background: #c3cad4;
     color: #0b0d12;
   }
+  /* Striped, since it isn't a step on the row's scale. */
+  .cloudy {
+    background: repeating-linear-gradient(135deg, #c3cad4 0 3px, #7f8a99 3px 6px);
+  }
   .none {
     border: 1px dashed var(--line);
   }

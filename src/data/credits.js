@@ -260,6 +260,20 @@ export const CREDITS = [
     checked: '2026-12-31',
   },
   {
+    id: 'eccc-seeing',
+    group: 'forecast',
+    name: 'Environment and Climate Change Canada',
+    gives: 'The seeing forecast, for those who agree to it. Changed: its values for the dark hours of a night are shown as a row, with their range in words.',
+    credit: ['Data Source: Environment and Climate Change Canada'],
+    links: [
+      link('MSC Open Data', 'https://eccc-msc.github.io/open-data/en/'),
+      link('About the seeing forecast', 'https://www.canada.ca/en/environment-climate-change/services/weather-general-tools-resources/astronomy/seeing-forecast.html'),
+    ],
+    licenses: [link('Data Services End-use Licence', 'https://eccc-msc.github.io/open-data/en/licence/')],
+    note: 'It is provided as is, with no warranty.',
+    checked: '2026-12-31',
+  },
+  {
     id: 'astronomy-engine',
     group: 'software',
     name: 'Astronomy Engine',

@@ -21,6 +21,7 @@
    *   drop?: import('../core/forecast.js').Drop,
    *   forecast?: import('svelte').Snippet,
    *   skyFor?: (night: import('../core/sky.js').Night) => import('../core/forecast.js').SkyRows | null,
+   *   onchart?: (night: import('../core/sky.js').Night | null) => void,
    *   subSec: number,
    *   onsubsec: (subSec: number) => void,
    *   angleFor?: (rigId: string, targetId: string) => number | undefined,
@@ -31,7 +32,8 @@
    * }}
    *
    * `changes` are those made on Next up to the chosen scope's night. `drop` is what to count its frames
-   * with, and `forecast` the choice to use one. `skyFor` gives the forecast to show under each chart.
+   * with, and `forecast` the choice to use one. `skyFor` gives the forecast to show under each chart, and
+   * `onchart` is told which night they are of, or null once they are gone.
    */
   const {
     site,
@@ -44,6 +46,7 @@
     drop = { dropC: 0, dropNote: '' },
     forecast,
     skyFor,
+    onchart,
     subSec,
     onsubsec,
     angleFor,
@@ -69,6 +72,11 @@
   /** The suggested scope goes first, so it is on top on a phone. */
   const ordered = $derived(plans.toSorted((a, b) => +(b.rig.id === suggestion?.rigId) - +(a.rig.id === suggestion?.rigId)))
   const moon = $derived(chosen && night ? moonUp(night, site) : null)
+
+  $effect(() => {
+    onchart?.(planned?.blocks.length ? night : null)
+    return () => onchart?.(null)
+  })
 
   const seeingNames = { steady: 'Steady', average: 'Average', poor: 'Poor' }
 </script>

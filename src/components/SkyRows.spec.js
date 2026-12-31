@@ -43,6 +43,12 @@ test('a cell spans its share of the night, with a shade, and an hour with no for
   expect(cells[2]?.text).toBe('')
 })
 
+test('an hour whose seeing clouds hide has a look of its own', () => {
+  /** @type {typeof rows} */
+  const seeing = [{ label: 'Seeing', cells: [{ from: 0, to: 0.5, text: '', band: 'cloudy' }, { from: 0.5, to: 1, text: '2', band: 'poor' }], summary: '' }]
+  expect(show(312, seeing).cells.map(({ band, text }) => [band, text])).toEqual([['cloudy', ''], ['poor', '2']])
+})
+
 test('a number with no room is left out', () => {
   expect(show(312).cells.map(({ text }) => text)).toEqual(['5', '40', '', ''])
   expect(show(800).cells.map(({ text }) => text)).toEqual(['5', '40', '', '100'])

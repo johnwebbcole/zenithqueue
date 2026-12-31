@@ -398,7 +398,7 @@ To restore, on this device or another:
 2. Choose your `.zenithqueue.json` file. The app lists what is in it, such as "Site: Chicago", the name of each tree line, and your scopes and filters.
 3. Choose **Replace my settings** to replace everything saved on this device, or **Cancel** to change nothing. A mask, scope or filter that isn't in the file is removed.
 
-If the file has the [cloud and temperature forecast](targets.md#use-a-cloud-and-temperature-forecast) on and this device doesn't, the app asks before turning it on here. Tick **Use a cloud and temperature forecast on this device too** to agree. Left unticked, everything else is restored and nothing is sent.
+If the file has the [cloud and temperature forecast](targets.md#use-a-cloud-and-temperature-forecast) on and this device doesn't, the app asks before turning it on here. Tick **Use a cloud and temperature forecast on this device too** to agree. Left unticked, everything else is restored and nothing is sent. If only the seeing is new to this device, it asks about that alone. A backup from before the app had seeing never turns it on without asking.
 
 A backup made before the app kept several masks still restores, with its one tree line. Older backups that don't mention scopes or filters were made with the [example gear](#load-the-example-gear), and restore it. A newer backup can't be restored by an older copy of the app, which asks you to update it.
 
@@ -492,4 +492,4 @@ Your scopes and filters are saved in this browser and go in a [backup](#back-up-
 
 ## Credits and licenses
 
-**Credits and licenses**, at the bottom of **Horizon**, lists everyone whose work the app uses: the preview pictures, the target list, a table of bright stars, the compass correction, the cloud and temperature forecast and the software built in. Each has its credit line, what the app has from it, links to it and its license, and the day those were read. **License text** opens the notice for a piece of software. The page is part of the app, so it reads offline; its links need a connection.
+**Credits and licenses**, at the bottom of **Horizon**, lists everyone whose work the app uses: the preview pictures, the target list, a table of bright stars, the compass correction, the cloud, temperature and seeing forecasts and the software built in. Each has its credit line, what the app has from it, links to it and its license, and the day those were read. **License text** opens the notice for a piece of software. The page is part of the app, so it reads offline; its links need a connection.

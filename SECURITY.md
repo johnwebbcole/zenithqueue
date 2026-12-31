@@ -1,6 +1,6 @@
 # Security
 
-ZenithQueue runs entirely in the browser. It has no server and no accounts, and it keeps your site and tree line on your own device. There are [two exceptions](README.md#personal-data), each off until you turn it on. The cloud, haze and temperature forecast sends a weather service your position rounded to about 10 km. AI agent access lets an agent in your browser change your site and gear and read your plans. No tool gives it your position or tree line, but the times in a plan show roughly where you are, to about 10 km from one night and about 1 km from many.
+ZenithQueue runs entirely in the browser. It has no server and no accounts, and it keeps your site and tree line on your own device. There are [two exceptions](README.md#personal-data), each off until you turn it on. The forecast sends your position, rounded to about 10 km, to two weather services: Open-Meteo for cloud, haze and temperature, and Canada's for seeing. Someone who turned it on before the second was named is asked before anything goes there. AI agent access lets an agent in your browser change your site and gear and read your plans. No tool gives it your position or tree line, but the times in a plan show roughly where you are, to about 10 km from one night and about 1 km from many.
 
 ## Reporting a problem
 

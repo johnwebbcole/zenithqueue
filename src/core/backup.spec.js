@@ -246,4 +246,8 @@ test('carries the choice of a cloud forecast, and rejects one that is neither on
   expect(fromBackup(toBackup(on, now)).settings).toEqual(on)
   expect(fromBackup(toBackup({ ...settings, cloudForecast: false }, now)).settings).toEqual(settings)
   expect(fromBackup(file({ settings: { ...settings, cloudForecast: 'yes' } })).error).toMatch(/damaged/)
+  for (const seeingForecast of [true, false]) {
+    expect(fromBackup(toBackup({ ...on, seeingForecast }, now)).settings).toEqual({ ...on, seeingForecast })
+  }
+  expect(fromBackup(file({ settings: { ...on, seeingForecast: 'yes' } })).error).toMatch(/damaged/)
 })
