@@ -110,7 +110,9 @@ export function fromBackup(text) {
   if (!isObject(angles) || !Object.values(angles).every(isAngle)) return reject(DAMAGED)
   if (!isObject(goals) || !Object.values(goals).every(isGoal)) return reject(DAMAGED)
   if (!isGuesses(guesses)) return reject(DAMAGED)
-  if ('cloudForecast' in settings && typeof settings.cloudForecast !== 'boolean') return reject(DAMAGED)
+  for (const choice of ['cloudForecast', 'seeingForecast']) {
+    if (choice in settings && typeof settings[choice] !== 'boolean') return reject(DAMAGED)
+  }
   const { rigs, filters } = settings
   if ('rigs' in settings && !isGearList(rigs, isStoredRig)) return reject(DAMAGED)
   if ('filters' in settings && !isGearList(filters, isStoredFilter)) return reject(DAMAGED)

@@ -17,8 +17,10 @@ import {
   withExampleGear,
   withGoal,
   withGuess,
+  withSeeingForecast,
 } from './core/settings.js'
-import { cloudsFor, inReach, isSamePlace, nightDrop, placeOf, skyOver } from './core/forecast.js'
+import { cloudsFor, inReach, isSamePlace, nightDrop, placeOf, skyOver, withSeeing } from './core/forecast.js'
+import { seeingOver } from './core/geomet.js'
 import { NO_FILTERS } from './core/gallery.js'
 import { FIRST_NIGHTS, eveningsOf, movedRun, nightsFrom } from './core/nights.js'
 import { lastReplan, loadChanges } from './core/nextUp.js'
@@ -28,6 +30,7 @@ import { addDays, isDate, tonightAt } from './core/tonight.js'
 import { allowancesFrom, measureOverhead } from './core/overhead.js'
 import { loadProgress, progressByTarget, saveProgress } from './core/progress.js'
 import { CloudForecast } from './forecast.svelte.js'
+import { SeeingForecast } from './seeing.svelte.js'
 
 /** The site, tree lines and gear, saved on this device whenever they change. */
 export const settings = $state(loadSettings(localStorage))
@@ -115,9 +118,15 @@ export const tonight = () => tonightNow
 export const shownDate = () => plan.date ?? tonightNow
 
 const forecast = new CloudForecast({ store: localStorage })
+const seeing = new SeeingForecast({ store: localStorage })
 
 /** Where to ask about, already rounded, or null while the forecast is off (D-49). */
 const forecastPlace = $derived(settings.cloudForecast && settings.site ? placeOf(settings.site) : null)
+/** Where to ask Canada's weather service about: nowhere until that is agreed to as well (D-49). */
+const seeingPlace = $derived(settings.seeingForecast === true ? forecastPlace : null)
+const heldSeeing = $derived(seeingPlace && isSamePlace(seeing.saved, seeingPlace) ? seeing.saved : null)
+/** The night on a chart with rows under it, or null with none on screen. @type {import('./core/sky.js').Night | null} */
+let charted = $state.raw(null)
 /** The nights of the run being looked at, or none for a single night, such as a run that is over. */
 const runDates = $derived.by(() => {
   const dates = plan.nights ? nightsFrom(plan.date ?? tonightNow, plan.nights.last) : []
@@ -140,9 +149,32 @@ const clouds = $derived(
  * @returns {void}
  */
 export function setCloudForecast(on) {
-  const { cloudForecast } = withCloudForecast($state.snapshot(settings), on)
+  keepForecastChoice(withCloudForecast($state.snapshot(settings), on))
+}
+
+/**
+ * Agree or refuse to send the position to Canada's weather service as well. No also deletes what came.
+ * @param {boolean} agreed
+ * @returns {void}
+ */
+export function setSeeingForecast(agreed) {
+  keepForecastChoice(withSeeingForecast($state.snapshot(settings), agreed))
+}
+
+function keepForecastChoice(/** @type {import('./core/settings.js').ForecastChoice} */ { cloudForecast, seeingForecast }) {
   if (cloudForecast) settings.cloudForecast = cloudForecast
   else delete settings.cloudForecast
+  if (seeingForecast === undefined) delete settings.seeingForecast
+  else settings.seeingForecast = seeingForecast
+}
+
+/**
+ * Say which night a chart shows, so that its seeing is asked for, and that of no other.
+ * @param {import('./core/sky.js').Night | null} night  null when the chart goes
+ * @returns {void}
+ */
+export function chartNight(night) {
+  charted = night
 }
 
 /**
@@ -163,6 +195,7 @@ export function checkForecast(dates = shownDates) {
  * @returns {void}
  */
 export function retryForecast(dates = shownDates) {
+  if (seeing.failure && charted) seeing.ask(seeingPlace, charted, true)
   if (forecast.failure && isReachable(dates)) forecast.ask(forecastPlace, true)
 }
 
@@ -176,16 +209,29 @@ export const shownForecast = (dates = shownDates) => ({
   reachable: isReachable(dates),
   asking: forecast.asking,
   failure: forecast.failure,
+  seeing: {
+    agreed: settings.seeingForecast,
+    held: !!heldSeeing && Object.keys(heldSeeing.hours).length > 0,
+    asking: seeing.asking,
+    // Only beside a chart is it asked for, or missed.
+    failure: charted && seeing.failure,
+  },
   now: +clock.now,
   tz: settings.site?.tz ?? 'UTC',
 })
 
 /**
  * @param {import('./core/sky.js').Night} night
- * @returns {import('./core/forecast.js').SkyRows | null} its cloud and transparency, to show under a
- *   chart, or null with the forecast off or none held
+ * @returns {import('./core/forecast.js').SkyRows | null} its cloud, transparency and seeing, to show
+ *   under a chart, or null with the forecast off or none held. Seeing is there once agreed to.
  */
-export const skyFor = (night) => heldForecast && skyOver(heldForecast, night, +clock.now)
+export function skyFor(night) {
+  const now = +clock.now
+  const sky = heldForecast && skyOver(heldForecast, night, now)
+  if (!seeingPlace) return sky
+  const { row, fetched } = seeingOver(night, heldSeeing, { asking: seeing.asking, failure: seeing.failure, now })
+  return withSeeing(sky, row, fetched, now)
+}
 
 /**
  * The one place a night's temperature drop is decided, so that every screen counts the same frames.
@@ -299,6 +345,16 @@ $effect.root(() => {
   $effect(() => {
     const place = forecastPlace
     untrack(() => forecast.keepFor(place))
+  })
+  $effect(() => {
+    const place = seeingPlace
+    untrack(() => seeing.keepFor(place))
+  })
+  // Looked at again as time passes, as for `checkForecast`.
+  $effect(() => {
+    const [place, night] = [seeingPlace, charted]
+    void clock.now
+    if (place && night && document.visibilityState === 'visible') untrack(() => seeing.ask(place, night))
   })
 })
 

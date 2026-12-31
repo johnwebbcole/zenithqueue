@@ -20,14 +20,14 @@ const settings = JSON.stringify({
   horizonId: 'mask-1',
 })
 
-/** Made-up cloud for each evening from January 5, in percent, a steady 5 °C and light haze. The weather service is never asked. */
+/** Made-up cloud for each evening from January 5, in percent, a steady 5 °C and light haze. No weather service is ever asked. */
 const CLOUD = [10, 25, 85, 5, 60]
 const FIRST = Date.parse('2027-01-05T00:00Z') / 1000
 const time = Array.from({ length: 16 * 24 }, (_, i) => FIRST + i * 3600)
 /** A day of cloud runs from noon to noon in Chicago, 18:00 in Greenwich. */
 const cloudOn = (/** @type {number} */ hour) => CLOUD[Math.max(0, Math.floor((hour - 18) / 24))] ?? 50
 
-/** Answer for the weather service, at both its addresses. */
+/** Answer for both weather services, at all their addresses. */
 async function answerForecast(/** @type {import('@playwright/test').Page} */ page, /** @type {(hour: number) => number} */ cloud) {
   const headers = { 'access-control-allow-origin': '*' }
   await page.route('https://api.open-meteo.com/**', (route) =>
@@ -44,6 +44,14 @@ async function answerForecast(/** @type {import('@playwright/test').Page} */ pag
       headers,
     }),
   )
+  // Seeing goes from average to poor by midnight in Chicago, with two cloudy hours before dawn.
+  await page.route('https://geo.weather.gc.ca/**', (route) => {
+    const at = new URL(route.request().url()).searchParams.get('time') ?? ''
+    const hour = Number(at.slice(11, 13))
+    const value = hour < 5 ? 3 : hour < 10 ? 2 : 0
+    const properties = { value, time: at, dim_reference_time: '2027-01-05T18:00:00Z' }
+    return route.fulfill({ json: { features: [{ properties }] }, headers })
+  })
 }
 
 async function start(/** @type {import('@playwright/test').Page} */ page) {
@@ -74,7 +82,7 @@ test('cloud-forecast', async ({ page }) => {
     await caption(page, 'The clear nights are ticked')
     await click(page, page.getByRole('checkbox', { name: /Jan 6/ }))
     await caption(page, 'A night you set stays as you set it')
-  }, 0.88)
+  }, 0.82)
 
   await expect(page.getByRole('checkbox', { name: /Jan 6 25% cloud/ })).not.toBeChecked()
   await expect(page.getByRole('checkbox', { name: /Jan 7 85% cloud/ })).not.toBeChecked()
@@ -96,7 +104,8 @@ test('sky-rows', async ({ page }) => {
     const cloud = page.locator('[data-sky="Cloud"]')
     await expect(cloud).toContainText('0 to 90%')
     await cloud.evaluate((row) => row.scrollIntoView({ block: 'center' }))
-    await caption(page, 'Cloud and transparency line up with the chart')
+    await expect(page.locator('[data-sky="Seeing"]')).toContainText('poor to average')
+    await caption(page, 'Cloud, transparency and seeing line up')
     await page.waitForTimeout(1500)
   })
 })

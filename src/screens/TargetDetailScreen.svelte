@@ -10,6 +10,7 @@
   import { checkOffered, previews } from '../previews.svelte.js'
   import {
     allowances,
+    chartNight,
     checkForecast,
     choose,
     collected,
@@ -24,6 +25,7 @@
     setDate,
     setGoal,
     setLastNight,
+    setSeeingForecast,
     settings,
     shownDate,
     shownEvenings,
@@ -69,12 +71,12 @@
     </div>
     {#if evenings && settings.site}
       <SeveralNights {evenings} site={settings.site} onlast={setLastNight} ontick={tickNight}>
-        <CloudForecast {...shownForecast()} several onchange={setCloudForecast} onretry={() => retryForecast()} />
+        <CloudForecast {...shownForecast()} several onchange={setCloudForecast} onseeing={setSeeingForecast} onretry={() => retryForecast()} />
       </SeveralNights>
     {/if}
   {/snippet}
   {#snippet forecast()}
-    <CloudForecast {...shownForecast()} onchange={setCloudForecast} onretry={() => retryForecast()} />
+    <CloudForecast {...shownForecast()} onchange={setCloudForecast} onseeing={setSeeingForecast} onretry={() => retryForecast()} />
   {/snippet}
   <TargetDetail
     {id}
@@ -100,6 +102,7 @@
     dropFor={dropOn}
     {forecast}
     {skyFor}
+    onchart={chartNight}
     allowances={allowances()}
     onsubsec={(subSec) => (settings.subSec = subSec)}
     ondrop={(dropC, on) => choose(on, { dropC })}

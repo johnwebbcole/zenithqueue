@@ -7,6 +7,7 @@
   import { angleOf, choiceFor, maskInUse, subSecOf } from '../core/settings.js'
   import {
     allowances,
+    chartNight,
     checkForecast,
     choose,
     clock,
@@ -17,6 +18,7 @@
     retryForecast,
     setCloudForecast,
     setDate,
+    setSeeingForecast,
     settings,
     shownDate,
     shownForecast,
@@ -60,12 +62,13 @@
     onchoose={(changes) => choose(date, changes)}
     drop={dropOn(date)}
     {skyFor}
+    onchart={chartNight}
     subSec={subSecOf(settings)}
     onsubsec={(subSec) => (settings.subSec = subSec)}
     angleFor={(rigId, targetId) => angleOf(settings, rigId, targetId)}
   >
     {#snippet forecast()}
-      <CloudForecast {...shownForecast([date])} onchange={setCloudForecast} onretry={() => retryForecast([date])} />
+      <CloudForecast {...shownForecast([date])} onchange={setCloudForecast} onseeing={setSeeingForecast} onretry={() => retryForecast([date])} />
     {/snippet}
   </TonightPlans>
 {:else}

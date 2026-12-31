@@ -45,7 +45,7 @@ test('copy plan', async ({ page }) => {
     await page.getByRole('heading', { name: 'Checklist' }).evaluate((title) => title.scrollIntoView())
     await caption(page, 'Set the rest from the checklist')
     await page.waitForTimeout(1500)
-  }, 0.8)
+  }, 0.74)
 
   expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('Name,RA,DEC,Angle')
 })

@@ -21,9 +21,9 @@ import { nightOf } from './sky.js'
  *   after its request failed, and absent when none ever came. Times are in milliseconds since 1970.
  */
 /** @typedef {'good' | 'fair' | 'poor'} Band  for imaging, so little cloud is good */
-/** @typedef {{ from: number, to: number, text: string, band: Band | null }} SkyCell
+/** @typedef {{ from: number, to: number, text: string, band: Band | 'cloudy' | null }} SkyCell
  *   One hour of a night. `from` and `to` are shares of the way from dark to dawn. With no forecast for
- *   the hour, `text` is '' and `band` null. */
+ *   the hour, `text` is '' and `band` null. `cloudy` is an hour whose seeing clouds hide. */
 /** @typedef {{ label: string, cells: SkyCell[], summary: string }} SkyRow
  *   `summary` says the same in words, to follow the label. A row with no forecast at all has no cells,
  *   and its summary says why. */
@@ -134,7 +134,7 @@ const valueAt = (forecast, what, time) => forecast[what]?.[(time - forecast.firs
  * @param {import('./sky.js').Night} night
  * @returns {number[]} the whole hours that stand for it, each for the half hour either side of it
  */
-function hoursOf({ start, end }) {
+export function hoursOf({ start, end }) {
   const first = Math.round(+start / HOUR_MS)
   return Array.from({ length: Math.round(+end / HOUR_MS) - first + 1 }, (_, i) => (first + i) * HOUR_MS)
 }
@@ -256,6 +256,22 @@ function bandRange(/** @type {Band[]} */ bands) {
 }
 
 /**
+ * @param {import('./sky.js').Night} night
+ * @returns {{ at: number, from: number, to: number }[]} its hours, and the shares of the way from dark
+ *   to dawn that each one's cell runs between
+ */
+export function cellHours(night) {
+  const start = +night.start
+  const share = (/** @type {number} */ time) => Math.min(1, Math.max(0, (time - start) / (+night.end - start)))
+  return (
+    hoursOf(night)
+      .map((at) => ({ at, from: share(at - HOUR_MS / 2), to: share(at + HOUR_MS / 2) }))
+      // Dawn at exactly half past leaves the next hour nothing.
+      .filter(({ from, to }) => to > from)
+  )
+}
+
+/**
  * The cloud and the transparency through a night, to go under a chart of it. Only for looking at:
  * scores and plans don't use them (D-23, D-43).
  * @param {Forecast} forecast
@@ -264,12 +280,7 @@ function bandRange(/** @type {Band[]} */ bands) {
  * @returns {SkyRows}
  */
 export function skyOver(forecast, night, now) {
-  const start = +night.start
-  const share = (/** @type {number} */ time) => Math.min(1, Math.max(0, (time - start) / (+night.end - start)))
-  const hours = hoursOf(night)
-    .map((at) => ({ at, from: share(at - HOUR_MS / 2), to: share(at + HOUR_MS / 2) }))
-    // Dawn at exactly half past leaves the next hour nothing.
-    .filter(({ from, to }) => to > from)
+  const hours = cellHours(night)
 
   /** @returns {SkyRow} */
   const row = (
@@ -301,6 +312,18 @@ export function skyOver(forecast, night, now) {
     ],
     note: `Forecast fetched ${ageText(fetched, now)}${older}.`,
   }
+}
+
+/**
+ * @param {SkyRows | null} sky  the cloud and transparency, or null with none held
+ * @param {SkyRow} row
+ * @param {number | null} fetched  when the row's values came, or null with none
+ * @param {number} now
+ * @returns {SkyRows} with the seeing under the rest, and its age, since it is fetched less often
+ */
+export function withSeeing(sky, row, fetched, now) {
+  const age = fetched === null ? '' : `Seeing fetched ${ageText(fetched, now)}.`
+  return { rows: [...(sky?.rows ?? []), row], note: [sky?.note, age].filter(Boolean).join(' ') }
 }
 
 /**

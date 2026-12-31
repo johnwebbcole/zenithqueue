@@ -1,6 +1,6 @@
 <script>
   import { fromBackup } from '../core/backup.js'
-  import { withCloudForecast } from '../core/settings.js'
+  import { forecastToAsk, restoredForecast } from '../core/settings.js'
 
   /** @typedef {import('../core/settings.js').Settings} Settings */
 
@@ -8,14 +8,14 @@
    * @type {{
    *   canExport: boolean,
    *   exported: string | null,
-   *   forecastOn: boolean,
+   *   device: import('../core/settings.js').ForecastChoice,
    *   onexport: () => void,
    *   onrestore: (settings: Settings, exported: string) => void,
    * }}
    *
-   * `forecastOn` is whether this device uses a cloud forecast already.
+   * `device` is which forecasts this device uses already.
    */
-  const { canExport, exported, forecastOn, onexport, onrestore } = $props()
+  const { canExport, exported, device, onexport, onrestore } = $props()
 
   /** A file that has been read and waits for a yes. @type {{ name: string, settings: Settings, exported: string } | null} */
   let waiting = $state(null)
@@ -47,10 +47,12 @@
     else error = `Couldn’t restore ${file.name}. ${result.error} Nothing was changed.`
   }
 
+  const asked = $derived.by(() => waiting && forecastToAsk(waiting.settings, device))
+
   function replace() {
     if (!waiting) return
     const { settings, exported } = waiting
-    onrestore(withCloudForecast(settings, !!settings.cloudForecast && (forecastOn || agreed)), exported)
+    onrestore(restoredForecast(settings, device, agreed), exported)
     waiting = null
     status = 'Settings restored.'
   }
@@ -101,17 +103,31 @@
         {/each}
         <li>Scopes: {names(waiting.settings.rigs)}</li>
         <li>Filters: {names(waiting.settings.filters)}</li>
-        {#if waiting.settings.cloudForecast || forecastOn}
-          <li>Cloud and temperature forecast: {waiting.settings.cloudForecast ? 'on' : 'off'}</li>
+        {#if waiting.settings.cloudForecast || device.cloudForecast}
+          <li>
+            Cloud and temperature forecast: {waiting.settings.cloudForecast ? 'on' : 'off'}{waiting.settings.seeingForecast
+              ? ', with seeing'
+              : ''}
+          </li>
         {/if}
       </ul>
       <p>Any tree line, scope or filter saved on this device but not in the file is removed.</p>
-      {#if waiting.settings.cloudForecast && !forecastOn}
+      {#if asked}
         <label class="agree">
           <input type="checkbox" bind:checked={agreed} />
           <span>
-            Use a cloud and temperature forecast on this device too. It sends your position, rounded to about 10 km, to
-            Open-Meteo, a public weather service. It can keep its logs for up to 90 days.
+            {#if asked === 'seeing'}
+              Show the seeing forecast on this device too. It sends your position, rounded to about 10 km, to Canada’s
+              weather service.
+            {:else}
+              Use a cloud and temperature forecast on this device too. It sends your position, rounded to about 10 km, to
+              {#if asked === 'both'}
+                two public weather services: Open-Meteo, and Canada’s weather service for seeing. Open-Meteo can keep its
+                logs for up to 90 days.
+              {:else}
+                Open-Meteo, a public weather service. It can keep its logs for up to 90 days.
+              {/if}
+            {/if}
           </span>
         </label>
       {/if}

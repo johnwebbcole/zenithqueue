@@ -8,12 +8,17 @@ const LIMIT_MS = 15_000
 /**
  * @param {string} address
  * @param {AbortSignal} signal  stops it
- * @param {{ get?: (address: string, options: RequestInit) => Promise<Response>, limitMs?: number }} [options]
+ * @param {{
+ *   get?: (address: string, options: RequestInit) => Promise<Response>,
+ *   limitMs?: number,
+ *   cache?: RequestCache,
+ * }} [options]  `cache` is 'default' for a service that asks not to be sent the no-cache headers that
+ *   go with 'no-store'. The browser may then keep a copy of the answer for as long as the service says.
  * @returns {Promise<unknown>} the JSON it sent
  * @throws {BadAnswer} for an error answer or one that isn't JSON. Any other error means there was no
  *   answer in time.
  */
-export async function fetchForecast(address, signal, { get = fetch, limitMs = LIMIT_MS } = {}) {
+export async function fetchForecast(address, signal, { get = fetch, limitMs = LIMIT_MS, cache = 'no-store' } = {}) {
   signal.throwIfAborted()
   const stop = new AbortController()
   const pass = () => stop.abort(signal.reason)
@@ -26,7 +31,7 @@ export async function fetchForecast(address, signal, { get = fetch, limitMs = LI
       referrerPolicy: 'no-referrer',
       credentials: 'omit',
       // The app keeps the answer itself, and deletes it when asked to.
-      cache: 'no-store',
+      cache,
       // The position goes to the service named to the person, and nowhere else.
       redirect: 'error',
     })

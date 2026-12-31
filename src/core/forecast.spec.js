@@ -17,6 +17,7 @@ import {
   skyOver,
   transparencyOf,
   withHaze,
+  withSeeing,
 } from './forecast.js'
 import { RIGS } from '../data/gear.js'
 import { shotsFor } from './frames.js'
@@ -430,6 +431,19 @@ describe('the rows under a chart', () => {
     const later = withHaze({ ...forecast(), fetched: now + 2 * HOUR }, null, made)
     expect(rows(later, short, now + 3 * HOUR).note).toBe('Forecast fetched 1 hour ago, and its haze 3 hours ago.')
   })
+})
+
+test('seeing goes under the other rows with its own age, or by itself', () => {
+  const row = { label: 'Seeing', cells: [], summary: 'made up' }
+  const other = { ...row, label: 'Cloud' }
+  const sky = { rows: [other], note: 'Forecast fetched 1 hour ago.' }
+  expect(withSeeing(sky, row, now - 5 * HOUR, now)).toEqual({
+    rows: [other, row],
+    note: 'Forecast fetched 1 hour ago. Seeing fetched 5 hours ago.',
+  })
+  expect(withSeeing(sky, row, null, now).note).toBe('Forecast fetched 1 hour ago.')
+  expect(withSeeing(null, row, now, now)).toEqual({ rows: [row], note: 'Seeing fetched just now.' })
+  expect(withSeeing(null, row, null, now)).toEqual({ rows: [row], note: '' })
 })
 
 test('asks only for nights the forecast can reach', () => {

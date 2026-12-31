@@ -23,7 +23,7 @@ test.each([
   ['the measured brightness', [signals.source]],
   ['the bright star table', [STAR_SOURCE]],
   ['the compass correction', [WMM_SOURCE]],
-  ['the cloud and temperature forecast', ['open-meteo', 'cams']],
+  ['the cloud and temperature forecast', ['open-meteo', 'cams', 'eccc-seeing']],
   ['the catalogs the target list can be built from', Object.keys(CATALOGS)],
 ])('every source in %s is credited', (_, ids) => {
   expect(ids.length).toBeGreaterThan(0)

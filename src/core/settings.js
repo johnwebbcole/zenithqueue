@@ -23,6 +23,8 @@ import { DEFAULT_SEEING, SEEING } from './suggest.js'
  * @property {Record<string, number>} [goals]  the hours wanted on a target, by its id
  * @property {string[]} [guesses]  the timings to leave at their guess, though measured (D-31)
  * @property {boolean} [cloudForecast]  there only once the cloud forecast is turned on (D-49)
+ * @property {boolean} [seeingForecast]  whether the position may go to Canada's weather service too,
+ *   for seeing. Missing until the person has been asked, and true only with the cloud forecast on.
  */
 /** @typedef {Pick<Settings, 'rigs' | 'filters'>} Gear */
 /** @typedef {import('./gear.js').Filter} Filter */
@@ -151,14 +153,68 @@ export function withGuess(settings, timing, guess) {
   return guesses.length ? { ...rest, guesses } : rest
 }
 
+/** @typedef {Pick<Settings, 'cloudForecast' | 'seeingForecast'>} ForecastChoice  what has been agreed to (D-49) */
+
 /**
  * @param {Settings} settings
- * @param {boolean} on  whether to use a cloud forecast
+ * @param {ForecastChoice} choice
+ * @returns {Settings}
+ */
+function withForecasts({ cloudForecast: _, seeingForecast: __, ...rest }, { cloudForecast, seeingForecast }) {
+  return {
+    ...rest,
+    ...(cloudForecast && { cloudForecast }),
+    // A no is remembered with the forecast off. A yes isn't, since the choice names both services again.
+    ...((seeingForecast === false || (seeingForecast && cloudForecast)) && { seeingForecast }),
+  }
+}
+
+/**
+ * @param {Settings} settings
+ * @param {boolean} on  whether to use a cloud forecast. The choice names Canada's weather service as
+ *   well, unless the person has said no to that.
  * @returns {Settings}
  */
 export function withCloudForecast(settings, on) {
-  const { cloudForecast: _, ...rest } = settings
-  return on ? { ...rest, cloudForecast: true } : rest
+  const { cloudForecast, seeingForecast } = settings
+  // On already, there was nothing new to agree to.
+  return withForecasts(settings, { cloudForecast: on, seeingForecast: on && !cloudForecast ? (seeingForecast ?? true) : seeingForecast })
+}
+
+/**
+ * @param {Settings} settings
+ * @param {boolean} agreed  whether the position may go to Canada's weather service, for seeing
+ * @returns {Settings}
+ */
+export const withSeeingForecast = (settings, agreed) =>
+  withForecasts(settings, { cloudForecast: settings.cloudForecast, seeingForecast: agreed })
+
+/**
+ * What must be asked before a backup turns a forecast on. Agreeing on one device doesn't agree on
+ * another, and a file from before Canada's weather service was named agrees to nothing about it (D-49).
+ * @param {ForecastChoice} file
+ * @param {ForecastChoice} device
+ * @returns {'both' | 'cloud' | 'seeing' | null} which services to name, or null with nothing to ask
+ */
+export function forecastToAsk(file, device) {
+  if (!file.cloudForecast) return null
+  if (!device.cloudForecast) return (file.seeingForecast ?? device.seeingForecast ?? true) ? 'both' : 'cloud'
+  return file.seeingForecast && !device.seeingForecast ? 'seeing' : null
+}
+
+/**
+ * @param {Settings} file
+ * @param {ForecastChoice} device
+ * @param {boolean} agreed  the answer to what `forecastToAsk` says to ask
+ * @returns {Settings} the file's, with nothing turned on that wasn't agreed to on this device
+ */
+export function restoredForecast(file, device, agreed) {
+  const asked = forecastToAsk(file, device)
+  const seeing = asked === 'both' || asked === 'seeing'
+  return withForecasts(file, {
+    cloudForecast: !!file.cloudForecast && (!!device.cloudForecast || agreed),
+    seeingForecast: seeing ? agreed || device.seeingForecast : (file.seeingForecast ?? device.seeingForecast),
+  })
 }
 
 /**
@@ -443,7 +499,7 @@ function toMasks(saved) {
 export function toSettings(value) {
   const saved = /** @type {Record<string, unknown>} */ (isObject(value) ? value : {})
   // Fields this version doesn't know are kept, so restoring a backup loses nothing.
-  const { site, horizon, horizons, horizonId, rigs: savedRigs, filters: savedFilters, cloudForecast, ...rest } = saved
+  const { site, horizon, horizons, horizonId, rigs: savedRigs, filters: savedFilters, cloudForecast, seeingForecast, ...rest } = saved
   // Before format 3 of the backup, gear was saved only once it was edited, and everyone else planned
   // with the example gear. So a list that something saved lacks, or that can't be read, is the
   // example's, and nobody's gear goes when the app updates. An empty list means none.
@@ -460,8 +516,9 @@ export function toSettings(value) {
     horizonId: chosen?.id ?? null,
     rigs,
     filters,
-    // Nothing but a plain yes turns it on.
+    // Nothing but a plain yes turns either on.
     ...(cloudForecast === true && { cloudForecast }),
+    ...((seeingForecast === false || (seeingForecast === true && cloudForecast === true)) && { seeingForecast }),
   }
   // Older versions kept one tree line as `horizon`. One that opened newer data may have saved it
   // beside the list, so it is added to the list, and used, without dropping any other.
