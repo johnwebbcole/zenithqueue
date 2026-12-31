@@ -8,6 +8,7 @@ import {
   MAX_SAMPLES,
   addSamples,
   fitFocal,
+  fitFocalAcross,
   frameMatrix,
   closeFound,
   cutSamples,
@@ -165,6 +166,70 @@ describe('fitFocal', () => {
   test('has nothing to say about too few samples', () => {
     expect(fitFocal([], HEIGHT)).toBeNull()
     expect(fitFocal(tilt(12).slice(0, 2), HEIGHT)).toBeNull()
+  })
+})
+
+// The first two real traces measured the same phone as 107 and 127 (#209).
+describe('fitFocalAcross', () => {
+  const frame = { width: WIDTH, height: HEIGHT }
+  const roof = (/** @type {number} */ az) => 15 + 0.3 * turnBetween(az, 90)
+  const level = () => 15
+  /** What the camera sees of a yard, held each way in turn. */
+  const pictures = (/** @type {(az: number) => number} */ yard, /** @type {[heading: number, tilt: number][]} */ ways, focal = FOCAL) =>
+    ways.map(([heading, tilt]) => {
+      const matrix = held(heading, tilt)
+      const rows = Array.from({ length: WIDTH }, (_, x) => {
+        let [low, high] = [0, HEIGHT]
+        while (high - low > 0.01) {
+          const y = (low + high) / 2
+          const aim = pixelAim(matrix, focal, x + 0.5, y, WIDTH, HEIGHT)
+          if (aim.height < yard(aim.heading ?? 0)) high = y
+          else low = y
+        }
+        return high < 0.02 ? 0 : low > HEIGHT - 0.02 ? HEIGHT : high
+      })
+      return { matrix, rows }
+    })
+  /** Tilting by 12° while turning by `turn`. */
+  const ways = (/** @type {number} */ turn, tilt = 12) =>
+    Array.from({ length: 40 }, (_, i) => /** @type {[number, number]} */ ([90 + (turn * i) / 39, 9 + (tilt * i) / 39]))
+  const off = (/** @type {{ focal: number } | null} */ fit, focal = FOCAL) => Math.abs((fit?.focal ?? 0) / focal - 1)
+
+  test.each([-8, 0, 8])('is right under a sloping roof while the phone turns by %d°', (turn) => {
+    for (const focal of [FOCAL, 115]) {
+      const fit = fitFocalAcross(pictures(roof, ways(turn), focal), frame)
+      expect(off(fit, focal)).toBeLessThan(0.02)
+      expect(fit?.spread).toBeLessThan(FOCAL_MAX_SPREAD)
+      expect(fit?.range).toBeGreaterThan(FOCAL_MIN_RANGE)
+    }
+  })
+
+  test('where the middle column alone is far out', () => {
+    const middle = pictures(roof, ways(8)).map(({ rows }, i) => ({ height: ways(8)[i]?.[1] ?? 0, row: rows[WIDTH / 2] ?? 0 }))
+    expect(off(fitFocal(middle, HEIGHT))).toBeGreaterThan(0.1)
+  })
+
+  test('is right under a level skyline', () => {
+    expect(off(fitFocalAcross(pictures(level, ways(0)), frame))).toBeLessThan(0.02)
+  })
+
+  test('one column in five far too low doesn’t change it', () => {
+    const random = randomFrom(3)
+    const wrong = pictures(roof, ways(8)).map(({ matrix, rows }) => ({
+      matrix,
+      rows: rows.map((row) => (random() < 0.2 ? Math.min(HEIGHT - 1, row + 10 + 20 * random()) : row)),
+    }))
+    expect(off(fitFocalAcross(wrong, frame))).toBeLessThan(0.02)
+  })
+
+  test('a turn with no tilt is not enough', () => {
+    expect(fitFocalAcross(pictures(roof, ways(20, 0)), frame)?.range ?? 0).toBeLessThan(FOCAL_MIN_RANGE)
+  })
+
+  test('has nothing to say about too little', () => {
+    expect(fitFocalAcross([], frame)).toBeNull()
+    expect(fitFocalAcross(pictures(level, ways(0)).slice(0, 2), frame)).toBeNull()
+    expect(fitFocalAcross(ways(0).map(([h, t]) => ({ matrix: held(h, t), rows: new Array(WIDTH).fill(null) })), frame)).toBeNull()
   })
 })
 

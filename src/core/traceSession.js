@@ -15,6 +15,7 @@ import {
   closeFound,
   cutSamples,
   fitFocal,
+  fitFocalAcross,
   frameMatrix,
   nothingFound,
   pixelAim,
@@ -160,6 +161,8 @@ const MIN_TILTS = 8
  */
 export const EARLY_FRAMES = 600
 const EARLY_MIDDLE = 0.25
+/** The latest of them that measure it: half a minute's. */
+const FIT_FRAMES = 150
 /** How long what is wrong stays on show, in milliseconds, or it changes faster than it can be read. */
 const TOLD_MS = 1000
 /** This many dark frames in a row are the dark, not a finger over the lens. */
@@ -678,6 +681,19 @@ const placed = (early, focal) =>
   })
 
 /**
+ * @param {EarlyFrame[]} early
+ * @param {FrameShape} shape  only pictures of this shape are used, as turning the screen changes it
+ */
+const fitAcross = (early, { width, height, angle }) =>
+  fitFocalAcross(
+    early
+      .filter((one) => one.width === width && one.height === height && one.angle === angle)
+      .slice(-FIT_FRAMES)
+      .map(({ matrix, rows }) => ({ matrix: frameMatrix(matrix, angle), rows })),
+    { width, height },
+  )
+
+/**
  * Use one camera frame, or say why not.
  * @param {TraceSession} was
  * @param {Frame} frame
@@ -732,7 +748,10 @@ function used(was, frame) {
       !was.tripod || (heading !== null && other !== null && Math.abs(turnBetween(heading, other)) <= SAME_SPOT_DEG)
     const kept = was.tilts.filter((tilt) => t - tilt.t <= (was.tripod ? TRIPOD_TILTS_MS : TILTS_MS) && same(tilt.heading))
     const tilts = was.tripod && held.turning ? kept : [...kept, { t, height: held.height, row: middle, heading }]
-    const fit = tilts.length >= MIN_TILTS ? fitFocal(tilts, height) : null
+    const range = Math.max(...tilts.map((tilt) => tilt.height)) - Math.min(...tilts.map((tilt) => tilt.height))
+    if (tilts.length < MIN_TILTS || range < tiltNeeded(was.tripod)) return { ...session, early, look, tilts, trouble: '' }
+    // A head on a tripod only tilts. A hand turns too, over trees that slope.
+    const fit = was.tripod ? fitFocal(tilts, height) : fitAcross(early, shape)
     if (!fit || fit.range < tiltNeeded(was.tripod)) return { ...session, early, look, tilts, trouble: '' }
     if (fit.spread > FOCAL_MAX_SPREAD) return { ...session, early, look, tilts, trouble: 'unsteady' }
     const found = early.length ? addSamples(was.found, placed(early, fit.focal)) : was.found

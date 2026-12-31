@@ -23,6 +23,11 @@ import { MERGE_DEG, clampAlt, closeSweep, directionOf, turnBetween, wrap360 } fr
 /** Marks with the same `run` were made one after another, with nothing found in between. @typedef {import('./trace.js').Tap & { run: number }} Mark */
 /** @typedef {{ height: number, row: number }} TiltSample  the camera's height above the horizon in degrees, and the skyline's row in the middle column */
 
+/**
+ * One picture's skyline and how the phone was held. Every one given together has the same size.
+ * @typedef {{ matrix: Matrix, rows: (number | null)[] }} HeldFrame  the frame's matrix, from `frameMatrix`
+ */
+
 /** The least tilt, in degrees, that measures the field of view. */
 export const FOCAL_MIN_RANGE = 8
 /**
@@ -41,6 +46,13 @@ export const MAX_SAMPLES = 48
 export const JOIN_DEG = 30
 /** How far thinning the line may move it, in degrees. */
 const LINE_TOLERANCE = 0.25
+/** About how many columns `fitFocalAcross` uses, over all the frames, so that a long wait costs no more. */
+const FIT_COLUMNS = 2400
+/** The fewest frames that must have seen a direction, and the fewest directions tilted past, to count. */
+const FIT_SEEN = 4
+const FIT_DIRECTIONS = 5
+/** The most that one column counts as wrong, in degrees, or a limb seen in one picture alone would decide it. */
+const FIT_CAP = 1.5
 /** Fields of view looked for down the frame, in degrees: from a long lens to the widest. */
 const VIEWS = { least: 10, most: 130 }
 
@@ -133,6 +145,62 @@ export function fitFocal(samples, frameHeight) {
   }
   const heights = used.map(({ height }) => height)
   return { ...spreadFor(view), range: Math.max(...heights) - Math.min(...heights) }
+}
+
+/**
+ * Measure the field of view from any pictures of the same skyline, while the phone tilts and turns.
+ * A skyline slopes, so its height is compared only with its height in the same direction, to a degree.
+ * The right `focal` is the one that makes each direction agree with itself best. Unlike `fitFocal` it
+ * needs headings, but only over the few seconds in which these were seen.
+ * @param {HeldFrame[]} frames
+ * @param {{ width: number, height: number }} frame
+ * @returns {{ focal: number, spread: number, range: number } | null} as for `fitFocal`, with `range`
+ *   the tilt that at least `FIT_DIRECTIONS` directions were each seen over. Null for too few seen
+ *   often enough.
+ */
+export function fitFocalAcross(frames, { width, height }) {
+  const tilts = frames.map(({ matrix }) => pixelAim(matrix, height, width / 2, height / 2, width, height).height)
+  const step = Math.max(1, Math.round((frames.length * width) / FIT_COLUMNS))
+  const tryView = (/** @type {number} */ view) => {
+    const focal = height / 2 / Math.tan((view / 2) * RAD)
+    /** @type {Map<number, { alt: number, frame: number }[]>} */
+    const seen = new Map()
+    frames.forEach(({ matrix, rows }, i) => {
+      for (let column = step >> 1; column < width; column += step) {
+        const row = rows[column] ?? null
+        if (row === null || row <= 0 || row >= height) continue
+        const aim = pixelAim(matrix, focal, column + 0.5, row, width, height)
+        if (aim.heading === null) continue
+        const degree = wrap360(Math.round(aim.heading))
+        const all = seen.get(degree)
+        const one = { alt: aim.height, frame: i }
+        if (all) all.push(one)
+        else seen.set(degree, [one])
+      }
+    })
+    const often = [...seen.values()].filter((all) => new Set(all.map(({ frame }) => frame)).size >= FIT_SEEN)
+    let [sum, count] = [0, 0]
+    for (const all of often) {
+      const middle = median(all.map(({ alt }) => alt))
+      for (const { alt } of all) sum += Math.min(FIT_CAP, Math.abs(alt - middle)) ** 2
+      count += all.length
+    }
+    return { focal, often, spread: count ? Math.sqrt(sum / count) : Infinity }
+  }
+  let view = VIEWS.least
+  let best = tryView(view)
+  const consider = (/** @type {number} */ v) => {
+    const tried = tryView(v)
+    if (tried.spread < best.spread) [view, best] = [v, tried]
+  }
+  for (let v = VIEWS.least; v <= VIEWS.most; v += 4) consider(v)
+  for (let by = 2; by > 0.1; by /= 2) for (const v of [view - by, view + by]) consider(v)
+  const ranges = best.often.map((all) => {
+    const each = all.map(({ frame }) => tilts[frame] ?? 0)
+    return Math.max(...each) - Math.min(...each)
+  })
+  const range = ranges.sort((a, b) => b - a)[FIT_DIRECTIONS - 1]
+  return range === undefined ? null : { focal: best.focal, spread: best.spread, range }
 }
 
 /**
