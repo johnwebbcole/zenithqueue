@@ -10,7 +10,7 @@ It is one request each time the app is loaded, once the page is up. Moving betwe
 - If another website linked you to the app, that site's address, without the page you were on. A link from `https://forum.example/threads/123` is sent as `https://forum.example/`.
 - Your browser's language, such as `en-us`, and your screen's size, such as `390x844`.
 - The time, and a random number that is new each time.
-- That it is a page view and the start of a visit, which property of the maker's it is for, and a mark that it isn't for personalizing ads.
+- That it is a page view and the start of a first visit, which property of the maker's it is for, and a mark that it isn't for personalizing ads.
 
 ## What is never sent
 
