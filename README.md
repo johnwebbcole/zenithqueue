@@ -39,13 +39,22 @@ Pictures of each target through each filter are made by a Python script, describ
 ### Publish
 
 ```sh
-npm run publish:web -- --dry-run   # everything but the push and the release
+npm run publish:web -- --dry-run   # everything but the source maps, the push and the release
 npm run publish:web                # put origin/main at https://zenithqueue.jwc.dev
 ```
 
 This runs on the owner's Mac, which holds the preview pack. It builds `origin/main` in a temporary checkout, not your working folder, runs the type check, unit tests and build there, and searches the result for your coordinates and tree line. Then it replaces the `gh-pages` branch, which GitHub Pages serves, with that build as a single commit. It then waits up to 3 minutes for the site to serve the new build. If GitHub's deploy fails, it runs the failed job again once and allows another 3 minutes. If the new build never shows, it ends with an error that links to the deploy. It stops before the push if the pack is missing or out of date, if anything personal turns up, or if `git config user.email` isn't your GitHub noreply address.
 
 Each publish of a new commit gets a [GitHub release](https://github.com/johnwebbcole/zenithqueue/releases), with the version the app's header shows. The version starts at the one in `package.json` and goes up by one patch each time, from the tags on GitHub. For a bigger step, raise `package.json` in a pull request. The notes list what changed since the last release. This needs [`gh`](https://cli.github.com/) signed in with write access, or nothing is published. If the push works and the release fails, run the command again. `--dry-run` shows the version and the notes.
+
+To get [error reports](docs/error-reports.md), put these in `.env.local`, which git ignores:
+
+```sh
+ZENITHQUEUE_SENTRY_DSN=…   # where the app sends them, from the Sentry project's Client Keys
+SENTRY_AUTH_TOKEN=…        # a secret organization token, so that traces show the source
+```
+
+Only this command reads them, so no other build sends reports. Without the first, the published app sends none. With both, it also makes source maps, searches them for personal data like the rest, sends them to Sentry, and removes them before the push. `--dry-run` sends none. If Sentry doesn't take them, the publish goes on and says that traces won't be readable. The Sentry project is taken to be named `zenithqueue`, and the organization is read from the token. Set `SENTRY_PROJECT` or `SENTRY_ORG` if yours differ.
 
 ## Personal data
 
@@ -54,6 +63,8 @@ The app keeps your site and tree lines on your device. There are two exceptions,
 **The [cloud and temperature forecast](docs/targets.md#use-a-cloud-and-temperature-forecast).** With it on, your browser sends [Open-Meteo](https://open-meteo.com/), a public weather service, your latitude and longitude rounded to 0.1°, about 10 km, and nothing else about your site. It makes two requests to it, one to the service's forecast address and one to its air quality address. The rest of each is the same for everyone: hourly cloud and temperature for 16 days, and hourly haze for 7, in universal time. For the seeing, it sends [Canada's weather service](https://eccc-msc.github.io/open-data/en/) the same rounded position, as a box 0.2° across, with one request for each dark hour of the night on a chart. Which hours those are depends on your site and the date. None of these requests carries a referrer or cookies. As with any website, each service sees your internet address, the app's address and your browser's usual headers. Open-Meteo can keep its logs for up to 90 days. If you turned the forecast on before it had seeing, nothing goes to Canada's weather service until you agree to that too. Restoring a backup never turns either on without asking.
 
 **[AI agent access](docs/horizon-and-gear.md#let-an-ai-agent-use-the-app).** With it on, an AI agent in your browser can change your site and gear and read your plans, and what it reads may go to the company that runs it. No tool gives it your position, elevation, site name or tree line. But from the times in a plan it can work out roughly where you are, to about 10 km from one night and about 1 km from many, and get a hint of your trees. An agent that can read the page itself may also see what is on screen. The switch isn't in backups, so restoring one never turns it on.
+
+**Error reports.** These hold nothing about your site, so they aren't a third exception, but they are on from the start. When something unexpected breaks in the app at <https://zenithqueue.jwc.dev>, your browser sends a report to [Sentry](https://sentry.io/): the kind of error, the ordinary words of its message, where in the code it happened, the app's version, and your browser's name and version. Your position, time zone, tree lines, plans, files and keys are never in it. As with any website, Sentry sees your internet address, from which a rough location such as a city can be worked out. To turn reports off, turn on Global Privacy Control or Do Not Track in your browser. [Error reports](docs/error-reports.md) has the details. A build of your own sends none.
 
 Coordinates and tree lines never go in git. In development, the app loads the example gear when there is none. To load your site and tree line automatically too, create `private/setup.json`; the folder and all `.hzn` files are ignored.
 

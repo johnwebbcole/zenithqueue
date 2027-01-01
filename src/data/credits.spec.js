@@ -64,6 +64,16 @@ test('every package the app depends on is credited, with its notice', () => {
   }
 })
 
+test('the SDK’s own packages are credited with it, each with its copyright line', () => {
+  // A build holds them only when it is published, which is too late to find one missing.
+  const { notice = '', parts = [] } = CREDITS.find((c) => c.package === '@sentry/browser') ?? {}
+  expect(parts.length).toBeGreaterThan(0)
+  for (const name of ['@sentry/browser', ...parts]) {
+    const [line] = /^Copyright .*$/m.exec(read(`node_modules/${name}/LICENSE`)) ?? []
+    expect(notice, name).toContain(line)
+  }
+})
+
 test.each([
   ['svelte', 'node_modules/svelte/LICENSE.md'],
   ['astronomy-engine', 'node_modules/astronomy-engine/esm/astronomy.js'],

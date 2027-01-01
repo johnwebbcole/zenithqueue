@@ -18,6 +18,7 @@
  * @property {string} checked  the day these were read, as YYYY-MM-DD
  * @property {string} [note]  what couldn't be read or confirmed
  * @property {string} [package]  the npm package built into the app
+ * @property {string[]} [parts]  other packages of the same source that come with it
  * @property {string} [notice]  the text its license says must travel with it
  */
 
@@ -308,6 +309,23 @@ export const CREDITS = [
     package: 'svelte',
     notice: mit('Copyright (c) 2016-2026 Svelte Contributors'),
     checked: DAY,
+  },
+  {
+    id: 'sentry',
+    group: 'software',
+    name: 'Sentry JavaScript SDK',
+    gives: 'Sends unexpected errors to the app’s maker, from the published app only.',
+    credit: ['Sentry JavaScript SDK, by Functional Software, Inc. dba Sentry, under the MIT license.'],
+    links: [link('Sentry JavaScript SDK', 'https://github.com/getsentry/sentry-javascript')],
+    licenses: [link('MIT license', 'https://github.com/getsentry/sentry-javascript/blob/develop/LICENSE')],
+    package: '@sentry/browser',
+    parts: ['@sentry/core', '@sentry/browser-utils', '@sentry/conventions'],
+    notice: mit(
+      'Copyright (c) 2019 Functional Software, Inc. dba Sentry\n' +
+        'Copyright (c) 2020 Functional Software, Inc. dba Sentry\n' +
+        'Copyright (c) 2023-2025 Functional Software, Inc. dba Sentry',
+    ),
+    checked: '2027-01-01',
   },
 ]
 
