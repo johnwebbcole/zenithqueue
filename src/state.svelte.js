@@ -21,6 +21,7 @@ import {
 } from './core/settings.js'
 import { cloudsFor, inReach, isSamePlace, nightDrop, placeOf, skyOver, withSeeing } from './core/forecast.js'
 import { seeingOver } from './core/geomet.js'
+import { skyFrom, sourcesFor } from './core/skySources.js'
 import { NO_FILTERS } from './core/gallery.js'
 import { FIRST_NIGHTS, eveningsOf, movedRun, nightsFrom } from './core/nights.js'
 import { lastReplan, loadChanges } from './core/nextUp.js'
@@ -29,6 +30,7 @@ import { nightOf } from './core/sky.js'
 import { addDays, isDate, tonightAt } from './core/tonight.js'
 import { allowancesFrom, measureOverhead } from './core/overhead.js'
 import { loadProgress, progressByTarget, saveProgress } from './core/progress.js'
+import { AstrosphericForecast } from './astrospheric.svelte.js'
 import { CloudForecast } from './forecast.svelte.js'
 import { SeeingForecast } from './seeing.svelte.js'
 
@@ -119,14 +121,24 @@ export const shownDate = () => plan.date ?? tonightNow
 
 const forecast = new CloudForecast({ store: localStorage })
 const seeing = new SeeingForecast({ store: localStorage })
+const own = new AstrosphericForecast({ store: localStorage })
 
 /** Where to ask about, already rounded, or null while the forecast is off (D-49). */
 const forecastPlace = $derived(settings.cloudForecast && settings.site ? placeOf(settings.site) : null)
 /** Where to ask Canada's weather service about: nowhere until that is agreed to as well (D-49). */
 const seeingPlace = $derived(settings.seeingForecast === true ? forecastPlace : null)
 const heldSeeing = $derived(seeingPlace && isSamePlace(seeing.saved, seeingPlace) ? seeing.saved : null)
+/** Where to ask Astrospheric about: nowhere without the person's own key for it (D-49). */
+const ownPlace = $derived(own.hasKey ? forecastPlace : null)
+const heldOwn = $derived(ownPlace && isSamePlace(own.saved, ownPlace) ? own.saved : null)
 /** The night on a chart with rows under it, or null with none on screen. @type {import('./core/sky.js').Night | null} */
 let charted = $state.raw(null)
+/** What the free services must give the chart. With no key, all of it. */
+const needs = $derived.by(() => {
+  if (!ownPlace) return { haze: true, seeing: true }
+  if (!charted) return { haze: false, seeing: false }
+  return sourcesFor(charted, { held: heldOwn, failure: own.failure }, +clock.now).needs
+})
 /** The nights of the run being looked at, or none for a single night, such as a run that is over. */
 const runDates = $derived.by(() => {
   const dates = plan.nights ? nightsFrom(plan.date ?? tonightNow, plan.nights.last) : []
@@ -161,6 +173,27 @@ export function setSeeingForecast(agreed) {
   keepForecastChoice(withSeeingForecast($state.snapshot(settings), agreed))
 }
 
+/**
+ * Use the person's own Astrospheric key. It is kept apart from the settings, and agrees to nothing about
+ * Canada's weather service.
+ * @param {string} key
+ * @returns {boolean} whether it was saved
+ */
+export function setAstrosphericKey(key) {
+  const saved = own.setKey(key)
+  // The same place and night as before, so nothing else would ask with a key that replaces another.
+  if (saved) own.ask(ownPlace, charted)
+  return saved
+}
+
+/** Delete the Astrospheric key and what it fetched. @returns {void} */
+export function forgetAstrosphericKey() {
+  own.forget()
+}
+
+/** @returns {boolean} whether an Astrospheric key is saved on this device */
+export const hasAstrosphericKey = () => own.hasKey
+
 function keepForecastChoice(/** @type {import('./core/settings.js').ForecastChoice} */ { cloudForecast, seeingForecast }) {
   if (cloudForecast) settings.cloudForecast = cloudForecast
   else delete settings.cloudForecast
@@ -186,7 +219,12 @@ export function chartNight(night) {
 export function checkForecast(dates = shownDates) {
   // Looked at again as time passes, since what is in reach depends on the clock.
   const reachable = isReachable(dates)
-  if (forecastPlace && reachable && document.visibilityState === 'visible') untrack(() => forecast.ask(forecastPlace))
+  const { haze } = needs
+  // Haze can turn out to be needed while the rest is on its way, so look again after that.
+  if (ownPlace) void forecast.asking
+  if (forecastPlace && reachable && document.visibilityState === 'visible') {
+    untrack(() => forecast.ask(forecastPlace, false, { haze }))
+  }
 }
 
 /**
@@ -195,8 +233,9 @@ export function checkForecast(dates = shownDates) {
  * @returns {void}
  */
 export function retryForecast(dates = shownDates) {
-  if (seeing.failure && charted) seeing.ask(seeingPlace, charted, true)
-  if (forecast.failure && isReachable(dates)) forecast.ask(forecastPlace, true)
+  if (own.failure && charted) own.ask(ownPlace, charted, true)
+  if (seeing.failure && charted && needs.seeing) seeing.ask(seeingPlace, charted, true)
+  if (forecast.failure && isReachable(dates)) forecast.ask(forecastPlace, true, { haze: needs.haze })
 }
 
 /**
@@ -214,7 +253,14 @@ export const shownForecast = (dates = shownDates) => ({
     held: !!heldSeeing && Object.keys(heldSeeing.hours).length > 0,
     asking: seeing.asking,
     // Only beside a chart is it asked for, or missed.
-    failure: charted && seeing.failure,
+    failure: charted && needs.seeing ? seeing.failure : null,
+  },
+  own: {
+    saved: own.hasKey,
+    failure: own.failure,
+    say: own.say,
+    asking: own.asking,
+    used: !!heldOwn && Object.keys(heldOwn.hours).length > 0,
   },
   now: +clock.now,
   tz: settings.site?.tz ?? 'UTC',
@@ -227,10 +273,12 @@ export const shownForecast = (dates = shownDates) => ({
  */
 export function skyFor(night) {
   const now = +clock.now
+  const canada = seeingPlace && seeingOver(night, heldSeeing, { asking: seeing.asking || own.asking, failure: seeing.failure, now })
+  if (ownPlace) {
+    return skyFrom({ night, now, own: { held: heldOwn, failure: own.failure }, forecast: heldForecast, canada })
+  }
   const sky = heldForecast && skyOver(heldForecast, night, now)
-  if (!seeingPlace) return sky
-  const { row, fetched } = seeingOver(night, heldSeeing, { asking: seeing.asking, failure: seeing.failure, now })
-  return withSeeing(sky, row, fetched, now)
+  return canada ? withSeeing(sky, canada.row, canada.fetched, now) : sky
 }
 
 /**
@@ -350,11 +398,21 @@ $effect.root(() => {
     const place = seeingPlace
     untrack(() => seeing.keepFor(place))
   })
+  $effect(() => {
+    const place = ownPlace
+    untrack(() => own.keepFor(place))
+  })
   // Looked at again as time passes, as for `checkForecast`.
   $effect(() => {
-    const [place, night] = [seeingPlace, charted]
+    const [place, night] = [ownPlace, charted]
     void clock.now
-    if (place && night && document.visibilityState === 'visible') untrack(() => seeing.ask(place, night))
+    if (place && night && document.visibilityState === 'visible') untrack(() => own.ask(place, night))
+  })
+  $effect(() => {
+    const [place, night, needed] = [seeingPlace, charted, needs.seeing]
+    void clock.now
+    if (!needed) untrack(() => seeing.pause())
+    else if (place && night && document.visibilityState === 'visible') untrack(() => seeing.ask(place, night))
   })
 })
 

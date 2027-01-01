@@ -3,6 +3,7 @@
   import { agent, setAgentAccess } from '../agent.svelte.js'
   import { exportSettings } from '../backup.svelte.js'
   import AgentAccess from '../components/AgentAccess.svelte'
+  import AstrosphericKey from '../components/AstrosphericKey.svelte'
   import BackupSection from '../components/BackupSection.svelte'
   import FilterList from '../components/FilterList.svelte'
   import GearFiles from '../components/GearFiles.svelte'
@@ -45,14 +46,18 @@
   import {
     backup,
     collected,
+    forgetAstrosphericKey,
     gear,
+    hasAstrosphericKey,
     importProgress,
     measured,
     nights,
     restoreSettings,
+    setAstrosphericKey,
     setGear,
     setGuess,
     settings,
+    shownForecast,
   } from '../state.svelte.js'
 
   let error = $state('')
@@ -439,6 +444,17 @@
   onguess={setGuess}
 />
 
+<section>
+  <h2>Forecast</h2>
+  <AstrosphericKey
+    {...shownForecast().own}
+    away
+    on={!!settings.cloudForecast}
+    onkey={setAstrosphericKey}
+    onforget={forgetAstrosphericKey}
+  />
+</section>
+
 {#if agent.supported}
   <AgentAccess on={agent.on} refused={agent.refused} onchange={setAgentAccess} />
 {/if}
@@ -447,6 +463,7 @@
   canExport={hasSettings(settings)}
   exported={backup.record?.exported ?? null}
   device={settings}
+  keyed={hasAstrosphericKey()}
   onexport={exportSettings}
   onrestore={restoreSettings}
 />

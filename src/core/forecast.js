@@ -271,6 +271,38 @@ export function cellHours(night) {
   )
 }
 
+/** @returns {SkyRow} */
+function skyRow(
+  /** @type {import('./sky.js').Night} */ night,
+  /** @type {string} */ label,
+  /** @type {(time: number) => number | null} */ valueAt,
+  /** @type {string} */ none,
+  /** @type {typeof transparencyOf} */ read,
+  /** @type {(known: ReturnType<typeof transparencyOf>[]) => string} */ say,
+) {
+  const hours = cellHours(night)
+  const values = hours.map(({ at }) => valueAt(at))
+  const known = values.filter((value) => value !== null).map(read)
+  if (!known.length) return { label, cells: [], summary: none }
+  const cells = hours.map(({ from, to }, i) => {
+    const value = values[i] ?? null
+    const { percent, band } = value === null ? { percent: '', band: null } : read(value)
+    return { from, to, text: `${percent}`, band }
+  })
+  const missing = known.length < cells.length ? ', no forecast for part of the night' : ''
+  return { label, cells, summary: say(known) + missing }
+}
+
+/**
+ * The cloud through a night, wherever it came from.
+ * @param {import('./sky.js').Night} night
+ * @param {(time: number) => number | null} valueAt  in percent for a whole hour, or null with none
+ * @param {string} none  what to say with no value for any hour
+ * @returns {SkyRow}
+ */
+export const cloudRow = (night, valueAt, none) =>
+  skyRow(night, 'Cloud', valueAt, none, cloudiness, (known) => percentRange(known.map(({ percent }) => percent)))
+
 /**
  * The cloud and the transparency through a night, to go under a chart of it. Only for looking at:
  * scores and plans don't use them (D-23, D-43).
@@ -280,33 +312,14 @@ export function cellHours(night) {
  * @returns {SkyRows}
  */
 export function skyOver(forecast, night, now) {
-  const hours = cellHours(night)
-
-  /** @returns {SkyRow} */
-  const row = (
-    /** @type {string} */ label,
-    /** @type {'cloud' | 'haze'} */ what,
-    /** @type {typeof transparencyOf} */ read,
-    /** @type {(known: ReturnType<typeof transparencyOf>[]) => string} */ say,
-  ) => {
-    const values = hours.map(({ at }) => valueAt(forecast, what, at))
-    const known = values.filter((value) => value !== null).map(read)
-    if (!known.length) return { label, cells: [], summary: `No forecast: ${whyNone(forecast, what, night)}` }
-    const cells = hours.map(({ from, to }, i) => {
-      const value = values[i] ?? null
-      const { percent, band } = value === null ? { percent: '', band: null } : read(value)
-      return { from, to, text: `${percent}`, band }
-    })
-    const missing = known.length < cells.length ? ', no forecast for part of the night' : ''
-    return { label, cells, summary: say(known) + missing }
-  }
-
+  const at = (/** @type {'cloud' | 'haze'} */ what) => (/** @type {number} */ time) => valueAt(forecast, what, time)
+  const none = (/** @type {'cloud' | 'haze'} */ what) => `No forecast: ${whyNone(forecast, what, night)}`
   const { fetched, hazeFetched = fetched } = forecast
   const older = hazeFetched < fetched ? `, and its haze ${ageText(hazeFetched, now)}` : ''
   return {
     rows: [
-      row('Cloud', 'cloud', cloudiness, (known) => percentRange(known.map(({ percent }) => percent))),
-      row('Transparency', 'haze', transparencyOf, (known) => {
+      cloudRow(night, at('cloud'), none('cloud')),
+      skyRow(night, 'Transparency', at('haze'), none('haze'), transparencyOf, (known) => {
         return `${bandRange(known.map(({ band }) => band))}, ${percentRange(known.map(({ percent }) => percent))}`
       }),
     ],

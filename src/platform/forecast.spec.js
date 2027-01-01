@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { BadAnswer, fetchForecast } from './forecast.js'
+import { BadAnswer, fetchForecast, postForecast } from './forecast.js'
 
 const ADDRESS = 'https://weather.test/v1/forecast?latitude=41.9'
 const going = () => new AbortController().signal
@@ -67,4 +67,41 @@ it('stops when told to, even before it starts', async () => {
   const get = vi.fn(hang)
   await expect(fetchForecast(ADDRESS, stop.signal, { get })).rejects.toThrow()
   expect(get).not.toHaveBeenCalled()
+})
+
+/** Made up, and plainly so. */
+const BODY = { APIKey: 'MADE-UP-KEY-not-real', Latitude: 41.9 }
+
+it('a post has the body as JSON, its type, and nothing else new', async () => {
+  const get = vi.fn(async (/** @type {string} */ _address, /** @type {RequestInit} */ _options) => new Response('{"a":1}'))
+  expect(await postForecast('https://weather.test/api', BODY, going(), { get })).toEqual({ status: 200, body: { a: 1 } })
+  const [address, options] = get.mock.calls[0] ?? []
+  expect(address).toBe('https://weather.test/api')
+  const { signal: _, ...rest } = options ?? {}
+  expect(rest).toEqual({
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(BODY),
+    referrerPolicy: 'no-referrer',
+    credentials: 'omit',
+    cache: 'no-store',
+    redirect: 'error',
+  })
+})
+
+it.each([
+  [403, '{"ErrorInfo":"Invalid"}', { ErrorInfo: 'Invalid' }],
+  [429, 'Too many requests', 'Too many requests'],
+  [200, '', ''],
+])('a post gives back an answer of any kind (%i)', async (status, text, body) => {
+  expect(await postForecast(ADDRESS, BODY, going(), { get: async () => new Response(text, { status }) })).toEqual({ status, body })
+})
+
+it('a post with no connection or no time fails, with nothing of what was sent in the error', async () => {
+  const fail = async (/** @type {any} */ limits) => postForecast(ADDRESS, BODY, going(), limits).catch((error) => error)
+  const errors = [await fail({ get: async () => Promise.reject(new TypeError('Failed to fetch')) }), await fail({ get: hang, limitMs: 1 })]
+  for (const error of errors) {
+    expect(error).toBeInstanceOf(Error)
+    expect(`${error} ${error.stack} ${JSON.stringify(error)}`).not.toContain(BODY.APIKey)
+  }
 })

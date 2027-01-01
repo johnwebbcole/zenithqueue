@@ -174,7 +174,8 @@ it('asks for haze with the rest, for the same rounded position, and keeps it', a
   await forecast.ask({ lat: 41.8781, lon: -87.6298 })
   expect(getHaze).toHaveBeenCalledTimes(1)
   expect(getHaze.mock.calls[0]?.[0]).toContain('latitude=41.9&longitude=-87.6&hourly=aerosol_optical_depth&')
-  expect(forecast.saved?.haze).toEqual([0.1])
+  // After the day kept from the answer before, which has none.
+  expect(forecast.saved?.haze?.at(-1)).toBe(0.1)
   expect(open().saved?.haze).toEqual([0.1])
 })
 
@@ -243,4 +244,17 @@ it('without the cloud there is no use for the haze, so its request stops', async
   await forecast.ask(chicago)
   expect(forecast.failure).toBe('connection')
   expect(getHaze.mock.calls[0]?.[1].aborted).toBe(true)
+})
+
+it('without a need for haze it asks for none and is still fresh, and asks as soon as some is needed', async () => {
+  const forecast = open()
+  await forecast.ask(chicago, false, { haze: false })
+  await forecast.ask(chicago, false, { haze: false })
+  await open().ask(chicago, false, { haze: false })
+  expect([get, getHaze].map((asked) => asked.mock.calls.length)).toEqual([1, 0])
+  expect(forecast.saved?.haze).toBeUndefined()
+  await forecast.ask(chicago)
+  expect([get, getHaze].map((asked) => asked.mock.calls.length)).toEqual([2, 1])
+  // After the day kept from the answer before, which has none.
+  expect(forecast.saved?.haze?.at(-1)).toBe(0.1)
 })

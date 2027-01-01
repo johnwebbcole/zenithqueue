@@ -9,13 +9,15 @@
    *   canExport: boolean,
    *   exported: string | null,
    *   device: import('../core/settings.js').ForecastChoice,
+   *   keyed?: boolean,
    *   onexport: () => void,
    *   onrestore: (settings: Settings, exported: string) => void,
    * }}
    *
-   * `device` is which forecasts this device uses already.
+   * `device` is which forecasts this device uses already, and `keyed` whether it has an Astrospheric
+   * key, which is in no backup.
    */
-  const { canExport, exported, device, onexport, onrestore } = $props()
+  const { canExport, exported, device, keyed = false, onexport, onrestore } = $props()
 
   /** A file that has been read and waits for a yes. @type {{ name: string, settings: Settings, exported: string } | null} */
   let waiting = $state(null)
@@ -126,6 +128,9 @@
                 logs for up to 90 days.
               {:else}
                 Open-Meteo, a public weather service. It can keep its logs for up to 90 days.
+              {/if}
+              {#if keyed}
+                Your Astrospheric key is saved on this device, so Astrospheric gets that position and the key too.
               {/if}
             {/if}
           </span>
