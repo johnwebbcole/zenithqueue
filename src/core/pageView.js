@@ -57,6 +57,9 @@ export function pageViewAddress({ measurementId, page, referrer, language, scree
     sid: seconds,
     sct: '1',
     _ss: '1', // starts a session, so that the view counts as a visit
+    // A first visit, in a new session. Without these, Google records the view but counts no active user.
+    _fv: '1',
+    _nsi: '1',
     npa: '1', // not for personalizing ads (D-5)
     en: 'page_view',
     dl: `${page.origin}${page.pathname}`,

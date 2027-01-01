@@ -23,6 +23,8 @@ const SENT = {
   sid: '1800000000',
   sct: '1',
   _ss: '1',
+  _fv: '1',
+  _nsi: '1',
   npa: '1',
   en: 'page_view',
   dl: 'https://zenithqueue.example/',
