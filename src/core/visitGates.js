@@ -1,7 +1,7 @@
 /**
- * Whether a visit may be reported to a service of the owner's, such as an unexpected error. This is
- * the one place that decides it. It is on unless the browser asks not to be tracked. To make it
- * opt-in, pass the person's answer in `Visit` and require it here.
+ * Whether a visit may be reported to a service of the owner's: an unexpected error, or that the page
+ * was viewed. This is the one place that decides it. It is on unless the browser asks not to be
+ * tracked. To make it opt-in, pass the person's answer in `Visit` and require it here.
  */
 
 /**

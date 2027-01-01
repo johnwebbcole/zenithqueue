@@ -1,5 +1,6 @@
 // First, so that it hears an error in any of the others.
 import './reportErrors.js'
+import './countVisit.js'
 import { mount } from 'svelte'
 import { startAgents } from './agent.svelte.js'
 import App from './App.svelte'

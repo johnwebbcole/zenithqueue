@@ -4,6 +4,8 @@ ZenithQueue runs entirely in the browser. It has no server and no accounts, and 
 
 The published app also [reports unexpected errors](docs/error-reports.md) to Sentry. This is on unless your browser sends Global Privacy Control or Do Not Track. A report is built from a fixed list of fields, in `src/core/errorReport.js`, and holds nothing about your site, tree line, plans, files or keys. Sentry sees your internet address, as any website does. A way to get any of those into a report is a vulnerability, so please report it as below.
 
+It also [counts visits](docs/visit-counts.md) with Google Analytics, with the same two ways to turn that off. Each load sends one request, made in `src/core/pageView.js`, and no script of Google's runs in the page. It holds nothing about your site, tree line, plans, files or keys, and none of the address after `#` or `?`. Google sees your internet address, as any website does, and works out a rough location from it. A way to get anything private into that request is a vulnerability too.
+
 ## Reporting a problem
 
 Please report a vulnerability privately, not in a public issue. On the repository's **Security** tab, choose **Report a vulnerability**.

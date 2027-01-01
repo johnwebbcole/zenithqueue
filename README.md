@@ -56,6 +56,14 @@ SENTRY_AUTH_TOKEN=…        # a secret organization token, so that traces show 
 
 Only this command reads them, so no other build sends reports. Without the first, the published app sends none. With both, it also makes source maps, searches them for personal data like the rest, sends them to Sentry, and removes them before the push. `--dry-run` sends none. If Sentry doesn't take them, the publish goes on and says that traces won't be readable. The Sentry project is taken to be named `zenithqueue`, and the organization is read from the token. Set `SENTRY_PROJECT` or `SENTRY_ORG` if yours differ.
 
+To [count visits](docs/visit-counts.md), put the measurement ID of a Google Analytics 4 web data stream there too:
+
+```sh
+ZENITHQUEUE_GA_MEASUREMENT_ID=…   # G- and letters and digits
+```
+
+It ends up in the published files, so it isn't a secret, but only this command reads it, so no other build reports to your property. Without it, the published app counts nothing. A value that isn't a measurement ID stops the publish.
+
 ## Personal data
 
 The app keeps your site and tree lines on your device. There are two exceptions, each off until you turn it on.
@@ -65,6 +73,8 @@ The app keeps your site and tree lines on your device. There are two exceptions,
 **[AI agent access](docs/horizon-and-gear.md#let-an-ai-agent-use-the-app).** With it on, an AI agent in your browser can change your site and gear and read your plans, and what it reads may go to the company that runs it. No tool gives it your position, elevation, site name or tree line. But from the times in a plan it can work out roughly where you are, to about 10 km from one night and about 1 km from many, and get a hint of your trees. An agent that can read the page itself may also see what is on screen. The switch isn't in backups, so restoring one never turns it on.
 
 **Error reports.** These hold nothing about your site, so they aren't a third exception, but they are on from the start. When something unexpected breaks in the app at <https://zenithqueue.jwc.dev>, your browser sends a report to [Sentry](https://sentry.io/): the kind of error, the ordinary words of its message, where in the code it happened, the app's version, and your browser's name and version. Your position, time zone, tree lines, plans, files and keys are never in it. As with any website, Sentry sees your internet address, from which a rough location such as a city can be worked out. To turn reports off, turn on Global Privacy Control or Do Not Track in your browser. [Error reports](docs/error-reports.md) has the details. A build of your own sends none.
+
+**Visit counts.** These hold nothing you saved, so they aren't an exception either, and they are on from the start too. When you open the app at <https://zenithqueue.jwc.dev>, your browser tells [Google Analytics](https://marketingplatform.google.com/about/analytics/) that the page was viewed, with the app's address, the website that linked you if one did, your browser's language and your screen's size. Your position, time zone, tree lines, plans, files and keys are never in it, and none of Google's code runs in the app. As with any website, Google sees your internet address, and works out a rough location such as a city from it. There are no cookies, so each load counts as a new visitor. Global Privacy Control or Do Not Track turns this off. [Visit counts](docs/visit-counts.md) has the details. A build of your own sends none.
 
 Coordinates and tree lines never go in git. In development, the app loads the example gear when there is none. To load your site and tree line automatically too, create `private/setup.json`; the folder and all `.hzn` files are ignored.
 
