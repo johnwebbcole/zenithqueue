@@ -4,9 +4,9 @@
  *
  * The token is a secret. Nothing here prints it or puts it in a message.
  */
-import { existsSync, readFileSync, readdirSync, rmSync } from 'node:fs'
+import { readFileSync, readdirSync, rmSync } from 'node:fs'
 import { basename, join, relative, sep } from 'node:path'
-import { parseEnv } from 'node:util'
+import { settingsReader } from './env-settings.mjs'
 
 /** The Sentry project, unless SENTRY_PROJECT names another. */
 const PROJECT = 'zenithqueue'
@@ -36,18 +36,14 @@ function organizationOf(token) {
 }
 
 /**
- * Read the settings from `.env.local`, which git ignores, or from the environment, which wins. The
- * names don't start with VITE_, so that no other build picks them up.
+ * Read the settings from `.env.local` or the environment, as env-settings.mjs does.
  * @param {string[]} folders  project folders to look in, the first that has a value winning
  * @param {NodeJS.ProcessEnv} env
  * @returns {SentrySettings}
  * @throws {Error} naming a setting that can't be used, and never its value
  */
 export function readSentrySettings(folders, env) {
-  const files = folders.map((folder) => join(folder, '.env.local')).filter((file) => existsSync(file))
-  const sources = [env, ...files.map((file) => parseEnv(readFileSync(file, 'utf8')))]
-  /** @param {string} name */
-  const setting = (name) => sources.map((source) => source[name]?.trim()).find(Boolean) ?? ''
+  const setting = settingsReader(folders, env)
 
   const dsn = setting('ZENITHQUEUE_SENTRY_DSN')
   if (!dsn) return { dsn: null, upload: null }

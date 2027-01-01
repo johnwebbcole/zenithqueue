@@ -9,9 +9,10 @@ import { delimiter, dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
 
-const SCRIPTS = ['publish.mjs', 'release.mjs', 'offline-plugin.mjs', 'signals.mjs', 'sentry.mjs', 'build-commit.mjs']
+const SCRIPTS = ['publish.mjs', 'release.mjs', 'offline-plugin.mjs', 'signals.mjs', 'sentry.mjs', 'analytics.mjs', 'env-settings.mjs', 'build-commit.mjs']
 /** Made up, like the token's organization. */
 const DSN = 'https://0123456789abcdef@o1.ingest.us.sentry.example/2'
+const MEASUREMENT = 'G-MADEUP0001'
 const TOKEN = `sntrys_${Buffer.from(JSON.stringify({ org: 'some-org' })).toString('base64')}_made-up`
 
 /**
@@ -78,12 +79,12 @@ if (process.env.FAKE_STALE) {
 }
 `
 
-/** Stands for the app's build: it writes down the version it was given, and every variable it has for Sentry. */
+/** Stands for the app's build: it writes down the version it was given, and every variable it has for Sentry or Analytics. */
 const BUILD = `const { mkdirSync, writeFileSync } = require('node:fs')
 mkdirSync('dist/previews', { recursive: true })
 const version = process.env.ZENITHQUEUE_VERSION ?? 'unset'
 writeFileSync('dist/index.html', 'version=' + version + ' <script type="module" src="/assets/index-' + version + '.js"></script>')
-writeFileSync('dist/sw.js', JSON.stringify(Object.entries(process.env).filter(([name]) => /SENTRY/.test(name))))
+writeFileSync('dist/sw.js', JSON.stringify(Object.entries(process.env).filter(([name]) => /SENTRY|_GA_/.test(name))))
 if (process.env.ZENITHQUEUE_SOURCE_MAPS) {
   mkdirSync('dist/assets')
   writeFileSync('dist/assets/index-' + version + '.js', 'x')
@@ -92,7 +93,7 @@ if (process.env.ZENITHQUEUE_SOURCE_MAPS) {
 writeFileSync('dist/previews/pack.json', '{}')
 `
 /** Fails if any of them reaches a step other than the build. */
-const UNSET = 'node -e "process.exit(Object.keys(process.env).some((name) => /ZENITHQUEUE_|SENTRY/.test(name)) ? 1 : 0)"'
+const UNSET = 'node -e "process.exit(Object.keys(process.env).some((name) => /ZENITHQUEUE_|SENTRY|_GA_/.test(name)) ? 1 : 0)"'
 
 /** @type {string} */
 let dir
@@ -181,7 +182,9 @@ beforeEach(() => {
     copyFileSync(fileURLToPath(new URL(name, import.meta.url)), join(work, 'scripts', name))
   }
   mkdirSync(join(work, 'src/core'))
-  copyFileSync(fileURLToPath(new URL('../src/core/errorReport.js', import.meta.url)), join(work, 'src/core/errorReport.js'))
+  for (const name of ['errorReport.js', 'pageView.js']) {
+    copyFileSync(fileURLToPath(new URL(`../src/core/${name}`, import.meta.url)), join(work, 'src/core', name))
+  }
   git(work, 'add', '--all')
   git(work, 'commit', '-q', '-m', 'Start')
   git(work, 'push', '-q', 'origin', 'HEAD:main')
@@ -194,6 +197,7 @@ describe('publish:web and releases', { timeout: 60_000 }, () => {
     expect(output).toContain('v0.1.0')
     expect(output).toMatch(/first release/i)
     expect(output).toContain('no ZENITHQUEUE_SENTRY_DSN, so this build reports no errors')
+    expect(output).toContain('no ZENITHQUEUE_GA_MEASUREMENT_ID, so this build counts no visits')
     expect(status).toBe(0)
     expect(creations()).toEqual([])
     expect(refs()).toEqual(['refs/heads/main'])
@@ -370,5 +374,37 @@ describe('publish:web and Sentry', { timeout: 60_000 }, () => {
     expect(status).toBe(1)
     expect(output).toContain('ZENITHQUEUE_SENTRY_DSN isn’t')
     expect(output).not.toMatch(/oops|building/)
+  })
+})
+
+describe('publish:web and Google Analytics', { timeout: 60_000 }, () => {
+  /** What the build was given. */
+  const given = () => JSON.parse(git(remote, 'show', 'gh-pages:sw.js'))
+
+  test.each([
+    ['the settings file', () => write('work/.env.local', `ZENITHQUEUE_GA_MEASUREMENT_ID=${MEASUREMENT}\n`)],
+    ['the environment', () => void (env.ZENITHQUEUE_GA_MEASUREMENT_ID = MEASUREMENT)],
+  ])('the measurement ID in %s reaches the build, and no other step', (_, set) => {
+    set()
+    // Only this script gives a build the ID, so one already under Vite's name is dropped.
+    env.VITE_GA_MEASUREMENT_ID = 'G-SOMEONEELSE'
+    const { status, output } = publish()
+    expect(status).toBe(0)
+    expect(output).not.toMatch(/counts no visits/)
+    expect(given()).toEqual([['VITE_GA_MEASUREMENT_ID', MEASUREMENT]])
+  })
+
+  test('without an ID the build is given none', () => {
+    env.VITE_GA_MEASUREMENT_ID = 'G-SOMEONEELSE'
+    expect(publish().status).toBe(0)
+    expect(given()).toEqual([])
+  })
+
+  test('stops before building on an ID that isn’t one, without printing it', () => {
+    write('work/.env.local', 'ZENITHQUEUE_GA_MEASUREMENT_ID=UA-31415-9\n')
+    const { status, output } = publish()
+    expect(status).toBe(1)
+    expect(output).toContain('ZENITHQUEUE_GA_MEASUREMENT_ID isn’t')
+    expect(output).not.toMatch(/31415|building/)
   })
 })

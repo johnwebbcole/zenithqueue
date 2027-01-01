@@ -13,6 +13,7 @@ import { tmpdir } from 'node:os'
 import { basename, dirname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { releaseName } from '../src/core/errorReport.js'
+import { readMeasurementId } from './analytics.mjs'
 import { buildCommit } from './build-commit.mjs'
 import { PERSONAL } from './offline-plugin.mjs'
 import { planRelease, releaseNotes } from './release.mjs'
@@ -670,6 +671,8 @@ async function publish(root, dryRun) {
   const sentry = readSentrySettings([...folders], process.env)
   if (!sentry.dsn) console.log('publish: no ZENITHQUEUE_SENTRY_DSN, so this build reports no errors')
   else if (!sentry.upload) console.log('publish: no SENTRY_AUTH_TOKEN, so the traces of reported errors won’t be readable')
+  const measurementId = readMeasurementId([...folders], process.env)
+  if (!measurementId) console.log('publish: no ZENITHQUEUE_GA_MEASUREMENT_ID, so this build counts no visits')
 
   const release = prepareRelease(root, source)
   const tag = `v${release.version}`
@@ -712,6 +715,7 @@ async function publish(root, dryRun) {
           ZENITHQUEUE_VERSION: release.version,
           ...(sentry.dsn && { VITE_SENTRY_DSN: sentry.dsn }),
           ...(sentry.upload && { ZENITHQUEUE_SOURCE_MAPS: '1' }),
+          ...(measurementId && { VITE_GA_MEASUREMENT_ID: measurementId }),
         },
       ],
     ])
