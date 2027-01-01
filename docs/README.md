@@ -7,3 +7,4 @@ ZenithQueue plans a night of astrophotography around your trees. Use it at <http
 - [Tonight](tonight.md): compare a plan of the night for each scope, choose which to set up, and copy its plan to the ASIAIR.
 - [Next up](next-up.md): at the scope, see the time left on the current target what to shoot if it has to change, and plan the rest of the night again.
 - [Targets](targets.md): see what is clear of your trees and the moon on a night, scored for each scope, find what makes the most of several clear nights, with a cloud, transparency and seeing forecast if you want one, and on one target's page chart it against the trees, copy what you need to shoot it, turn the frame over its picture and see its best months.
+- [Error reports](error-reports.md): what the app sends when it breaks, what it never sends, and how to turn that off.

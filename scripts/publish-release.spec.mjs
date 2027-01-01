@@ -9,7 +9,10 @@ import { delimiter, dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
 
-const SCRIPTS = ['publish.mjs', 'release.mjs', 'offline-plugin.mjs', 'signals.mjs']
+const SCRIPTS = ['publish.mjs', 'release.mjs', 'offline-plugin.mjs', 'signals.mjs', 'sentry.mjs', 'build-commit.mjs']
+/** Made up, like the token's organization. */
+const DSN = 'https://0123456789abcdef@o1.ingest.us.sentry.example/2'
+const TOKEN = `sntrys_${Buffer.from(JSON.stringify({ org: 'some-org' })).toString('base64')}_made-up`
 
 /**
  * Keeps releases in a file, and tags them in the bare repository as GitHub would. It refuses a
@@ -46,11 +49,17 @@ else if (args[1] === 'create') {
 
 /**
  * Stands for the site, loaded ahead of the script: it serves what is on gh-pages. With FAKE_STALE
- * it never changes, and time passes at once.
+ * it never changes, and time passes at once. It also stands for Sentry, and writes down what it is sent.
  */
 const SITE = `import { execFileSync } from 'node:child_process'
+import { appendFileSync } from 'node:fs'
 const page = () => execFileSync('git', ['--git-dir', process.env.FAKE_REMOTE, 'show', 'gh-pages:index.html'], { encoding: 'utf8', stdio: 'pipe' })
-globalThis.fetch = async () => {
+globalThis.fetch = async (url, init) => {
+  if (new URL(url).hostname === 'us.sentry.example') {
+    const name = init.body instanceof FormData ? init.body.get('name') : JSON.parse(init.body).version
+    appendFileSync(process.env.FAKE_CALLS + '-sentry', name + '\\n')
+    return new Response('{}', { status: Number(process.env.FAKE_UPLOAD ?? 201) })
+  }
   if (process.env.FAKE_STALE) return new Response('<script type="module" src="/assets/index-old.js"></script>')
   try {
     return new Response(page())
@@ -69,16 +78,21 @@ if (process.env.FAKE_STALE) {
 }
 `
 
-/** Stands for the app's build: it writes down the version it was given. */
+/** Stands for the app's build: it writes down the version it was given, and every variable it has for Sentry. */
 const BUILD = `const { mkdirSync, writeFileSync } = require('node:fs')
 mkdirSync('dist/previews', { recursive: true })
 const version = process.env.ZENITHQUEUE_VERSION ?? 'unset'
 writeFileSync('dist/index.html', 'version=' + version + ' <script type="module" src="/assets/index-' + version + '.js"></script>')
-writeFileSync('dist/sw.js', '')
+writeFileSync('dist/sw.js', JSON.stringify(Object.entries(process.env).filter(([name]) => /SENTRY/.test(name))))
+if (process.env.ZENITHQUEUE_SOURCE_MAPS) {
+  mkdirSync('dist/assets')
+  writeFileSync('dist/assets/index-' + version + '.js', 'x')
+  writeFileSync('dist/assets/index-' + version + '.js.map', '{}')
+}
 writeFileSync('dist/previews/pack.json', '{}')
 `
-/** Fails if the variable reaches a step other than the build. */
-const UNSET = 'node -e "process.exit(process.env.ZENITHQUEUE_VERSION ? 1 : 0)"'
+/** Fails if any of them reaches a step other than the build. */
+const UNSET = 'node -e "process.exit(Object.keys(process.env).some((name) => /ZENITHQUEUE_|SENTRY/.test(name)) ? 1 : 0)"'
 
 /** @type {string} */
 let dir
@@ -135,7 +149,7 @@ beforeEach(() => {
   remote = join(dir, 'remote.git')
   work = join(dir, 'work')
   // Without what a hook or `npm run` sets, which would point git and npm at the real project.
-  env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^(GIT_|GH_|npm_|ZENITHQUEUE_)/.test(name)))
+  env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^(GIT_|GH_|npm_|ZENITHQUEUE_|VITE_|SENTRY_)/.test(name)))
   Object.assign(env, {
     PATH: `${join(dir, 'bin')}${delimiter}${process.env.PATH}`,
     GIT_CONFIG_GLOBAL: join(dir, 'config'),
@@ -158,7 +172,7 @@ beforeEach(() => {
   write('work/package.json', JSON.stringify({ ...named, scripts }))
   write('work/package-lock.json', JSON.stringify({ ...named, lockfileVersion: 3, requires: true, packages: { '': named } }))
   write('work/build.cjs', BUILD)
-  write('work/.gitignore', 'dist\nscripts\ntools\n')
+  write('work/.gitignore', 'dist\nscripts\ntools\nprivate\n.env.local\n')
   write('work/src/data/signals.json', JSON.stringify({ targets: {} }))
   write('work/tools/previews/pack/pack.json', JSON.stringify({ images: { 'a.webp': { covers: [1, 1] } }, targets: {} }))
   write('work/tools/previews/pack/a.webp', 'x')
@@ -166,6 +180,8 @@ beforeEach(() => {
   for (const name of SCRIPTS) {
     copyFileSync(fileURLToPath(new URL(name, import.meta.url)), join(work, 'scripts', name))
   }
+  mkdirSync(join(work, 'src/core'))
+  copyFileSync(fileURLToPath(new URL('../src/core/errorReport.js', import.meta.url)), join(work, 'src/core/errorReport.js'))
   git(work, 'add', '--all')
   git(work, 'commit', '-q', '-m', 'Start')
   git(work, 'push', '-q', 'origin', 'HEAD:main')
@@ -177,6 +193,7 @@ describe('publish:web and releases', { timeout: 60_000 }, () => {
     const { status, output } = publish('--dry-run')
     expect(output).toContain('v0.1.0')
     expect(output).toMatch(/first release/i)
+    expect(output).toContain('no ZENITHQUEUE_SENTRY_DSN, so this build reports no errors')
     expect(status).toBe(0)
     expect(creations()).toEqual([])
     expect(refs()).toEqual(['refs/heads/main'])
@@ -277,5 +294,81 @@ describe('publish:web and releases', { timeout: 60_000 }, () => {
     expect(output).not.toContain('building')
     expect(creations()).toEqual([])
     expect(refs()).not.toContain('refs/heads/gh-pages')
+  })
+})
+
+describe('publish:web and Sentry', { timeout: 60_000 }, () => {
+  const sent = () => {
+    try {
+      return readFileSync(join(dir, 'calls-sentry'), 'utf8').split('\n').filter(Boolean)
+    } catch {
+      return []
+    }
+  }
+  const published = () => git(remote, 'ls-tree', '-r', '--name-only', 'gh-pages').split('\n')
+  /** What the build was given for Sentry. */
+  const given = () => JSON.parse(git(remote, 'show', 'gh-pages:sw.js'))
+  const release = () => `zenithqueue@0.1.0+${git(work, 'rev-parse', '--short', 'HEAD')}`
+
+  test('the DSN reaches the build, and without a token it says that traces won’t be readable', () => {
+    write('work/.env.local', `ZENITHQUEUE_SENTRY_DSN=${DSN}\n`)
+    const { status, output } = publish()
+    expect(output).toContain('won’t be readable')
+    expect(status).toBe(0)
+    expect(given()).toEqual([['VITE_SENTRY_DSN', DSN]])
+    expect(sent()).toEqual([])
+  })
+
+  test('with a token the maps go to Sentry and not to the site, and the token goes nowhere else', () => {
+    write('work/.env.local', `ZENITHQUEUE_SENTRY_DSN=${DSN}\n`)
+    // From the environment, which every step would otherwise be given.
+    env.SENTRY_AUTH_TOKEN = TOKEN
+    const { status, output } = publish()
+    expect(status).toBe(0)
+    expect(output).toContain(`source maps of 1 scripts to Sentry for ${release()}`)
+    expect(output).not.toContain(TOKEN)
+    expect(given()).toEqual([['VITE_SENTRY_DSN', DSN]])
+    expect(sent()).toEqual([release(), '~/assets/index-0.1.0.js', '~/assets/index-0.1.0.js.map'])
+    expect(published()).toContain('assets/index-0.1.0.js')
+    expect(published().filter((name) => name.endsWith('.map'))).toEqual([])
+  })
+
+  test('a dry run sends Sentry nothing', () => {
+    write('work/.env.local', `ZENITHQUEUE_SENTRY_DSN=${DSN}\nSENTRY_AUTH_TOKEN=${TOKEN}\n`)
+    const { status, output } = publish('--dry-run')
+    expect(status).toBe(0)
+    expect(output).toContain('no source maps sent')
+    expect(sent()).toEqual([])
+  })
+
+  test('when Sentry refuses the maps it still publishes, without them, and says so', () => {
+    write('work/.env.local', `ZENITHQUEUE_SENTRY_DSN=${DSN}\nSENTRY_AUTH_TOKEN=${TOKEN}\n`)
+    env.FAKE_UPLOAD = '401'
+    const { status, output } = publish()
+    expect(status).toBe(0)
+    expect(output).toMatch(/won’t be readable: Sentry answered 401/)
+    expect(output).not.toContain(TOKEN)
+    expect(published().filter((name) => name.endsWith('.map'))).toEqual([])
+  })
+
+  test('a map holding personal data goes nowhere', () => {
+    write('work/.env.local', `ZENITHQUEUE_SENTRY_DSN=${DSN}\nSENTRY_AUTH_TOKEN=${TOKEN}\n`)
+    write('work/private/setup.json', JSON.stringify({ site: { lat: 41.88, lon: -87.63 } }))
+    write('work/build.cjs', BUILD.replace("'{}')\n}", "'at 41.88,-87.63')\n}"))
+    git(work, 'add', 'build.cjs')
+    land('Say too much')
+    const { status, output } = publish()
+    expect(status).toBe(1)
+    expect(output).toMatch(/index-0\.1\.0\.js\.map: the site’s coordinates/)
+    expect(sent()).toEqual([])
+    expect(refs()).toEqual(['refs/heads/main'])
+  })
+
+  test('stops before building on a DSN that isn’t one', () => {
+    write('work/.env.local', 'ZENITHQUEUE_SENTRY_DSN=https://oops.example/2\n')
+    const { status, output } = publish()
+    expect(status).toBe(1)
+    expect(output).toContain('ZENITHQUEUE_SENTRY_DSN isn’t')
+    expect(output).not.toMatch(/oops|building/)
   })
 })

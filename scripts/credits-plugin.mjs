@@ -26,7 +26,7 @@ export function packagesIn(ids) {
  * @returns {string[]} the packages with no credit
  */
 export function uncreditedPackages(ids) {
-  return packagesIn(ids).filter((name) => !CREDITS.some((credit) => credit.package === name))
+  return packagesIn(ids).filter((name) => !CREDITS.some(({ package: main, parts }) => main === name || parts?.includes(name)))
 }
 
 /** @returns {import('vite').Plugin} */

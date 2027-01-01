@@ -19,3 +19,9 @@ test('reports a package built in with no credit', () => {
     'left-pad',
   ])
 })
+
+test('a package that comes with a credited one is covered by its credit', () => {
+  expect(uncreditedPackages(['/repo/node_modules/@sentry/core/a.js', '/repo/node_modules/@sentry/other/a.js'])).toEqual([
+    '@sentry/other',
+  ])
+})

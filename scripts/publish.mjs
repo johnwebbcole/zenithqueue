@@ -1,18 +1,22 @@
 /**
  * `npm run publish:web`: put the app at https://zenithqueue.jwc.dev. It builds origin/main in a
  * temporary checkout, never the working folder, adds this machine's preview pack, searches the
- * result for personal data, and force-pushes it to gh-pages as one commit with no history. Then it
- * makes a GitHub release for that version, which needs `gh` signed in, and waits for the site to
- * serve the new build, re-running GitHub's deploy once if that fails.
- * `--dry-run` does everything but the push and the release, and shows the release's notes.
+ * result for personal data, sends its source maps to Sentry, and force-pushes the rest to gh-pages as
+ * one commit with no history. Then it makes a GitHub release for that version, which needs `gh` signed
+ * in, and waits for the site to serve the new build, re-running GitHub's deploy once if that fails.
+ * `--dry-run` does everything but sending the maps, the push and the release, and shows the release's
+ * notes.
  */
 import { execFileSync, spawn } from 'node:child_process'
 import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, dirname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { releaseName } from '../src/core/errorReport.js'
+import { buildCommit } from './build-commit.mjs'
 import { PERSONAL } from './offline-plugin.mjs'
 import { planRelease, releaseNotes } from './release.mjs'
+import { readSentrySettings, removeMaps, uploadMaps } from './sentry.mjs'
 import { SIGNALS, differingSignals } from './signals.mjs'
 
 const DOMAIN = 'zenithqueue.jwc.dev'
@@ -506,9 +510,10 @@ function npm(cwd, env, ...args) {
  * @throws {Error} if any fails, after showing what it said
  */
 async function steps(cwd, steps) {
-  // What `npm run` sets would point the checkout's npm and build back at the working folder.
+  // What `npm run` sets would point the checkout's npm and build back at the working folder. Sentry's
+  // token is a secret that no step needs.
   const env = Object.fromEntries(
-    Object.entries(process.env).filter(([name]) => !/^(npm_package_|npm_lifecycle_|npm_config_local_prefix$|INIT_CWD$|NODE_ENV$|VITE_|ZENITHQUEUE_)/.test(name)),
+    Object.entries(process.env).filter(([name]) => !/^(npm_package_|npm_lifecycle_|npm_config_local_prefix$|INIT_CWD$|NODE_ENV$|VITE_|ZENITHQUEUE_|SENTRY_)/.test(name)),
   )
   const done = await Promise.all(
     steps.map(async ([name, args, extra]) => {
@@ -616,8 +621,29 @@ function createRelease(root, source, tag, notes, temporary) {
 }
 
 /**
+ * Send a build's source maps to Sentry. A failure doesn't stop the publish: errors are still
+ * reported, and publishing the same commit again sends the maps again.
+ * @param {string} dist
+ * @param {string} name  the release's, in Sentry
+ * @param {import('./sentry.mjs').Upload} upload
+ * @param {boolean} dryRun  send nothing
+ * @returns {Promise<void>}
+ */
+async function sendMaps(dist, name, upload, dryRun) {
+  if (dryRun) return console.log(`publish: dry run, no source maps sent to Sentry for ${name}`)
+  try {
+    console.log(`publish: sent the source maps of ${await uploadMaps(dist, name, upload)} scripts to Sentry for ${name}`)
+  } catch (error) {
+    console.error(
+      `publish: the source maps didn’t reach Sentry, so the traces of errors in this version won’t be readable: ` +
+        `${/** @type {Error} */ (error).message}. Publish again to send them.`,
+    )
+  }
+}
+
+/**
  * @param {string} root  the working folder
- * @param {boolean} dryRun  do everything but the push and the release
+ * @param {boolean} dryRun  do everything but sending the source maps, the push and the release
  * @returns {Promise<void>}
  */
 async function publish(root, dryRun) {
@@ -640,6 +666,10 @@ async function publish(root, dryRun) {
   const secrets = readSecrets([...folders])
   if (!secrets.places.length) console.log('publish: no private site on this machine, so no search for its coordinates')
   if (!secrets.trees.length) console.log('publish: no private tree line on this machine, so no search for its points')
+
+  const sentry = readSentrySettings([...folders], process.env)
+  if (!sentry.dsn) console.log('publish: no ZENITHQUEUE_SENTRY_DSN, so this build reports no errors')
+  else if (!sentry.upload) console.log('publish: no SENTRY_AUTH_TOKEN, so the traces of reported errors won’t be readable')
 
   const release = prepareRelease(root, source)
   const tag = `v${release.version}`
@@ -675,18 +705,31 @@ async function publish(root, dryRun) {
     await steps(checkout, [
       ['types', ['run', 'typecheck']],
       ['unit tests', ['run', 'test:unit']],
-      ['build', ['run', 'build'], { ZENITHQUEUE_VERSION: release.version }],
+      [
+        'build',
+        ['run', 'build'],
+        {
+          ZENITHQUEUE_VERSION: release.version,
+          ...(sentry.dsn && { VITE_SENTRY_DSN: sentry.dsn }),
+          ...(sentry.upload && { ZENITHQUEUE_SOURCE_MAPS: '1' }),
+        },
+      ],
     ])
     const dist = join(checkout, 'dist')
     for (const name of ['index.html', 'sw.js', 'previews/pack.json']) {
       if (!existsSync(join(dist, name))) throw new Error(`The build has no ${name}`)
     }
+    // With the source maps, since those leave this machine too.
     const files = builtFiles(dist)
     const hits = searchBuild(files, secrets)
     if (hits.length) {
       throw new Error(`The build holds personal data:\n${hits.map(({ file, kind }) => `  ${file}: ${kind}`).join('\n')}`)
     }
+    const token = sentry.upload?.token
+    if (token && files.some(({ content }) => content?.includes(token))) throw new Error('The build holds the Sentry token')
     console.log(`publish: searched ${files.length} files, no personal data found`)
+    if (sentry.upload) await sendMaps(dist, releaseName(release.version, buildCommit(checkout)), sentry.upload, dryRun)
+    removeMaps(dist)
     const script = scriptOf(readFileSync(join(dist, 'index.html'), 'utf8'))
     if (!script) throw new Error('The build’s index.html loads no script, so the site couldn’t be checked for it')
     addPagesFiles(dist)

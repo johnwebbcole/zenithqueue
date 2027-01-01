@@ -18,6 +18,8 @@ export default defineConfig(({ command }) => ({
     __APP_VERSION__: JSON.stringify(process.env.ZENITHQUEUE_VERSION || version),
     __APP_COMMIT__: JSON.stringify(process.env.VITE_BUILD_COMMIT || (command === 'build' ? buildCommit(root) : 'dev')),
   },
+  // Only scripts/publish.mjs asks for source maps, and it removes them again. Hidden: no script names its map.
+  build: { sourcemap: process.env.ZENITHQUEUE_SOURCE_MAPS === '1' ? 'hidden' : false },
   plugins: [svelte({ configFile: false }), offlinePlugin(), previewPackPlugin(), creditsPlugin()],
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
   test: { environment: 'node', include: ['src/**/*.spec.js', 'scripts/**/*.spec.mjs'] },
