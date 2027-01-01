@@ -5,7 +5,7 @@ const HOUR = 3_600_000
 const start = Date.parse('2027-01-05T18:20Z')
 const first = Date.parse('2027-01-05T18:00Z')
 const chicago = { lat: 41.9, lon: -87.6 }
-const elsewhere = { lat: 45.5, lon: -73.6 }
+const elsewhere = { lat: 47.6, lon: -122.3 }
 /** Made up, and plainly so. */
 const KEY = 'MADE-UP-KEY-not-real'
 /** Dark for 12 hours, from midnight in Greenwich on the 6th, or so many days later. */
