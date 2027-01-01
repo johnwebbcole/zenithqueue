@@ -104,7 +104,7 @@ For example, for downtown Chicago, open the Jellyfish Nebula for tonight and tic
 If you are an [Astrospheric](https://www.astrospheric.com/) Professional member, the three rows can come from Astrospheric, with your own API key. Everything in the app works without one. Astrospheric didn't make ZenithQueue and doesn't endorse it.
 
 1. Turn on **Use a cloud and temperature forecast**.
-2. Under it, open **Use my Astrospheric Pro key**, type or paste your key, and tap **Save key**. It then shows only as **Key saved**.
+2. Under it, or under **Forecast** on [Horizon and gear](horizon-and-gear.md#astrospheric-key), open **Use my Astrospheric Pro key**, type or paste your key, and tap **Save key**. It then shows only as **Key saved**.
 3. Open a target's page, or choose a scope on Tonight. Each row ends **From Astrospheric**, and the line under the rows, or above the charts on Tonight, has its age and the credits you have left this month.
 
 For example, for downtown Chicago, save your key and open the Jellyfish Nebula for tonight. Transparency might read **above average to average, 7 to 12. Lower is better. From Astrospheric.**

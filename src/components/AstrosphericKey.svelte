@@ -9,12 +9,15 @@
    *   on: boolean,
    *   onkey: (key: string) => boolean,
    *   onforget: () => void,
-   *   onretry: () => void,
+   *   onretry?: () => void,
+   *   away?: boolean,
    * }}
    *
-   * `on` is whether the forecast is. With it off, a saved key can only be removed.
+   * `on` is whether the forecast is. With it off, a saved key can only be removed, unless this is `away`
+   * from the forecast's own choice, where one can be entered first. Leave `onretry` out where no chart is
+   * open to ask for.
    */
-  const { on, saved, failure, say, asking, used, onkey, onforget, onretry } = $props()
+  const { on, saved, failure, say, asking, used, onkey, onforget, onretry, away = false } = $props()
 
   const uid = $props.id()
   let problem = $state('')
@@ -56,7 +59,15 @@
   {#if saved}
     <p><strong>Key saved.</strong> {on ? '' : 'It isn’t used while the forecast is off.'}</p>
   {/if}
-  {#if on && (!saved || failure === 'refused')}
+  {#if away && !on}
+    <p>
+      To use {saved ? 'it' : 'a key'}, turn on <strong>Use a cloud and temperature forecast</strong>, on
+      <a href="#tonight">Tonight</a> or a target’s page. Until then, nothing is sent.
+    </p>
+  {:else if away && saved && !failure && !used}
+    <p>It is first tried when you open a target’s chart.</p>
+  {/if}
+  {#if (on || away) && (!saved || failure === 'refused')}
     <form class="entry" onsubmit={save}>
       <div class="field">
         <label for="{uid}-key">{saved ? 'Corrected API key' : 'Astrospheric API key'}</label>
@@ -85,14 +96,14 @@
       {:else if saved && failure}
         {OWN_FAILED[failure]}
         {#if say}It says: “{say}”{/if}
-        {NEXT[failure]}
+        {onretry || (failure !== 'connection' && failure !== 'answer') ? NEXT[failure] : NEXT.busy}
         {#if failure !== 'refused'}Until then, the free services fill the rows.{:else}The free services fill the rows.{/if}
       {/if}
     </p>
   {/if}
   {#if saved}
     <div class="actions">
-      {#if on && (failure === 'connection' || failure === 'answer')}
+      {#if on && onretry && (failure === 'connection' || failure === 'answer')}
         <button type="button" class="button" disabled={asking} onclick={onretry}>Ask Astrospheric again</button>
       {/if}
       <button type="button" class="button" onclick={remove}>Remove key</button>

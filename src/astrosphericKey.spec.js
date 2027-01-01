@@ -75,6 +75,7 @@ test('what a screen is given, and every screen with the choice, lacks it', () =>
     expect(render(screen, { props }).body).not.toContain(KEY)
   }
   expect(render(TargetDetailScreen, { props: { id: 'm42' } }).body).toContain('Key saved.')
+  expect(render(HorizonGearScreen).body).toContain('Key saved.')
 })
 
 test('no answer from an agent’s tools has it, or says there is one', async () => {

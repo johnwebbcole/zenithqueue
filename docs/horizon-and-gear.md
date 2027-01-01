@@ -348,6 +348,10 @@ These change only the frame counts. The planner still allows 10 minutes for each
 
 For example, if your last frame of one target ends at 9:00 PM and the next target's first begins at 9:14 PM on most nights, setup is measured as 14 minutes, and each count makes room for it.
 
+## Astrospheric key
+
+If you are an Astrospheric Professional member, open **Use my Astrospheric Pro key** under **Forecast** to save or remove your key. It is the same key box as under the forecast's tick box. You can save a key here before turning the forecast on, and nothing is sent until you do. See [Use your own Astrospheric key](targets.md#use-your-own-astrospheric-key) for what it does and what it sends.
+
 ## Let an AI agent use the app
 
 ![On a phone, "Let an AI agent use this app" is ticked under "AI agents". An agent then adds a scope, a notice says so, and Undo takes it back.](media/ai-agent.gif)

@@ -1,13 +1,13 @@
 import { render } from 'svelte/server'
-import { expect, test } from 'vitest'
+import { describe, expect, test } from 'vitest'
 import AstrosphericKey from './AstrosphericKey.svelte'
 
 const noop = () => {}
 /** @type {import('../forecast.svelte.js').ShownOwn & { on: boolean }} */
 const none = { on: true, saved: false, failure: null, say: '', asking: false, used: false }
-const html = (/** @type {Partial<typeof none>} */ shown = {}) =>
-  render(AstrosphericKey, { props: { ...none, ...shown, onkey: () => true, onforget: noop, onretry: noop } }).body
-const text = (/** @type {Partial<typeof none>} */ shown = {}) =>
+const html = (/** @type {Partial<typeof none> & { away?: boolean, onretry?: () => void }} */ shown = {}) =>
+  render(AstrosphericKey, { props: { ...none, onretry: noop, ...shown, onkey: () => true, onforget: noop } }).body
+const text = (/** @type {Parameters<typeof html>[0]} */ shown = {}) =>
   html(shown)
     .replace(/<!--.*?-->/g, '')
     .replace(/<[^>]*>/g, ' ')
@@ -51,4 +51,28 @@ test.each([
   expect(shown).toContain(why)
   expect(shown).toContain('free services fill the rows')
   expect(shown.includes('Ask Astrospheric again')).toBe(again)
+})
+
+describe('away from the forecast’s own choice', () => {
+  const away = { away: true, onretry: undefined }
+
+  test('takes a key with the forecast off, and says what turns it on', () => {
+    expect(html({ on: false })).not.toContain('type="password"')
+    expect(html({ ...away, on: false })).toContain('type="password"')
+    expect(text({ ...away, on: false })).toContain('To use a key, turn on Use a cloud and temperature forecast , on Tonight')
+    expect(text({ ...away, on: false, saved: true })).toContain('Until then, nothing is sent.')
+    expect(html({ ...away, on: false, saved: true })).not.toContain('type="password"')
+  })
+
+  test('with the forecast on, says when a new key is tried', () => {
+    expect(text({ ...away, saved: true })).toContain('It is first tried when you open a target’s chart.')
+    expect(text({ ...away, saved: true, used: true })).not.toContain('first tried')
+    expect(text({ ...away, saved: true })).not.toContain('nothing is sent')
+  })
+
+  test('offers no try that would do nothing', () => {
+    const shown = text({ ...away, saved: true, failure: 'connection' })
+    expect(shown).toContain('couldn’t be reached. The app asks again within the hour.')
+    expect(shown).not.toMatch(/try again|Ask Astrospheric again/i)
+  })
 })

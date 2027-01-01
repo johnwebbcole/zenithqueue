@@ -28,6 +28,11 @@ test('still says so once a tree line is imported', () => {
   expect(text()).toContain(disclaimer)
 })
 
+test('has the Astrospheric key box, with the forecast off too', () => {
+  expect(text()).toContain('Use my Astrospheric Pro key')
+  expect(text()).toContain('type="password"')
+})
+
 test('links to the credits page at the bottom (D-35)', () => {
   expect(text().trim()).toMatch(/href="#credits">Credits and licenses<\/a><\/p>(<!--.*?-->|\s)*$/)
 })
