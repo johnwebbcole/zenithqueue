@@ -12,10 +12,12 @@
     choose,
     clock,
     dropOn,
+    forgetAstrosphericKey,
     gear,
     nights,
     progress,
     retryForecast,
+    setAstrosphericKey,
     setCloudForecast,
     setDate,
     setSeeingForecast,
@@ -68,7 +70,7 @@
     angleFor={(rigId, targetId) => angleOf(settings, rigId, targetId)}
   >
     {#snippet forecast()}
-      <CloudForecast {...shownForecast([date])} onchange={setCloudForecast} onseeing={setSeeingForecast} onretry={() => retryForecast([date])} />
+      <CloudForecast {...shownForecast([date])} onchange={setCloudForecast} onseeing={setSeeingForecast} onkey={setAstrosphericKey} onforget={forgetAstrosphericKey} onretry={() => retryForecast([date])} />
     {/snippet}
   </TonightPlans>
 {:else}

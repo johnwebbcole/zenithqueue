@@ -274,6 +274,17 @@ export const CREDITS = [
     checked: '2026-12-31',
   },
   {
+    id: 'astrospheric',
+    group: 'forecast',
+    name: 'Astrospheric',
+    gives: 'Cloud, transparency and seeing by the hour, for its Professional members who enter their own key. Changed: its values for the dark hours of a night are rounded and shown as rows, with their range in words.',
+    credit: ['Hourly forecast by Astrospheric'],
+    links: [link('Astrospheric', 'https://www.astrospheric.com/')],
+    licenses: [link('Terms on its API page', 'https://www.astrospheric.com/DynamicContent/api_info_v2.html')],
+    note: 'Its API is for members’ personal projects. Astrospheric doesn’t endorse this app.',
+    checked: '2026-12-31',
+  },
+  {
     id: 'astronomy-engine',
     group: 'software',
     name: 'Astronomy Engine',

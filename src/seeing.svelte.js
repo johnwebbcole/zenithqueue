@@ -93,6 +93,11 @@ export class SeeingForecast {
     this.#halt()
   }
 
+  /** Stop asking, when something else turns out to give the seeing. What came is kept. @returns {void} */
+  pause() {
+    if (this.#going) this.#halt()
+  }
+
   /** Ask for one hour and keep it. A failure, or a place not covered, stops the others at once. */
   async #askHour(/** @type {Place} */ place, /** @type {number} */ hour, /** @type {AbortController} */ stop) {
     /** @type {ReturnType<typeof readSeeing>} */

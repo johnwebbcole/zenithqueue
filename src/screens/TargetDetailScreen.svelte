@@ -15,12 +15,14 @@
     choose,
     collected,
     dropOn,
+    forgetAstrosphericKey,
     gear,
     lookAt,
     progress,
     retryForecast,
     rigFor,
     setAngle,
+    setAstrosphericKey,
     setCloudForecast,
     setDate,
     setGoal,
@@ -71,12 +73,12 @@
     </div>
     {#if evenings && settings.site}
       <SeveralNights {evenings} site={settings.site} onlast={setLastNight} ontick={tickNight}>
-        <CloudForecast {...shownForecast()} several onchange={setCloudForecast} onseeing={setSeeingForecast} onretry={() => retryForecast()} />
+        <CloudForecast {...shownForecast()} several onchange={setCloudForecast} onseeing={setSeeingForecast} onkey={setAstrosphericKey} onforget={forgetAstrosphericKey} onretry={() => retryForecast()} />
       </SeveralNights>
     {/if}
   {/snippet}
   {#snippet forecast()}
-    <CloudForecast {...shownForecast()} onchange={setCloudForecast} onseeing={setSeeingForecast} onretry={() => retryForecast()} />
+    <CloudForecast {...shownForecast()} onchange={setCloudForecast} onseeing={setSeeingForecast} onkey={setAstrosphericKey} onforget={forgetAstrosphericKey} onretry={() => retryForecast()} />
   {/snippet}
   <TargetDetail
     {id}

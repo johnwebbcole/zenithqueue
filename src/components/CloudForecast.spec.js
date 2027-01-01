@@ -4,10 +4,10 @@ import CloudForecast from './CloudForecast.svelte'
 
 const now = Date.parse('2027-01-05T21:05:00Z')
 /** @type {import('../forecast.svelte.js').Shown} */
-const off = { on: false, fetched: null, reachable: true, asking: false, failure: null, seeing: { held: false, asking: false, failure: null }, now, tz: 'America/Chicago' }
+const off = { on: false, fetched: null, reachable: true, asking: false, failure: null, seeing: { held: false, asking: false, failure: null }, own: { saved: false, failure: null, say: '', asking: false, used: false }, now, tz: 'America/Chicago' }
 /** As under several nights, unless told otherwise. */
 const html = (/** @type {Partial<import('../forecast.svelte.js').Shown> & { several?: boolean }} */ shown) =>
-  render(CloudForecast, { props: { ...off, several: true, ...shown, onchange: () => {}, onseeing: () => {}, onretry: () => {} } }).body
+  render(CloudForecast, { props: { ...off, several: true, ...shown, onchange: () => {}, onseeing: () => {}, onretry: () => {}, onkey: () => true, onforget: () => {} } }).body
 const text = (/** @type {Parameters<typeof html>[0]} */ shown) =>
   html(shown)
     .replace(/<!--.*?-->/g, '')
@@ -105,4 +105,25 @@ test('credits the seeing once some is held, and says when it failed', () => {
   const failed = text({ ...on, seeing: seeing(true, { failure: 'connection' }) })
   expect(failed).toContain('Canada’s weather service couldn’t be reached for the seeing. Check the connection. Try again')
   expect(text({ ...on, seeing: seeing(true, { failure: 'answer' }) })).toContain('sent no usable seeing forecast. Try again')
+})
+
+const own = (more = {}) => ({ ...off.own, saved: true, ...more })
+
+test('a key can be entered once the forecast is on, and not before', () => {
+  expect(html({})).not.toContain('type="password"')
+  expect(html({ on: true })).toContain('type="password"')
+})
+
+test('off with a key saved, says that turning it on uses the key, and can still remove it', () => {
+  const shown = text({ own: own() })
+  expect(shown).toContain('Your Astrospheric key is saved here, so Astrospheric gets that position and the key too.')
+  expect(shown).toContain('It isn’t used while the forecast is off. Remove key')
+  expect(html({ own: own() })).not.toContain('type="password"')
+})
+
+test('a key doesn’t answer for Canada’s weather service, which still asks', () => {
+  const asks = text({ on: true, own: own() })
+  expect(asks).toContain('Add seeing by the hour?')
+  expect(asks).toContain('With your Astrospheric key, it is used only when Astrospheric can’t give the seeing.')
+  expect(text({ on: true })).not.toContain('With your Astrospheric key')
 })

@@ -193,3 +193,19 @@ it('a new site drops it', async () => {
   expect(seeing.saved).toBeNull()
   expect(items).toEqual({})
 })
+
+it('paused, it stops what is on its way, keeps what came, and can go on later', async () => {
+  get.mockImplementation(async (address, signal) => {
+    if (hourOf(address).slice(11, 13) === '00') return made(address)
+    return new Promise((_, reject) => signal.addEventListener('abort', () => reject(signal.reason)))
+  })
+  const seeing = open()
+  const all = seeing.ask(chicago, night)
+  await vi.waitFor(() => expect(get).toHaveBeenCalledTimes(4))
+  seeing.pause()
+  await all
+  expect([seeing.asking, seeing.failure, held(seeing)]).toEqual([false, null, 1])
+  get.mockClear().mockImplementation(async (address) => made(address))
+  await seeing.ask(chicago, night)
+  expect(get).toHaveBeenCalledTimes(7)
+})

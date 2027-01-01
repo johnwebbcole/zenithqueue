@@ -15,10 +15,12 @@
     checkForecast,
     lookAt,
     gallery,
+    forgetAstrosphericKey,
     gear,
     progress,
     retryForecast,
     rigFor,
+    setAstrosphericKey,
     setCloudForecast,
     setDate,
     setLastNight,
@@ -86,7 +88,7 @@
   </div>
   {#if several}
     <SeveralNights evenings={shownEvenings()} site={settings.site} onlast={setLastNight} ontick={tickNight}>
-      <CloudForecast {...shownForecast()} several onchange={setCloudForecast} onseeing={setSeeingForecast} onretry={() => retryForecast()} />
+      <CloudForecast {...shownForecast()} several onchange={setCloudForecast} onseeing={setSeeingForecast} onkey={setAstrosphericKey} onforget={forgetAstrosphericKey} onretry={() => retryForecast()} />
     </SeveralNights>
   {/if}
   <PreviewSave

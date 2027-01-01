@@ -70,8 +70,12 @@ export function readSeeing(answer, time) {
 const isFresh = (/** @type {number | undefined} */ fetched, /** @type {number} */ now) =>
   fetched !== undefined && now >= fetched && now - fetched < RUN_MS
 
-/** An hour stands for the half hour either side of it. */
-const isOver = (/** @type {number} */ hour, /** @type {number} */ now) => hour + HOUR_MS / 2 <= now
+/**
+ * @param {number} hour  a whole one, which stands for the half hour either side of it
+ * @param {number} now
+ * @returns {boolean}
+ */
+export const isOver = (hour, now) => hour + HOUR_MS / 2 <= now
 
 /** @returns {number} the last hour there is a forecast for: the held run's end, else the least it could be */
 function endOf(/** @type {Pick<HeldSeeing, 'hours' | 'run'>} */ { hours, run }, /** @type {number} */ now) {

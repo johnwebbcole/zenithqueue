@@ -69,6 +69,7 @@ For example, for downtown Chicago, tap **Several nights** for tonight and the fo
 | --- | --- |
 | **Open-Meteo couldn’t be reached** | Check the connection, then tap **Try again**. |
 | **Open-Meteo sent no usable forecast** | The service has a problem or is busy. Tick the nights and type the drop yourself, and try again later. |
+| **Astrospheric couldn’t be reached**, **didn’t accept this key**, or another reason it gave nothing | See [Use your own Astrospheric key](#use-your-own-astrospheric-key). The free services fill the rows meanwhile. |
 | **Canada’s weather service couldn’t be reached for the seeing**, or **sent no usable seeing forecast** | The other rows still work. Tap **Try again**, or leave it: the app tries again after 5 minutes. |
 | **No forecast reaches these nights**, or **this night** | They are past, or more than 16 days away. Nothing was sent. |
 
@@ -93,9 +94,46 @@ Beside each name is the same in words, such as **Cloud 5 to 40%**, **Transparenc
 - **An empty cell** is an hour with no forecast.
 - **No forecast** in place of a row says why. The most common reason is that haze ends about 5 days after it is fetched, so a night 8 days away has cloud only. Seeing ends after about 3. If you first open a chart during the night, its seeing may lack the hours already over.
 - **Haze can fail by itself.** The rest of the forecast still works, the last haze shows with its own age, and the app asks again when the forecast is next due, about an hour later.
+- **With your own Astrospheric key**, the rows come [from there instead](#use-your-own-astrospheric-key), and each one names its source.
 - **Only for looking at:** scores, plans, ticked nights and the suggested scope don't use these rows. To have the seeing count, mark it yourself under **Seeing tonight** on [Tonight](tonight.md).
 
 For example, for downtown Chicago, open the Jellyfish Nebula for tonight and tick **Use a cloud and temperature forecast** under **Temperature drop overnight**. If the cells turn pale at midnight, shoot what is clear of your trees before then.
+
+### Use your own Astrospheric key
+
+If you are an [Astrospheric](https://www.astrospheric.com/) Professional member, the three rows can come from Astrospheric, with your own API key. Everything in the app works without one. Astrospheric didn't make ZenithQueue and doesn't endorse it.
+
+1. Turn on **Use a cloud and temperature forecast**.
+2. Under it, open **Use my Astrospheric Pro key**, type or paste your key, and tap **Save key**. It then shows only as **Key saved**.
+3. Open a target's page, or choose a scope on Tonight. Each row ends **From Astrospheric**, and the line under the rows, or above the charts on Tonight, has its age and the credits you have left this month.
+
+For example, for downtown Chicago, save your key and open the Jellyfish Nebula for tonight. Transparency might read **above average to average, 7 to 12. Lower is better. From Astrospheric.**
+
+**What it sends:** your key and your position, rounded to 0.1° or about 10 km, straight from your browser to Astrospheric, with the names of the three rows. For downtown Chicago that is latitude 41.9 and longitude -87.6. Nothing else about your site goes. It asks only while a chart is open for a night it can cover, and at most once an hour unless you ask it to try again. That one answer covers every night in reach.
+
+**Where the key is kept:** in this browser, on this device. It is in no backup, and no AI agent tool can read it. Anyone who can use this browser profile could find it, so don't save it on a shared computer. **Remove key** deletes it and everything it fetched. Turning the forecast off stops all use of the key, but keeps it for next time.
+
+**Two kinds of transparency.** They run opposite ways, so read the words first:
+
+| Source | Number | Good | Fair | Poor |
+| --- | --- | --- | --- | --- |
+| Open-Meteo, from haze | Percent of light that gets through. **Higher** is better | 76% or more | 63 to 75% | Under 63% |
+| Astrospheric | Its own scale, with no unit. **Lower** is better | Excellent: 0 to 5. Above average: 6 to 9 | Average: 10 to 13 | Below average: 14 to 23. Poor: 24 to 27 |
+
+Above 27 on Astrospheric's scale is cloudy, and gets a striped cell. Its number also counts water vapor and thin cloud, which the percent doesn't. Its seeing uses the same 1 to 5 as the row above.
+
+**When Astrospheric can't fill a row,** the free services do, and the line with the forecast's age says why. Seeing then comes from Canada's weather service, but only if you agreed to that. Saving a key doesn't agree to it.
+
+| You see | What to do |
+| --- | --- |
+| **Astrospheric didn’t accept this key** | Check it against your Astrospheric account, then save the corrected one. The app doesn't ask with the old one again. |
+| **Astrospheric says this key has no credits left** | Wait for the first of the month, when they come back. Other apps that use your key spend the same credits. |
+| **Astrospheric couldn’t be reached**, or **sent no usable answer** | Tap **Ask Astrospheric again**, or leave it for an hour. |
+| **Astrospheric is taking no more requests for now** | Nothing. The app asks again within the hour. |
+| **Astrospheric doesn’t cover this place** | It covers North America, Greenland, Iceland, Ireland and the UK. Remove the key if your site is elsewhere. |
+| **Astrospheric doesn’t reach the end of this night** | Nothing. It goes about 3 days ahead. |
+
+Averages for each night, ticked nights and the temperature drop still come from Open-Meteo.
 
 ## Save the pictures
 

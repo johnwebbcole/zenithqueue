@@ -46,6 +46,7 @@
     backup,
     collected,
     gear,
+    hasAstrosphericKey,
     importProgress,
     measured,
     nights,
@@ -447,6 +448,7 @@
   canExport={hasSettings(settings)}
   exported={backup.record?.exported ?? null}
   device={settings}
+  keyed={hasAstrosphericKey()}
   onexport={exportSettings}
   onrestore={restoreSettings}
 />

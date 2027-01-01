@@ -21,6 +21,19 @@ import { BadAnswer, fetchForecast } from './platform/forecast.js'
  */
 
 /**
+ * What a screen shows of the person's own Astrospheric key: whether there is one, never the key itself.
+ * `failure` is why its last try failed, `say` the service's own words on it, and `used` whether anything
+ * from it is held.
+ * @typedef {{
+ *   saved: boolean,
+ *   failure: import('./core/astrospheric.js').OwnFailure | null,
+ *   say: string,
+ *   asking: boolean,
+ *   used: boolean,
+ * }} ShownOwn
+ */
+
+/**
  * What a screen shows of the forecast. `fetched` is null with none to show, and `reachable` is false
  * when the nights are past or too far off.
  * @typedef {{
@@ -30,6 +43,7 @@ import { BadAnswer, fetchForecast } from './platform/forecast.js'
  *   asking: boolean,
  *   failure: Failure | null,
  *   seeing: ShownSeeing,
+ *   own: ShownOwn,
  *   now: number,
  *   tz: string,
  * }} Shown
@@ -92,11 +106,13 @@ export class CloudForecast {
    * Fetch the forecast, unless the one held is fresh. The only place requests are made.
    * @param {Place | null} place  null asks for nothing
    * @param {boolean} [again]  whether to ask even right after a failure
+   * @param {{ haze?: boolean }} [needs]  whether haze is needed, which it isn't when Astrospheric gives
+   *   the transparency. None is then held, so that it is asked for as soon as it is needed.
    * @returns {Promise<void>}
    */
-  async ask(place, again = false) {
+  async ask(place, again = false, { haze: needsHaze = true } = {}) {
     this.keepFor(place)
-    if (!place || this.asking || !this.#isDue(again)) return
+    if (!place || this.asking || !this.#isDue(again, needsHaze)) return
     const stop = new AbortController()
     this.#stop = stop
     this.#place = place
@@ -104,13 +120,18 @@ export class CloudForecast {
     this.asking = true
     const before = this.saved
     // It fails on its own: the rest is good without it.
-    const haze = this.#get(hazeAddressFor(place), stop.signal).catch(() => null)
+    const haze = needsHaze ? this.#get(hazeAddressFor(place), stop.signal).catch(() => null) : null
     try {
       const answer = await this.#get(addressFor(place), stop.signal)
       if (stop.signal.aborted) return
       const forecast = readForecast(answer, place, this.#now(), before)
       if (!forecast) throw new BadAnswer('Not a forecast')
       this.failure = null
+      if (!haze) {
+        this.saved = forecast
+        saveForecast(this.#store, forecast)
+        return
+      }
       // Shown while the haze is on its way, with what is known of it. Saved without any, so that an app
       // closed before it comes asks again when opened.
       this.saved = withHaze(forecast, null, before)
@@ -132,14 +153,14 @@ export class CloudForecast {
     }
   }
 
-  #isDue(/** @type {boolean} */ again) {
+  #isDue(/** @type {boolean} */ again, /** @type {boolean} */ needsHaze) {
     const since = (/** @type {number} */ time, /** @type {number} */ wait) => {
       const age = this.#now() - time
       // A time still to come means the device's clock was wrong.
       return age < 0 || age >= wait
     }
     // One from before temperatures or haze were asked for is due, however new.
-    if (this.saved?.temperature && this.saved.haze && !since(this.saved.fetched, FRESH_MS)) return false
+    if (this.saved?.temperature && (this.saved.haze || !needsHaze) && !since(this.saved.fetched, FRESH_MS)) return false
     return again || !this.failure || since(this.#tried, RETRY_MS)
   }
 }
